@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 80204c522a7d421a99bdcbce87c671e1, type: 3}
-  m_Name: Tongs
+  m_Name: Skill_Tongs
   m_EditorClassIdentifier: AbilityStudio.Model::AbilityStudio.Model.SkillDefinition
   schemaVersion: 1
   coreRemoved: 0
@@ -41,9 +41,6 @@ MonoBehaviour:
   - rid: 5963565664572014697
   - rid: 5963565664572014698
   - rid: 5963565664572014699
-  - rid: 5963565664572014706
-  - rid: 5963565664572014707
-  - rid: 5963565664572014708
   positions: []
   responses: []
   bindings:
@@ -112,12 +109,6 @@ MonoBehaviour:
     position: {x: 940, y: 220}
   - moduleId: 3d22b1fd586d4604b7667afde7ab3cd9
     position: {x: 940, y: 420}
-  - moduleId: 727f9a6fe8f04f5ea74727a696ce88c7
-    position: {x: 1360, y: 160}
-  - moduleId: b37e7979b3654e1e8d08d5d002ee4e41
-    position: {x: 1340, y: 400}
-  - moduleId: f8b995289a2a4c58aecc80c2c77cba7e
-    position: {x: 1340, y: 660}
   references:
     version: 2
     RefIds:
@@ -132,7 +123,7 @@ MonoBehaviour:
         damageMode: 0
         speed: 15
         range: 12
-        size: 0.5
+        size: 0.1
     - rid: 5963565642716282887
       type: {class: PullEffect, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
       data:
@@ -207,31 +198,3 @@ MonoBehaviour:
       data:
         moduleId: 3d22b1fd586d4604b7667afde7ab3cd9
         multiplierPercent: 200
-    - rid: 5963565664572014706
-      type: {class: HitAudioFeedback, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
-      data:
-        moduleId: 727f9a6fe8f04f5ea74727a696ce88c7
-        triggerMode: 0
-        minInterval: 0
-        clip: {fileID: 0}
-        volume: 1
-        pitch: 1
-    - rid: 5963565664572014707
-      type: {class: HitVfxFeedback, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
-      data:
-        moduleId: b37e7979b3654e1e8d08d5d002ee4e41
-        triggerMode: 0
-        minInterval: 0
-        prefab: {fileID: 0}
-        scale: 1
-        lifetime: 1
-        offset: {x: 0, y: 0, z: 0}
-    - rid: 5963565664572014708
-      type: {class: RecoilFeedback, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
-      data:
-        moduleId: f8b995289a2a4c58aecc80c2c77cba7e
-        triggerMode: 0
-        minInterval: 0
-        angle: 15
-        leanDuration: 0.06
-        recoveryDuration: 0.18

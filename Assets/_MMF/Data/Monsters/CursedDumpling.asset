@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: CursedDumpling
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.MonsterDefinition
   _size: 0.8
-  _health: 3
+  _health: 10
   _speed: 1.5
   _respawnDelay: 20
   _flashDuration: 0.1
@@ -23,3 +23,14 @@ MonoBehaviour:
   _chaseStopDistance: 10
   _leftEndProbability: 0.7
   _avoidanceDuration: 0.5
+  _attackRange: 1
+  _attackWindUp: 0.5
+  _attackCooldown: 1.5
+  _attackDamage: 1
+  _truckDamage: 1
+  _truckWaitMin: 8
+  _truckWaitMax: 12
+  _wanderMin: 8
+  _wanderMax: 12
+  _wanderNear: 3
+  _wanderFar: 6

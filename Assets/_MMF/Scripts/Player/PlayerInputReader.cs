@@ -89,9 +89,7 @@ namespace MMF.Player
             worldPosition = default;
             if (Mouse.current == null || _camera == null) return false;
             Vector2 screenPosition = Mouse.current.position.ReadValue();
-            worldPosition = _camera.ScreenToWorldPoint(new Vector3(
-                screenPosition.x, screenPosition.y, transform.position.z - _camera.transform.position.z));
-            return true;
+            return MMF.Core.GroundPicker.TryPick(_camera, screenPosition, out worldPosition);
         }
 
         private void OnEnable()

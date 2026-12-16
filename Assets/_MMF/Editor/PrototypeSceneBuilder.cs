@@ -24,7 +24,6 @@ namespace MMF.Editor
         private const string SpritePath = Root + "/Art/Placeholder/WhiteSquare.png";
         private const string InputPath = Root + "/Input/MMFControls.inputactions";
         private const int TextureSize = 16;
-        private const float CameraSize = 5f;
 
         /// <summary>Rebuilds, saves and opens the prototype scene; safe to invoke repeatedly.</summary>
         [MenuItem("MMF/Build Prototype Scene")]
@@ -63,7 +62,8 @@ namespace MMF.Editor
                 return;
             }
 
-            Camera camera = CreateCamera();
+            CameraTuning cameraTuning = LoadCameraTuning();
+            Camera camera = CreateCamera(cameraTuning);
             Light2D light = new GameObject("Global Light 2D").AddComponent<Light2D>();
             light.lightType = Light2D.LightType.Global;
             light.color = Color.white;
@@ -119,7 +119,7 @@ namespace MMF.Editor
             SetReference(flash, "_meshRenderer", flashRenderer);
             CreateMonsters(sprite, truck, backpack, arena);
             FollowCamera follow = camera.gameObject.AddComponent<FollowCamera>();
-            SetReference(follow, "_tuning", LoadCameraTuning());
+            SetReference(follow, "_tuning", cameraTuning);
             SetReference(follow, "_target", backpack.transform);
             SetReference(follow, "_map", arena);
             SetReference(follow, "_truck", truck);
@@ -401,14 +401,17 @@ namespace MMF.Editor
             data.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static Camera CreateCamera()
+        private static Camera CreateCamera(CameraTuning tuning)
         {
             GameObject cameraObject = new GameObject("Main Camera");
             cameraObject.tag = "MainCamera";
-            cameraObject.transform.position = new Vector3(0f, 0f, -10f);
+            Quaternion rotation = Quaternion.Euler(tuning.Pitch - 90f, 0f, 0f);
+            float distance = tuning.InsideSize * Mathf.Sin(tuning.Pitch * Mathf.Deg2Rad)
+                / Mathf.Tan(tuning.FieldOfView * 0.5f * Mathf.Deg2Rad);
+            cameraObject.transform.SetPositionAndRotation(rotation * Vector3.back * distance, rotation);
             Camera camera = cameraObject.AddComponent<Camera>();
-            camera.orthographic = true;
-            camera.orthographicSize = CameraSize;
+            camera.orthographic = false;
+            camera.fieldOfView = tuning.FieldOfView;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.22f, 0.32f, 0.29f);
             return camera;

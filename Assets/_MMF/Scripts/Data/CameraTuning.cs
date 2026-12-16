@@ -7,12 +7,18 @@ namespace MMF.Data
     [CreateAssetMenu(menuName = "MMF/Camera Tuning")]
     public sealed class CameraTuning : ScriptableObject
     {
+        [SerializeField, TuningLabel("镜头俯角（度）"), Range(35f, 90f)] private float _pitch = 45f;
+        [SerializeField, TuningLabel("镜头视野角（度）"), Range(15f, 50f)] private float _fieldOfView = 30f;
         [SerializeField, TuningLabel("车里镜头大小"), Min(0.01f)] private float _insideSize = 5f;
         [SerializeField, TuningLabel("车外镜头大小"), Min(0.01f)] private float _outsideSize = 9f;
         [SerializeField, TuningLabel("车外镜头固定")] private bool _fixedOutside = true;
         [SerializeField, TuningLabel("拉近拉远时间（秒）"), Min(0f)] private float _zoomDuration = 0.5f;
         [SerializeField, TuningLabel("跟随延迟（秒）"), Min(0f)] private float _followTime = 0.2f;
 
+        /// <summary>Downward angle from the ground plane in degrees.</summary>
+        public float Pitch => _pitch;
+        /// <summary>Vertical perspective angle in degrees.</summary>
+        public float FieldOfView => _fieldOfView;
         /// <summary>InsideSize used by components.</summary>
         public float InsideSize => _insideSize;
         /// <summary>OutsideSize used by components.</summary>

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: AbilityStudio.Model::AbilityStudio.Model.SkillDefinition
   schemaVersion: 1
   coreRemoved: 0
-  areaGraph: 0
+  areaGraph: 1
   attackMode: 0
   normalKey: 0
   specialKey: 1
@@ -25,15 +25,17 @@ MonoBehaviour:
   baseDamage: 2
   distance: 8
   integratedAttacks: 0
-  weaponMode: 0
+  weaponMode: 1
   kind: 0
-  releases: []
+  releases:
+  - rid: 9043781537762377815
   coreEndpointMigrated: 0
   attack:
     rid: 5963565664572014676
   additionalAttacks: []
   effects:
   - rid: 5963565664572014677
+  - rid: 9043781537762377816
   positions: []
   responses: []
   bindings:
@@ -41,7 +43,29 @@ MonoBehaviour:
     targetId: 2c6c7b2b7a6f4146b2b0327031d51eba
     input: targets
     sourcePort: 
-  boardLayout: []
+  - sourceId: skill_core
+    targetId: c1cae84f678c44bc8bd956b17beae958
+    input: trigger
+    sourcePort: normal
+  - sourceId: c1cae84f678c44bc8bd956b17beae958
+    targetId: fbf1eeb71b5a40418ac5210ee8fb881f
+    input: cast
+    sourcePort: 
+  - sourceId: fbf1eeb71b5a40418ac5210ee8fb881f
+    targetId: 8dbad97532bb4712802de56c360a5ef0
+    input: targets
+    sourcePort: 
+  boardLayout:
+  - moduleId: c1cae84f678c44bc8bd956b17beae958
+    position: {x: 120, y: 40}
+  - moduleId: skill_core
+    position: {x: -260, y: 40}
+  - moduleId: 2c6c7b2b7a6f4146b2b0327031d51eba
+    position: {x: 880, y: 40}
+  - moduleId: 8dbad97532bb4712802de56c360a5ef0
+    position: {x: 880, y: 200}
+  - moduleId: fbf1eeb71b5a40418ac5210ee8fb881f
+    position: {x: 500, y: 40}
   references:
     version: 2
     RefIds:
@@ -56,7 +80,7 @@ MonoBehaviour:
         damageMode: 0
         speed: 15
         range: 18
-        size: 0.25
+        size: 0.05
     - rid: 5963565664572014677
       type: {class: PullEffect, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
       data:
@@ -68,6 +92,18 @@ MonoBehaviour:
       data:
         moduleId: 6d24eaef940f45b6b1a8baa5aa1dc2fb
         baseDamage: 2
-        cooldown: 1
+        cooldown: 6
         distance: 8
         duration: 2
+    - rid: 9043781537762377815
+      type: {class: InstantRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: c1cae84f678c44bc8bd956b17beae958
+        baseDamage: 2
+        cooldown: 1
+        distance: 8
+    - rid: 9043781537762377816
+      type: {class: StunEffect, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 8dbad97532bb4712802de56c360a5ef0
+        duration: 1

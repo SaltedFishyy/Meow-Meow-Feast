@@ -4,6 +4,29 @@
 
 ---
 
+## 2026-12-15 · 合并队友 weapon 分支第 2 次（工坊武器放进背包）
+
+**内容**（队友 EC：`10b1d41`、`69f48af`、`17378ec`）
+- 旧的"平底锅"物品和它的 `WeaponDefinition` 删掉了。开局背包里只放武器工坊装备的那把武器（现在是夹子），**选中那一格**时左键才用它攻击。
+- 右键变回扔东西，所以又能喂顾客了。
+- 可选：主场景里画出武器攻击范围（`WorkshopAttackPreview`，加载配置里的 `_showAttackPreview`）。
+- 工坊版平底锅技能 `Skill_FryingPan`（默认没装备）；夹子改名为 `Skill_Tongs`。
+- 咒化团子的血从 3 改成 10。
+- 用户决定（2026-12-15）：先按队友的做法当默认（🟡 暂定），以后再调细节。
+
+**Claude 合并时改的**（队友没有先合上次的 main，又冲突了）
+- `PlayerInputReader`：用队友简化后的右键（只扔东西），保留锅拖放优先、E 放进锅、左键给工坊武器；去掉已删除的 `Interact` / `Cancel` 动作。
+- `ItemDefinition`：两边新加的字段都保留（`_feedsCustomer` 和 `WorkshopWeapon`）。
+- 生成器：去掉旧平底锅的生成代码，但保留 `LoadItem` 的 `feedsCustomer` 参数。
+- 场景用生成器重新生成。
+
+**审查 / 实测**
+- Unity 没开，用后台模式：编译 0 错误，EditMode 87 个测试全部通过，生成器跑完没有报错，场景里的空引用和合并前一样（0 个）。**没进 Play 试玩。**
+- 用户本地的"卸下武器"改动先存进了 git stash（`user local loadout (unequipped) before weapon merge 2`），没有丢。
+- 遗留：旧平底锅的攻击代码（`WeaponDefinition`、`PlayerAttack` 里按物品武器挥锅那段、`WeaponArc` 和它的测试）现在没有物品用了，以后单独整理时删掉。
+
+---
+
 ## 2026-11-18 · 合并队友 weapon 分支（工坊武器进主游戏）
 
 **内容**（队友 EC 的 3 个提交：`b0230a8`、`af7937e`、`d04e823`）

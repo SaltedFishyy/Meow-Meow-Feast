@@ -23,7 +23,6 @@ namespace MMF.Editor
         private const string ScenePath = Root + "/Scenes/Prototype.unity";
         private const string SpritePath = Root + "/Art/Placeholder/WhiteSquare.png";
         private const string CirclePath = Root + "/Art/Placeholder/WhiteCircle.png";
-        private const int CharacterOrder = 2;
         private const string InputPath = Root + "/Input/MMFControls.inputactions";
         private const int TextureSize = 16;
 
@@ -242,6 +241,7 @@ namespace MMF.Editor
                 SetReference(dropsComponent, "_dropTable", drops);
                 SetReference(dropsComponent, "_tuning", backpackTuning);
                 SetReference(dropsComponent, "_sprite", sprite);
+                SetReference(dropsComponent, "_shadowSprite", AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
                 SerializedObject dropsData = new SerializedObject(dropsComponent);
                 dropsData.FindProperty("_size").floatValue = 0.4f;
                 dropsData.ApplyModifiedPropertiesWithoutUndo();
@@ -327,7 +327,7 @@ namespace MMF.Editor
             GameObject root = new GameObject(name);
             root.transform.position = position;
             root.transform.localScale = Vector3.one * definition.Size;
-            CreateCharacterVisual(root.transform, "Visual", sprite, definition.Color);
+            CreateUprightVisual(root.transform, "Visual", sprite, definition.Color);
             Rigidbody2D body = root.AddComponent<Rigidbody2D>();
             body.bodyType = RigidbodyType2D.Kinematic;
             body.useFullKinematicContacts = true;
@@ -425,7 +425,7 @@ namespace MMF.Editor
         private static PlayerBackpack CreatePlayer(Sprite sprite, InputActionAsset controls)
         {
             GameObject player = new GameObject("Player");
-            SpriteRenderer playerVisual = CreateCharacterVisual(player.transform, "Player Visual", sprite,
+            SpriteRenderer playerVisual = CreateUprightVisual(player.transform, "Player Visual", sprite,
                 new Color(1f, 0.69f, 0.24f));
             Rigidbody2D body = player.AddComponent<Rigidbody2D>();
             body.gravityScale = 0f;
@@ -460,6 +460,7 @@ namespace MMF.Editor
             icon.transform.localScale = Vector3.one * 0.25f;
             icon.enabled = false;
             SetReference(backpack, "_itemSprite", sprite);
+            SetReference(backpack, "_shadowSprite", AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
             SetReference(backpack, "_heldIcon", icon);
             SetReference(backpack, "_failureSprite", LoadMark(false));
             PlayerInteractor interactor = player.AddComponent<PlayerInteractor>();
@@ -634,10 +635,11 @@ namespace MMF.Editor
             };
             for (int i = 0; i < positions.Length; i++)
             {
-                SpriteRenderer renderer = CreateSprite(mushroom.name + " " + i, sprite, mushroom.Color, 1);
-                renderer.transform.position = (Vector3)positions[i];
-                renderer.transform.localScale = Vector3.one * 0.4f;
-                WorldItem world = renderer.gameObject.AddComponent<WorldItem>();
+                var root = new GameObject(mushroom.name + " " + i);
+                root.transform.position = (Vector3)positions[i];
+                root.transform.localScale = Vector3.one * 0.4f;
+                SpriteRenderer renderer = CreateUprightVisual(root.transform, "Visual", sprite, mushroom.Color);
+                WorldItem world = root.AddComponent<WorldItem>();
                 SetReference(world, "_item", mushroom);
                 SetReference(world, "_renderer", renderer);
             }
@@ -941,24 +943,9 @@ namespace MMF.Editor
                 AssetDatabase.SaveAssetIfDirty(renderer);
         }
 
-        private static SpriteRenderer CreateCharacterVisual(Transform root, string name, Sprite sprite, Color color)
+        private static SpriteRenderer CreateUprightVisual(Transform root, string name, Sprite sprite, Color color)
         {
-            // Sort by the feet, independently of sprite height and the downed pose.
-            Transform feet = new GameObject("Upright").transform;
-            feet.SetParent(root, false);
-            feet.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = CharacterOrder;
-            Transform center = new GameObject("Visual Center").transform;
-            center.SetParent(feet, false);
-            center.localPosition = Vector3.up * -sprite.bounds.min.y;
-            SpriteRenderer body = CreateSprite(name, sprite, color, CharacterOrder);
-            body.transform.SetParent(center, false);
-            SetReference(feet.gameObject.AddComponent<UprightVisual>(), "_body", body);
-
-            SpriteRenderer shadow = CreateSprite("Shadow", AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath),
-                new Color(0.05f, 0.04f, 0.09f, 0.28f), CharacterOrder - 1);
-            shadow.transform.SetParent(root, false);
-            shadow.transform.localScale = new Vector3(sprite.bounds.size.x, 0.42f, 1f);
-            return body;
+            return UprightVisual.Create(root, name, sprite, color, AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
         }
 
         private static Sprite LoadPlaceholder(string path)

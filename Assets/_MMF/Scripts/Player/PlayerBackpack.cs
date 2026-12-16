@@ -11,6 +11,7 @@ namespace MMF.Player
         [SerializeField] private List<ItemDefinition> _startingItems = new List<ItemDefinition>();
         [SerializeField, Min(0.01f)] private float _worldItemSize = 0.4f;
         [SerializeField] private Sprite _itemSprite = null;
+        [SerializeField] private Sprite _shadowSprite = null;
         [SerializeField] private SpriteRenderer _heldIcon = null;
         [SerializeField] private bool _showHeldIcon = true;
         [SerializeField] private Vector3 _iconOffset = new Vector3(0f, 0.85f, 0f);
@@ -88,15 +89,14 @@ namespace MMF.Player
         {
             GameObject drop = new GameObject("Dropped " + item.name);
             drop.transform.position = position;
-            drop.AddComponent<SpriteRenderer>().sortingOrder = 1;
             if (throwTuning != null)
             {
-                drop.AddComponent<ThrownItem>().Initialize(item, _itemSprite, _worldItemSize,
+                drop.AddComponent<ThrownItem>().Initialize(item, _itemSprite, _shadowSprite, _worldItemSize,
                     this, throwTuning, velocity, walls, airTime);
                 return;
             }
             float lifetime = item.NeverExpiresOnGround ? float.PositiveInfinity : _tuning.WorldLifetime;
-            drop.AddComponent<WorldItem>().Initialize(item, _itemSprite, _tuning.DropPickupDelay, lifetime, _worldItemSize);
+            drop.AddComponent<WorldItem>().Initialize(item, _itemSprite, _shadowSprite, _tuning.DropPickupDelay, lifetime, _worldItemSize);
         }
         private void OnContentsChanged() { RefreshIcon(); ContentsChanged?.Invoke(); }
         private void OnSelectionChanged() { RefreshIcon(); SelectionChanged?.Invoke(); }

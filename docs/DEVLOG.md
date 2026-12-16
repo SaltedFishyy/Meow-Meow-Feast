@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-15 · T017b2 · 画面 2.5D ②b：地上的物品、扔出去的东西立起来
+
+**做了什么**（Codex 编写，Claude 审查，一次通过）
+- `UprightVisual.Create(...)`：新的静态方法，建好"Upright（排序组 + UprightVisual）→ Visual Center → 图片"和脚下影子，返回图片。角色（生成器）和物品（运行时）共用这一个方法；生成器里的 `CreateCharacterVisual` 删掉，改成调用它。
+- `WorldItem`、`ThrownItem`：不再要求根物体有 `SpriteRenderer`，`Initialize` 时用 `UprightVisual.Create` 建立起来的图片（多了一个影子贴图参数）。扔出去的碰撞大小改成按贴图大小 × 物品大小算（不受镜头倾斜影响）。
+- `PlayerBackpack`、`MonsterDrops`：创建物品时不再加 `SpriteRenderer`，多一个 `_shadowSprite` 引用（生成器填 `WhiteCircle`）。场景里的测试蘑菇也改成立起来的。
+
+**审查 / 实测**
+- 编译 0 错误 0 警告；场景生成 3 次，引用 239 个、空 0 个；EditMode 87 个测试全部通过。
+- Play：地上的蘑菇、丢下的蘑菇和怪肉都立着、脚下有影子；扔出去的蘑菇滑一段后停下变回地上物品。没有报错。
+- 没逐个试：撞墙弹回、撞怪弹开、喂顾客、到时间消失（这次没改这些逻辑）。
+
+---
+
 ## 2026-12-15 · T017b1 · 画面 2.5D ②a：玩家、团子、顾客立起来，脚下影子
 
 **做了什么**（Codex 编写，Claude 审查，一次通过）

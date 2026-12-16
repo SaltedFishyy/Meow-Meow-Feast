@@ -12,6 +12,7 @@ namespace MMF.Combat
     {
         [SerializeField] private DropTable _dropTable = null;
         [SerializeField] private Sprite _sprite = null;
+        [SerializeField] private Sprite _shadowSprite = null;
         [SerializeField] private BackpackTuning _tuning = null;
         [SerializeField, Min(0.01f)] private float _size = 0.4f;
         private readonly List<ItemDefinition> _results = new List<ItemDefinition>();
@@ -40,10 +41,8 @@ namespace MMF.Combat
                 GameObject dropped = new GameObject(item.name);
                 dropped.transform.position = monster.transform.position +
                     (Vector3)(UnityEngine.Random.insideUnitCircle * _dropTable.ScatterRadius);
-                SpriteRenderer renderer = dropped.AddComponent<SpriteRenderer>();
-                renderer.sortingOrder = 1;
                 WorldItem world = dropped.AddComponent<WorldItem>();
-                world.Initialize(item, _sprite, 0f, _tuning.WorldLifetime, _size);
+                world.Initialize(item, _sprite, _shadowSprite, 0f, _tuning.WorldLifetime, _size);
             }
         }
     }

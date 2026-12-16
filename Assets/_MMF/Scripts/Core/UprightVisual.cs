@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace MMF.Core
 {
-    /// <summary>Faces the camera around the character's ground contact after camera follow.</summary>
+    /// <summary>Faces the camera around the ground contact after camera follow.</summary>
     [DefaultExecutionOrder(100)]
     public sealed class UprightVisual : MonoBehaviour
     {
@@ -11,6 +11,36 @@ namespace MMF.Core
         private Transform _center;
         private Transform _sprite;
         private float _bottom;
+
+        private const int StandingOrder = 2;
+
+        /// <summary>Builds a foot-sorted upright sprite and a flat shadow under the same root.</summary>
+        public static SpriteRenderer Create(Transform root, string name, Sprite sprite, Color color, Sprite circle)
+        {
+            Transform feet = new GameObject("Upright").transform;
+            feet.gameObject.SetActive(false);
+            feet.SetParent(root, false);
+            feet.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = StandingOrder;
+            Transform center = new GameObject("Visual Center").transform;
+            center.SetParent(feet, false);
+            center.localPosition = Vector3.up * -sprite.bounds.min.y;
+            SpriteRenderer body = new GameObject(name).AddComponent<SpriteRenderer>();
+            body.transform.SetParent(center, false);
+            body.sprite = sprite;
+            body.color = color;
+            body.sortingOrder = StandingOrder;
+            // Runtime AddComponent invokes Awake immediately on active objects.
+            feet.gameObject.AddComponent<UprightVisual>()._body = body;
+            feet.gameObject.SetActive(true);
+
+            SpriteRenderer shadow = new GameObject("Shadow").AddComponent<SpriteRenderer>();
+            shadow.transform.SetParent(root, false);
+            shadow.sprite = circle;
+            shadow.color = new Color(0.05f, 0.04f, 0.09f, 0.28f);
+            shadow.sortingOrder = StandingOrder - 1;
+            shadow.transform.localScale = new Vector3(sprite.bounds.size.x, 0.42f, 1f);
+            return body;
+        }
 
         private void Awake()
         {

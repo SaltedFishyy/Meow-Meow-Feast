@@ -37,7 +37,7 @@ namespace MMF.Combat
             _monster = GetComponent<Monster>();
             _targeting = GetComponent<MonsterTargeting>();
             _collider = GetComponent<Collider2D>();
-            _renderer = GetComponent<SpriteRenderer>();
+            _renderer = GetComponentInChildren<SpriteRenderer>();
             _playerBody = _playerCollider.attachedRigidbody;
         }
 

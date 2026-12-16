@@ -33,7 +33,7 @@ namespace MMF.Combat
             _truckRoutine = GetComponent<MonsterTruckRoutine>();
             _collider = GetComponent<BoxCollider2D>();
             _body = GetComponent<Rigidbody2D>();
-            _renderer = GetComponent<SpriteRenderer>();
+            _renderer = GetComponentInChildren<SpriteRenderer>();
         }
 
         /// <summary>Accepts food once and immediately stops motion, attacks and collisions.</summary>

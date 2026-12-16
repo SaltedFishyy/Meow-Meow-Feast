@@ -181,12 +181,14 @@ namespace MMF.Editor
             walls.arraySize = 6;
             for (int i = 0; i < walls.arraySize; i++)
             {
-                SpriteRenderer wall = CreateSprite("Truck Wall " + i, sprite, new Color(0.12f, 0.14f, 0.16f), 1);
-                wall.transform.SetParent(truck.transform, false);
-                wall.gameObject.AddComponent<BoxCollider2D>();
+                BoxCollider2D wall = CreateWall("Truck Wall " + i, truck.transform);
                 walls.GetArrayElementAtIndex(i).objectReferenceValue = wall.transform;
             }
             data.ApplyModifiedPropertiesWithoutUndo();
+            TruckVisual visual = truck.gameObject.AddComponent<TruckVisual>();
+            SetReference(visual, "_tuning", tuning);
+            SetReference(visual, "_player", Object.FindAnyObjectByType<PlayerBackpack>().transform);
+            SetReference(visual, "_shader", AssetDatabase.LoadAssetAtPath<Shader>(Root + "/Art/TruckUnlit.shader"));
             return truck;
         }
         private static void CreateMonsters(Sprite sprite, TruckArea truck, PlayerBackpack player, MapBounds arena)

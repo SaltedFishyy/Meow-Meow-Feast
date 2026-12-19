@@ -6,6 +6,12 @@ namespace AbilityStudio.Model
     [Serializable, SkillModule("Feedback/HitAudio", DisplayName = "命中音效")]
     public sealed class HitAudioFeedback : HitFeedbackEffect
     {
+        [SerializeField] private float minVolume = .5f;
+        /// <summary>Gain at zero charge.</summary>
+        public float MinVolume { get => minVolume; set => minVolume = value; }
+        [SerializeField] private AudioClip fullClip;
+        /// <summary>Optional impact clip at maximum charge.</summary>
+        public AudioClip FullClip { get => fullClip; set => fullClip = value; }
         [SerializeField] private AudioClip clip;
         [SerializeField] private float volume = 1;
         [SerializeField] private float pitch = 1;

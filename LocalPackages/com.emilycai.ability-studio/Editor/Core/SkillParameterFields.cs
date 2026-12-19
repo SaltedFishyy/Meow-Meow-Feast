@@ -38,7 +38,7 @@ namespace AbilityStudio.Editor
                         }
                         Number(root, skill, prefix + ".recovery", "后摇（秒）");
                         Number(root, skill, prefix + ".inputBuffer", "瞬发输入缓存（秒）");
-                        if (!(module is ProjectileAttack)) Choice(root, skill, prefix + ".motion", "武器动作", "无", "砧板下砸", "砧板推击");
+                        if (!(module is ProjectileAttack) && !(module is ConeAttack)) Choice(root, skill, prefix + ".motion", "武器动作", "无", "砧板下砸", "砧板推击");
                         Number(root, skill, prefix + ".movePercent", "攻击移速（%）");
                         Number(root, skill, prefix + ".chargedDamagePercent", "蓄满伤害（%）");
                     }
@@ -59,12 +59,21 @@ namespace AbilityStudio.Editor
                     }
                     else if (module is LaunchFeedback)
                     {
-                        Number(root, skill, prefix + ".distance", "无击退时飞行距离（米）");
+                        Choice(root, skill, prefix + ".distanceMode", "击飞方向及距离", "优先跟随击退", "独立径向扇飞");
+                        Number(root, skill, prefix + ".distance", "独立飞行距离（米）");
+                        Number(root, skill, prefix + ".minDistance", "起始飞行距离（米）", true);
+                        Number(root, skill, prefix + ".minHeight", "起始高度（米）", true);
+                        Number(root, skill, prefix + ".minDuration", "起始飞行时间（秒）", true);
+                        Number(root, skill, prefix + ".minSpin", "起始旋转（度）", true);
+                        Number(root, skill, prefix + ".spinDegrees", "空中旋转（度）");
+                        Number(root, skill, prefix + ".bounceHeight", "落地弹高（米，0 关闭）");
+                        Number(root, skill, prefix + ".bounceDuration", "回弹时间（秒）");
                         Number(root, skill, prefix + ".height", "弧顶高度（米）");
                         Number(root, skill, prefix + ".duration", "飞行时间（秒）");
                     }
                     else if (module is SquashFeedback)
                     {
+                        Number(root, skill, prefix + ".minAmount", "起始压扁比例", true);
                         Number(root, skill, prefix + ".amount", "压扁比例（0–1）");
                         Number(root, skill, prefix + ".duration", "回弹时间（秒）");
                     }
@@ -74,10 +83,12 @@ namespace AbilityStudio.Editor
                     }
                     else if (module is HitStopFeedback)
                     {
+                        Number(root, skill, prefix + ".minDuration", "起始停顿（秒）", true);
                         Number(root, skill, prefix + ".duration", "停顿时间（秒）");
                     }
                     else if (module is CameraShakeFeedback)
                     {
+                        Number(root, skill, prefix + ".minStrength", "起始震动（米）", true);
                         Number(root, skill, prefix + ".strength", "震动强度（米）");
                         Number(root, skill, prefix + ".duration", "持续时间（秒）");
                         Number(root, skill, prefix + ".frequency", "震动频率（Hz）");
@@ -98,6 +109,8 @@ namespace AbilityStudio.Editor
                     }
                     else if (module is HitAudioFeedback)
                     {
+                        Number(root, skill, prefix + ".minVolume", "起始音量", true);
+                        Asset(root, skill, prefix + ".fullClip", "接比例时满蓄音效", typeof(AudioClip));
                         Asset(root, skill, prefix + ".clip", "音效资源", typeof(AudioClip));
                         Number(root, skill, prefix + ".volume", "音量（0–1）");
                         Number(root, skill, prefix + ".pitch", "音调（0.1–3）");
@@ -118,6 +131,25 @@ namespace AbilityStudio.Editor
                     if (!skill.IntegratedAttacks) Integer(root, skill, prefix + ".minCount", "起始穿透次数（接比例）");
                     root.Add(new Label("命中上限为穿透次数加一"));
                 }
+                else if (module is SwingMotion)
+                {
+                    Asset(root, skill, prefix + ".sprite", "武器图片（默认平底锅）", typeof(Sprite));
+                    Number(root, skill, prefix + ".scale", "外观倍率");
+                    Number(root, skill, prefix + ".reach", "接触位置（0–1）");
+                    Choice(root, skill, prefix + ".alternate", "挥击方向", "固定", "左右交替");
+                    Number(root, skill, prefix + ".settle", "收势时间（秒）");
+                }
+                else if (module is SwingAudio || module is SwingCharge)
+                {
+                    if (module is SwingCharge)
+                    {
+                        Number(root, skill, prefix + ".pullback", "后拉角度（度）");
+                        Number(root, skill, prefix + ".flash", "高光时间（秒）");
+                    }
+                    Asset(root, skill, prefix + ".clip", module is SwingCharge ? "蓄满提示音" : "破风声", typeof(AudioClip));
+                    Number(root, skill, prefix + ".volume", "音量（0–1）");
+                    Number(root, skill, prefix + ".pitch", "音调（0.1–3）");
+                }
                 else if (module is ProjectileLook)
                 {
                     Asset(root, skill, prefix + ".sprite", "水平向右图片（默认叉子）", typeof(Sprite));
@@ -125,15 +157,15 @@ namespace AbilityStudio.Editor
                     Number(root, skill, prefix + ".angle", "朝向偏移（度）");
                     Number(root, skill, prefix + ".spin", "旋转（度/秒）");
                 }
-                else if (module is ProjectileTrail trail)
+                else if (module is ProjectileTrail || module is SwingTrail)
                 {
-                    Number(root, skill, prefix + ".length", "长度（米）");
+                    if (module is ProjectileTrail) Number(root, skill, prefix + ".length", "长度（米）");
                     Number(root, skill, prefix + ".width", "宽度（米）");
-                    Number(root, skill, prefix + ".fade", "消散时间（秒）");
+                    Number(root, skill, prefix + (module is SwingTrail ? ".duration" : ".fade"), "消散时间（秒）");
                     var field = new UnityEditor.UIElements.ColorField("颜色") { name = prefix + ".tint" };
-                    string id = trail.ModuleId;
-                    bool Matches(SerializedObject so) => (so.FindProperty(prefix)?.managedReferenceValue as ProjectileTrail)?.ModuleId == id;
-                    field.SetValueWithoutNotify(trail.Tint);
+                    string id = ((SkillModule)module).ModuleId;
+                    bool Matches(SerializedObject so) => (so.FindProperty(prefix)?.managedReferenceValue as SkillModule)?.ModuleId == id;
+                    field.SetValueWithoutNotify(serialized.FindProperty(prefix + ".tint").colorValue);
                     field.RegisterValueChangedCallback(evt => { if (skill == null) return; using var so = new SerializedObject(skill); if (Matches(so)) SkillAssetCommands.SetParameter(skill, field.name, evt.newValue); });
                     field.schedule.Execute(() => { if (skill == null || IsEditing(field)) return; using var so = new SerializedObject(skill); if (Matches(so)) field.SetValueWithoutNotify(so.FindProperty(field.name).colorValue); }).Every(150);
                     root.Add(field);
@@ -182,7 +214,9 @@ namespace AbilityStudio.Editor
                 {
                     if (!inline || charging) Number(root, skill, prefix + ".minRange", inline ? "起始距离（米）" : "蓄力最短距离（米）", !inline);
                     Number(root, skill, prefix + ".range", inline ? (charging ? "蓄满距离（米）" : "距离（米）") : "固定／最远距离（米）");
-                    Number(root, skill, prefix + ".angleDegrees", "角度（度）");
+                    Choice(root, skill, prefix + ".aimMode", "瞄准时点", "按下锁定", "出手跟随鼠标");
+                    if (!inline) Number(root, skill, prefix + ".minAngle", "起始角度（度）", true, BindingRules.AngleCharge);
+                    Number(root, skill, prefix + ".angleDegrees", "固定／蓄满角度（度）");
                 }
                 else if (module is LineThrustAttack)
                 {
@@ -210,6 +244,7 @@ namespace AbilityStudio.Editor
                     Number(root, skill, prefix + ".duration", "眩晕时间（秒）");
                 else if (module is KnockbackEffect)
                 {
+                    Number(root, skill, prefix + ".minDistance", "起始击退距离（米）", true);
                     Number(root, skill, prefix + ".distance", "击退距离（米）");
                     Number(root, skill, prefix + ".duration", "击退时间（秒）");
                     Choice(root, skill, prefix + ".directionMode", "击退方向", "远离角色", "出手瞄准方向");
@@ -310,7 +345,7 @@ namespace AbilityStudio.Editor
             field.RegisterValueChangedCallback(evt => { if (skill != null && OwnerId() == ownerId) SkillAssetCommands.SetParameter(skill, path, evt.newValue); });
             field.schedule.Execute(Refresh).Every(150); root.Add(field);
         }
-        private static void Number(VisualElement root, SkillDefinition skill, string path, string label, bool chargeOnly = false)
+        private static void Number(VisualElement root, SkillDefinition skill, string path, string label, bool chargeOnly = false, string input = BindingRules.Charge)
         {
             var field = new FloatField(label) { name = path, isDelayed = true };
             string OwnerId()
@@ -320,7 +355,7 @@ namespace AbilityStudio.Editor
                 return (serialized.FindProperty(path.Substring(0, path.LastIndexOf('.')))?.managedReferenceValue as SkillModule)?.ModuleId;
             }
             var ownerId = OwnerId();
-            bool CanEdit() => !chargeOnly || (skill != null && skill.FindModule(skill.BindingSource(ownerId, BindingRules.Charge)) is ChargeRelease && skill.BindingOutput(ownerId, BindingRules.Charge) == BindingRules.Charge);
+            bool CanEdit() => !chargeOnly || (skill != null && skill.FindModule(skill.BindingSource(ownerId, input)) is ChargeRelease && skill.BindingOutput(ownerId, input) == BindingRules.Charge);
             field.labelElement.enableRichText = true;
             void Refresh()
             {

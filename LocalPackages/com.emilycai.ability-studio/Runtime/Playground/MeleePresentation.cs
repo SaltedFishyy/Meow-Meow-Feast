@@ -22,6 +22,7 @@ namespace AbilityStudio.Playground
         private readonly Sprite _board, _shadow, _square;
         private readonly Material _ink;
         private readonly BoardSwing _swing;
+        private readonly SectorSwing _sector;
         private readonly ProjectilePresentation _projectiles;
         private readonly bool _editor;
 
@@ -39,6 +40,7 @@ namespace AbilityStudio.Playground
             _square.hideFlags = HideFlags.HideAndDontSave;
             _ink = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.HideAndDontSave };
             _swing = new BoardSwing(SpriteView("砧板", _board, 24));
+            _sector = new SectorSwing(executor, clock, _ink, SpriteView, Remove);
             _projectiles = new ProjectilePresentation(executor, clock, _ink, _square, SpriteView, Remove, appearance);
             executor.AttackStarted += Begin;
             executor.FeedbackRequested += Present;
@@ -70,6 +72,7 @@ namespace AbilityStudio.Playground
             {
                 case HitStopFeedback stop:
                     if (hit.Projectile != null) _projectiles.Hold(hit.Projectile, stop.Duration);
+                    else if (hit.Swing != null) _sector.Stop(hit.Swing, stop.Duration);
                     else _swing.StopAtContact(_clock.Time, stop.Duration);
                     break;
                 case LaunchFeedback _:
@@ -90,7 +93,7 @@ namespace AbilityStudio.Playground
                     var line = Child("冲击").AddComponent<LineRenderer>();
                     line.sharedMaterial = _ink; line.sortingOrder = 18; line.useWorldSpace = true;
                     line.loop = hit.Radius > 0;
-                    line.positionCount = line.loop ? 48 : 5;
+                    line.positionCount = hit.Swing != null ? 32 : line.loop ? 48 : 5;
                     _waves.Add((line, _clock.Time, hit));
                     break;
             }
@@ -103,6 +106,7 @@ namespace AbilityStudio.Playground
             double now = _clock.Time;
             var camera = _camera.transform;
             _swing.Draw(now, camera);
+            _sector.Draw(now, camera);
             _projectiles.Draw(now, camera);
             for (int i = _poses.Count - 1; i >= 0; --i)
             {
@@ -116,15 +120,19 @@ namespace AbilityStudio.Playground
             {
                 var flight = _flights[i];
                 var effect = (LaunchFeedback)flight.hit.Effect;
-                float t = (float)(now - flight.start) / effect.Duration;
-                if (t >= 1) { EndFlight(i); continue; }
+                float elapsed = (float)(now - flight.start);
+                float bounceTime = effect.BounceHeight > 0 ? effect.BounceDuration : 0;
+                if (elapsed >= effect.Duration + bounceTime) { EndFlight(i); continue; }
+                float t = Mathf.Clamp01(elapsed / effect.Duration);
+                float bounce = bounceTime > 0 ? Mathf.Clamp01((elapsed - effect.Duration) / bounceTime) : 0;
                 var hit = flight.hit;
                 var ground = hit.Position + hit.Knockback * t;
                 float arc = 4 * t * (1-t);
+                float height = effect.Height * arc + effect.BounceHeight * 4 * bounce * (1 - bounce);
                 float size = flight.size;
-                float fade = Mathf.Clamp01((1-t)*4);
-                var spin = Quaternion.AngleAxis((hit.Knockback.x < 0 ? 1 : -1) * 155 * t, Vector3.forward);
-                flight.copy.transform.SetPositionAndRotation(ground + camera.up * (size * .5f + effect.Height * arc), camera.rotation * spin);
+                float fade = Mathf.Clamp01((1 - (bounceTime > 0 ? bounce : t)) * 4);
+                var spin = Quaternion.AngleAxis((hit.Knockback.x < 0 ? 1 : -1) * effect.SpinDegrees * t, Vector3.forward);
+                flight.copy.transform.SetPositionAndRotation(ground + camera.up * (size * .5f + height), camera.rotation * spin);
                 flight.copy.transform.localScale = Vector3.one * (size * fade / flight.copy.sprite.bounds.size.y);
                 flight.shadow.transform.position = ground + Vector3.back * .02f;
                 float footprint = size * (1 - .45f * arc) * fade;
@@ -151,6 +159,14 @@ namespace AbilityStudio.Playground
                 float spread = .12f + .32f * t;
                 for (int i = -2; i <= 2; i++)
                     line.SetPosition(i + 2, point + side * (spread * i * .5f) - hit.Direction * (spread * (i % 2 == 0 ? 1 : 0)));
+            }
+            else if (hit.Swing != null)
+            {
+                var swing = hit.Swing;
+                float range = swing.Range * (.74f + .26f * (1 - (1-t)*(1-t)));
+                for (int i = 0; i < line.positionCount; i++)
+                    line.SetPosition(i, ConeGeometry.ArcPoint(hit.Origin + Vector3.back * .08f, hit.Direction,
+                        range, swing.Angle, i / (line.positionCount - 1f)));
             }
             else if (line.loop)
             {
@@ -190,6 +206,7 @@ namespace AbilityStudio.Playground
 
         private void Clear()
         {
+            _sector.Clear();
             _projectiles.Clear();
             while (_poses.Count > 0) Restore(_poses.Count-1);
             if (_root != null)
@@ -208,6 +225,7 @@ namespace AbilityStudio.Playground
             _executor.FeedbackRequested -= Present;
             _executor.ResetPerformed -= Clear;
             Clear();
+            _sector.Dispose();
             _projectiles.Dispose();
             Remove(_root); Remove(_ink); Remove(_square);
             Remove(_board.texture); Remove(_board); Remove(_shadow.texture); Remove(_shadow);

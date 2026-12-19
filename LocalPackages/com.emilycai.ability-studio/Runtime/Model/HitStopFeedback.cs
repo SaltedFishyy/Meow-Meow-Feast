@@ -7,6 +7,9 @@ namespace AbilityStudio.Model
     [Serializable, SkillModule("Feedback/HitStop", DisplayName = "局部顿帧")]
     public sealed class HitStopFeedback : HitFeedbackEffect
     {
+        [SerializeField] private float minDuration = .03f;
+        /// <summary>Pose hold at zero charge.</summary>
+        public float MinDuration { get => minDuration; set => minDuration = value; }
         public HitStopFeedback() { TriggerMode = 1; }
         [SerializeField] private float duration = .07f;
         /// <summary>停顿时间（秒）</summary>

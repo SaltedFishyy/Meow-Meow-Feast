@@ -55,7 +55,7 @@ namespace AbilityStudio.Editor
                 Camera.clearFlags = CameraClearFlags.SolidColor; Camera.backgroundColor = new Color(.025f, .04f, .06f); Camera.allowHDR = false;
                 Simulation.Executor.AreaCast += (p, r) => Flash(Circle(p, r));
                 Simulation.Executor.RectangleCast += (p, d, l, w) => Flash(Rectangle(p, d, l, w));
-                Simulation.Executor.ConeCast += (p, d, r, a) => Flash(Cone(p, d, r, a));
+                Simulation.Executor.ConeOutline += (p, d, r, a) => Flash(Cone(p, d, r, a));
                 Simulation.Executor.Hit += (shot, target) => { if (!shot.Style.CustomView) Flash(Circle(target.Position, target.Radius + .2f)); };
             }
             catch { Dispose(); throw; }
@@ -169,7 +169,7 @@ namespace AbilityStudio.Editor
                     if (world.Skill.AreaGraph) Line(count++, Circle(SkillPositions.AreaEndpoint(world.Skill, attack, world, world.Aim), .18f), _cyan);
                     if (attack is CircleAttack c) Line(count++, Circle(p, SkillChargeGeometry.Radius(world.Skill, c, world.ChargeRatio)), _blue);
                     else if (attack is LineThrustAttack r) Line(count++, Rectangle(p, direction, SkillChargeGeometry.Length(world.Skill, r, world.ChargeRatio), r.Width), _blue);
-                    else if (attack is ConeAttack cone) Line(count++, Cone(p, direction, SkillChargeGeometry.Range(world.Skill, cone, world.ChargeRatio), cone.AngleDegrees), _blue);
+                    else if (attack is ConeAttack cone) Line(count++, Cone(p, direction, SkillChargeGeometry.Range(world.Skill, cone, world.ChargeRatio), SkillChargeGeometry.Angle(world.Skill, cone, world.ChargeRatio)), _blue);
                     else if (attack is ProjectileAttack shot)
                     {
                         var flight = SkillChargeGeometry.Ballistics(world.Skill, shot, world.IsCharging ? world.ChargeRatio : 1);

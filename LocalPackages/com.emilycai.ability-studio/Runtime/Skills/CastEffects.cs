@@ -7,6 +7,7 @@ namespace AbilityStudio.Runtime
     internal sealed class CastEffects
     {
         internal SkillProjectile Projectile;
+        internal SwingStyle Swing;
         internal float BaseDamage;
         internal SkillDefinition Skill;
         internal Vector3 Direction, Origin;

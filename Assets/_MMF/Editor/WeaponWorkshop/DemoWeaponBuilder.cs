@@ -71,12 +71,45 @@ namespace MMF.Editor.WeaponWorkshop
 
         private static void Pan(SkillDefinition skill)
         {
-            var swing = new ConeAttack { Range = 3, AngleDegrees = 90, Windup = .05f, ActiveTime = .05f, Recovery = .1f };
-            Branch(skill, BindingRules.Normal, swing, swing.Range, 10, .2f);
-            Effect(skill, swing, new KnockbackEffect { Distance = 1 }, 0);
-            var slam = new ConeAttack { Range = 4, AngleDegrees = 150 };
-            Branch(skill, BindingRules.Special, slam, slam.Range, 10, 2, 1, 20);
-            Effect(skill, slam, new KnockbackEffect { Distance = 3 }, 720);
+            var swing = new ConeAttack();
+            Branch(skill, BindingRules.Normal, swing, 3, 10, .2f);
+            Effect(skill, swing, new KnockbackEffect(), 0);
+            var heavy = new ConeAttack();
+            Branch(skill, BindingRules.Special, heavy, 4, 10, 2, .8f, 20);
+            Effect(skill, heavy, new KnockbackEffect(), 1260);
+            PanPreset.Configure(skill);
+        }
+
+        /// <summary>Upgrades only the original two-cone demo and never equips it.</summary>
+        [MenuItem("MMF/平底锅/应用方案 B")]
+        public static void UpgradePan()
+        {
+            var skill = AssetDatabase.LoadAssetAtPath<SkillDefinition>(Folder + "Demo_FryingPan.asset");
+            if (skill == null) { Create("FryingPan", "平底锅", Pan); return; }
+            if (skill.Responses.Any(r => r is SwingModule))
+            {
+                Debug.Log("平底锅已有挥击表现，保留现有参数和连线。");
+                return;
+            }
+            if (skill.Id != "demo_fryingpan" || !skill.AreaGraph || skill.IntegratedAttacks ||
+                !(skill.ReleaseFor(SkillKind.NormalAttack) is InstantRelease) || !(skill.ReleaseFor(SkillKind.SpecialAttack) is ChargeRelease) ||
+                skill.Attacks.Count() != 2 || skill.Attacks.Any(a => !(a is ConeAttack)) || skill.Bindings.Count != 6 ||
+                skill.Responses.Count != 0 || skill.Effects.Count != 2 || skill.Effects.Any(e => !(e is KnockbackEffect)))
+                throw new InvalidOperationException("平底锅原有连线已变，未修改。");
+            var draft = UnityEngine.Object.Instantiate(skill);
+            try
+            {
+                draft.name = skill.name;
+                PanPreset.Configure(draft);
+                var errors = SkillValidator.Validate(draft);
+                if (errors.Count > 0) throw new InvalidOperationException(string.Join(" / ", errors));
+                Undo.RegisterCompleteObjectUndo(skill, "平底锅方案 B");
+                EditorUtility.CopySerialized(draft, skill);
+                EditorUtility.SetDirty(skill);
+                AssetDatabase.SaveAssetIfDirty(skill);
+                Debug.Log("平底锅方案 B 已应用，保留原有伤害和当前装备。");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(draft); }
         }
 
         private static void Tongs(SkillDefinition skill)

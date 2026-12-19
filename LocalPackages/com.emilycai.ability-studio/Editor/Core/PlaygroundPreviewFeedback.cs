@@ -44,6 +44,7 @@ namespace AbilityStudio.Editor
             _staging.transform.SetParent(world.Root.transform, false);
             world.Executor.FeedbackRequested += Present;
             world.Executor.ProjectileSound += PlaySound;
+            world.Executor.SwingSound += PlaySound;
             world.Executor.ResetPerformed += Clear;
         }
         /// <summary>Associates a visual body, never a main-game target.</summary>
@@ -187,6 +188,7 @@ namespace AbilityStudio.Editor
         {
             if (_disposed) return; _disposed = true;
             _world.Executor.ProjectileSound -= PlaySound;
+            _world.Executor.SwingSound -= PlaySound;
             _world.Executor.FeedbackRequested -= Present; _world.Executor.ResetPerformed -= Clear;
             _melee.Dispose();
             Clear();

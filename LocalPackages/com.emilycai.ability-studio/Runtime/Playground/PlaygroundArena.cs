@@ -343,7 +343,7 @@ namespace AbilityStudio.Playground
             for (int i = 0; i < _conePreviews.Count; i++)
             {
                 if (i < cones.Length && SkillPositions.AreaDirection(_player.Skill, cones[i], _player, _player.AimPoint).sqrMagnitude > .0001f && float.IsFinite(cones[i].Range) && cones[i].Range > 0 && float.IsFinite(cones[i].AngleDegrees) && cones[i].AngleDegrees > 0 && cones[i].AngleDegrees <= 360)
-                    DrawCone(_conePreviews[i], SkillPositions.AttackPosition(_player.Skill, cones[i], _player, _player.AimPoint), SkillPositions.AreaDirection(_player.Skill, cones[i], _player, _player.AimPoint), SkillChargeGeometry.Range(_player.Skill, cones[i], _player.ChargeRatio), cones[i].AngleDegrees);
+                    DrawCone(_conePreviews[i], SkillPositions.AttackPosition(_player.Skill, cones[i], _player, _player.AimPoint), SkillPositions.AreaDirection(_player.Skill, cones[i], _player, _player.AimPoint), SkillChargeGeometry.Range(_player.Skill, cones[i], _player.ChargeRatio), SkillChargeGeometry.Angle(_player.Skill, cones[i], _player.ChargeRatio));
                 else _conePreviews[i].enabled = false;
             }
             var areas = _player.PreviewAttacks.OfType<CircleAttack>().ToArray();

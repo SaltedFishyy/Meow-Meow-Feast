@@ -32,6 +32,7 @@ namespace AbilityStudio.Playground
             if (_executor == null) return;
             _executor.FeedbackRequested += Present;
             _executor.ProjectileSound += PlaySound;
+            _executor.SwingSound += PlaySound;
             _executor.ResetPerformed += Clear;
         }
         private void Unsubscribe()
@@ -39,6 +40,7 @@ namespace AbilityStudio.Playground
             if (_executor == null) return;
             _executor.FeedbackRequested -= Present;
             _executor.ProjectileSound -= PlaySound;
+            _executor.SwingSound -= PlaySound;
             _executor.ResetPerformed -= Clear;
         }
         private void Unbind() { Unsubscribe(); Clear(); _executor = null; _camera = null; }

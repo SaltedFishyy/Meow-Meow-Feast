@@ -9,6 +9,14 @@ namespace AbilityStudio.Editor
         /// <summary>Explains a node and its ports. Null represents Skill Core.</summary>
         public static string For(Type type, bool integrated = false)
         {
+            if (type != null && typeof(SwingModule).IsAssignableFrom(type))
+            {
+                string tip = type == typeof(SwingMotion) ? "图片柄朝左。接触位置是相对攻击距离，交替挥动只改变动作。收势不延长攻击锁定。" :
+                    type == typeof(SwingTrail) ? "以本次实际距离和角度绘制弧线，挥空也有拖尾。" :
+                    type == typeof(SwingAudio) ? "挥动时播放一次破风声。撞击声请另接命中音效。" :
+                    "蓄力时逐渐后拉，首次蓄满时闪光并播放一次提示音。与扇形挥击动作一起使用。";
+                return tip + "\n\n扇形挥击输入接扇形节点的挥击表现输出。";
+            }
             if (type != null && typeof(ProjectileVisualModule).IsAssignableFrom(type))
             {
                 string help = type == typeof(ProjectileLook) ? "图片朝右，飞行中跟随方向。外观倍率只改变图片大小。" :
@@ -22,9 +30,9 @@ namespace AbilityStudio.Editor
             if (type != null && typeof(HitFeedbackEffect).IsAssignableFrom(type))
             {
                 string description = type == typeof(RecoilFeedback) ? "目标模型朝远离施法者的方向短暂后仰，再恢复原姿态。角度控制幅度，后仰时间和回正时间分别控制两个阶段。只影响外观，不移动根节点、碰撞体，不附加眩晕。连续命中从当前姿态重新后仰，不累积旋转。游戏侧需接自己的模型或动画系统。" :
-                    type == typeof(LaunchFeedback) ? "死亡后只保留外观，沿同一输出的击退方向和距离飞行。未接击退时径向飞出，不影响掉落或存活目标。" :
+                    type == typeof(LaunchFeedback) ? "死亡后可跟随击退或独立径向飞出。旋转至落地，回弹高度大于零时弹一次。击飞比例控制距离、高度、时间和旋转。死亡与掉落立即结算。" :
                     type == typeof(SquashFeedback) ? "短暂压扁目标后弹回，碰撞体保持原状。" :
-                    type == typeof(ImpactFeedback) ? "圆形攻击沿地面扩散，直线攻击沿出手方向画出冲击线。" :
+                    type == typeof(ImpactFeedback) ? "扇形沿实际命中弧线扩散，圆形沿地面扩散，直线沿出手方向产生冲击线。" :
                     type == typeof(HitStopFeedback) ? "只停留在武器接触姿势，不暂停其他玩家、计时或输入。" :
                     type == typeof(CameraShakeFeedback) ? "命中时请求镜头震动。强度为位移幅度，时间控制衰减时长，频率控制震动快慢。默认每次攻击只震一次。" :
                     type == typeof(HitVfxFeedback) ? "在命中位置加世界偏移处生成特效预制体，按大小倍率缩放，到存活时间后移除。未指定资源时不生成特效。" :
@@ -49,7 +57,7 @@ namespace AbilityStudio.Editor
             if (type == typeof(LineThrustAttack)) return "长方形从本范围的施法起点朝鼠标展开。长度比例可接蓄力比例，让长度从最短增长到最长。\n普通区域目标／前端区域目标可分别连接效果；跨界目标只算前端。" + area;
             if (type == typeof(HealEffect)) return "恢复范围内存活友方（含自身）的生命值，不受护甲影响，不超过生命上限，也不会复活。\n治疗方式可选固定治疗量、基础数值百分比、目标最大生命值百分比；百分比填 100 表示 100%。基础数值读取所属技能范围的基础伤害。\n连接技能范围的命中目标；未接线不生效。治疗不改变范围节点原有的敌方伤害设置；纯治疗时将伤害结算选为“连接倍率节点”且不连接倍率。" + targets;
             if (type == typeof(DamageEffect)) return "造成所属技能范围的基础伤害乘以倍率的直接伤害。100% 为基础伤害，150% 为 1.5 倍；护甲只结算一次，不影响流血。\n技能范围的伤害结算必须选择“连接倍率节点”。未接目标不生效；多个倍率节点会分别结算。" + targets;
-            if (type == typeof(ConeAttack)) return "扇形从本范围的施法起点朝鼠标展开。距离比例可接蓄力比例，让距离从最短增长到最长。" + area;
+            if (type == typeof(ConeAttack)) return "扇形从本范围的施法起点朝鼠标展开。距离和角度可分别接入本次蓄力比例。出手瞄准在首次判定时锁定方向。挥击表现接动作、拖尾、挥击音效和蓄力表现。命中目标接击退与命中反馈。" + area;
             if (type == typeof(PullEffect)) return "把敌人拉向指定位置。持续时间 是拉拽时间；目的地间距 是到达时与目的地保留的距离，填 0 可拉到该点。" + targets + "\n\n目的地 输入（可选）\n要拉到哪里。接 技能终点 可聚拢到技能终点；不接时拉向命中时的玩家位置。\n\n到达目标 输出\n每个敌人完成拉拽后，把它交给下一个效果。例如接 眩晕 的 目标，实现拉到后眩晕。拉拽被替换或取消时不触发。";
             if (type == typeof(StunEffect)) return "让敌人眩晕，停止主动移动和施法；仍可被拉动或击退。持续时间 控制眩晕秒数。" + targets;
             if (type == typeof(BleedEffect)) return "让敌人持续流血。每秒伤害 控制每秒伤害，持续时间 控制持续秒数。重复施加会刷新，不叠加。" + targets;

@@ -521,6 +521,217 @@ namespace MMF.Tests.Workshop
             Assert.That(two.CurrentHp, Is.EqualTo(100 - damage));
         }
 
+        [TestCase(SkillKind.NormalAttack, 1.3f)]
+        [TestCase(SkillKind.SpecialAttack, 4f)]
+        public void PanLethalStrikeInPrototype(SkillKind slot, float distance)
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene("Assets/_MMF/Scenes/Prototype.unity");
+            MMF.Combat.Monster monster = null;
+            MMF.Combat.MonsterSkillTarget target = null;
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            void Lifecycle(Component component, string method) => component.GetType().GetMethod(method, flags).Invoke(component, null);
+            try
+            {
+                monster = scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<MMF.Combat.Monster>(true))
+                    .First(m => m.name.StartsWith("Cursed Dumpling", StringComparison.Ordinal));
+                monster.gameObject.SetActive(true);
+                Lifecycle(monster, "Awake"); Lifecycle(monster, "OnEnable");
+                target = monster.GetComponent<MMF.Combat.MonsterSkillTarget>();
+                Lifecycle(target, "Awake"); Lifecycle(target, "OnEnable");
+                var point = new Vector3(2, 1, 0);
+                monster.transform.position = point;
+                int deaths = 0;
+                monster.Died += _ => deaths++;
+                var roster = new ListTargetProvider();
+                roster.Add(target);
+                _executor = new SkillExecutor(this, roster);
+                var feedback = new List<HitFeedbackRequest>();
+                _executor.FeedbackRequested += feedback.Add;
+                Assert.That(_executor.TryCast(Load("FryingPan"), this, _aim, slot == SkillKind.SpecialAttack ? 1 : 0, slot),
+                    Is.EqualTo(CastResult.Success));
+                Tick(.05f);
+                Assert.That(deaths, Is.Zero);
+                Tick(.011f);
+                Assert.That(deaths, Is.EqualTo(1));
+                Assert.That(target.IsAlive, Is.False);
+                var flight = feedback.Single(hit => hit.Effect is LaunchFeedback);
+                Assert.That(Vector3.Distance(flight.Knockback, point.normalized * distance), Is.LessThan(.001f));
+                Assert.That(monster.transform.position, Is.EqualTo(point));
+                Tick(.8f);
+                Assert.That(deaths, Is.EqualTo(1));
+            }
+            finally
+            {
+                if (target != null) Lifecycle(target, "OnDisable");
+                if (monster != null) Lifecycle(monster, "OnDisable");
+                UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        [TestCase(0f, 3f, 100f, 10, 1f, .03f)]
+        [TestCase(.4f, 3.5f, 125f, 15, 2f, .0525f)]
+        [TestCase(.8f, 4f, 150f, 20, 3f, .075f)]
+        public void PanChargeScalesSectorAndEachRadialPush(float hold, float range, float angle, int damage, float push, float stop)
+        {
+            var skill = Load("FryingPan");
+            var a = Add(1); a.Position += Vector3.up;
+            var b = Add(1); b.Position += Vector3.down;
+            var feedback = new List<HitFeedbackRequest>();
+            var sounds = new List<string>();
+            _executor.FeedbackRequested += feedback.Add;
+            _executor.SwingSound += s => sounds.Add(s.Clip.name);
+            _executor.ConeCast += (_, _, r, degrees) =>
+            {
+                Assert.That(r, Is.EqualTo(range).Within(.001f));
+                Assert.That(degrees, Is.EqualTo(angle).Within(.001f));
+            };
+            Assert.That(_session.Press(skill, this, Vector3.up, SkillKind.SpecialAttack), Is.EqualTo(CastResult.Charging));
+            Assert.That(_session.MovementScale, Is.EqualTo(1));
+            Tick(hold);
+            if (hold >= .8f) Tick(.6f);
+            Assert.That(_session.Press(skill, this, _aim), Is.EqualTo(CastResult.Busy));
+            Assert.That(_session.Buffered, Is.False);
+            Assert.That(_session.Release(_aim), Is.EqualTo(CastResult.Success));
+            Tick(.05f);
+            Assert.That(feedback, Is.Empty);
+            Tick(.011f);
+            Assert.That(a.CurrentHp, Is.EqualTo(100 - damage));
+            Assert.That(b.CurrentHp, Is.EqualTo(100 - damage));
+            Assert.That(a.Position.magnitude, Is.EqualTo(Mathf.Sqrt(2) + push).Within(.001f));
+            Assert.That(a.Position.y, Is.EqualTo(-b.Position.y).Within(.001f));
+            Assert.That(sounds.Count(s => s == "PanReady"), Is.EqualTo(hold >= .8f ? 1 : 0));
+            Assert.That(sounds.Count(s => s == "PanSwish"), Is.EqualTo(1));
+            var effects = feedback.Select(f => f.Effect).ToList();
+            Assert.That(effects.OfType<HitStopFeedback>().Single().Duration, Is.EqualTo(stop).Within(.0001f));
+            Assert.That(effects.OfType<HitAudioFeedback>().Single().Clip.name, Is.EqualTo(hold >= .8f ? "PanSlam" : "PanClang"));
+            Assert.That(effects.OfType<CameraShakeFeedback>().Count(), Is.EqualTo(hold > 0 ? 1 : 0));
+            Assert.That(effects.OfType<LaunchFeedback>(), Is.Empty);
+            Assert.That(effects.OfType<SquashFeedback>().Count(), Is.EqualTo(2));
+            Assert.That(_executor.CooldownRemaining(skill, this, SkillKind.SpecialAttack), Is.EqualTo(1.999f).Within(.002f));
+        }
+
+        [Test]
+        public void PanTracksUntilContactThenLocksAndBuffersOnePress()
+        {
+            using var world = new AbilityStudio.Editor.PlaygroundSimulation();
+            world.Bind(Load("FryingPan"));
+            world.SetPracticeHealth(100);
+            var side = world.AddDummy(world.Position + Vector3.right * 2);
+            var back = world.AddDummy(world.Position + Vector3.left * 2);
+            world.SetAim(world.Position + Vector3.up);
+            world.Press(SkillKind.NormalAttack);
+            world.Tick(.05f);
+            world.SetAim(side.Position);
+            world.Tick(.011f);
+            Assert.That(side.CurrentHp, Is.EqualTo(90));
+            world.SetAim(back.Position);
+            world.Tick(.04f);
+            Assert.That(back.CurrentHp, Is.EqualTo(100));
+            Assert.That(side.CurrentHp, Is.EqualTo(90));
+            world.Tick(.21f);
+            Assert.That(world.Press(SkillKind.NormalAttack), Is.EqualTo(CastResult.Buffered));
+            Assert.That(world.Press(SkillKind.NormalAttack), Is.EqualTo(CastResult.OnCooldown));
+            world.Tick(.1f);
+            world.Tick(.061f);
+            Assert.That(back.CurrentHp, Is.EqualTo(90));
+        }
+
+        [TestCase(0f, 1.5f, .35f, 155f, .25f)]
+        [TestCase(.4f, 2.75f, .675f, 302.5f, .35f)]
+        [TestCase(.8f, 4f, 1f, 450f, .45f)]
+        public void PanPreviewLethalFlightBouncesOnce(float hold, float distance, float height, float spin, float duration)
+        {
+            using var renderer = new AbilityStudio.Editor.PlaygroundPreviewRenderer();
+            var world = renderer.Simulation;
+            world.Bind(Load("FryingPan"));
+            world.SetPracticeHealth(10);
+            var a = world.AddDummy(world.Position + Vector3.right * 2 + Vector3.up);
+            var b = world.AddDummy(world.Position + Vector3.right * 2 + Vector3.down);
+            var flights = new List<HitFeedbackRequest>();
+            world.Executor.FeedbackRequested += hit => { if (hit.Effect is LaunchFeedback) flights.Add(hit); };
+            world.SetAim(world.Position + Vector3.up);
+            world.Press(SkillKind.SpecialAttack);
+            world.Tick(hold);
+            renderer.Feedback.DrawWeapons();
+            world.Release();
+            world.SetAim(world.Position + Vector3.right);
+            world.Tick(.061f);
+            renderer.Feedback.DrawWeapons();
+            Assert.That(a.IsAlive || b.IsAlive, Is.False);
+            Assert.That(flights.Count, Is.EqualTo(2));
+            Assert.That(flights[0].Knockback.y * flights[1].Knockback.y, Is.LessThan(0));
+            var launch = (LaunchFeedback)flights[0].Effect;
+            Assert.That(flights[0].Knockback.magnitude, Is.EqualTo(distance).Within(.001f));
+            Assert.That(launch.Height, Is.EqualTo(height).Within(.001f));
+            Assert.That(launch.SpinDegrees, Is.EqualTo(spin).Within(.001f));
+            Assert.That(launch.Duration, Is.EqualTo(duration).Within(.001f));
+            Assert.That(world.PreviewSlot, Is.EqualTo(SkillKind.NormalAttack));
+            SpriteRenderer[] Copies() => world.Scene.GetRootGameObjects().SelectMany(root =>
+                root.GetComponentsInChildren<SpriteRenderer>()).Where(s => s.name == "致死击飞").ToArray();
+            Assert.That(Copies().Length, Is.EqualTo(2));
+            var copy = Copies()[0];
+            world.Tick(duration); renderer.Feedback.DrawWeapons();
+            var landed = copy.transform.position;
+            world.Tick(launch.BounceDuration * .5f); renderer.Feedback.DrawWeapons();
+            Assert.That(Vector3.Distance(copy.transform.position, landed), Is.EqualTo(launch.BounceHeight).Within(.002f));
+            world.Tick(launch.BounceDuration * .51f); renderer.Feedback.DrawWeapons();
+            Assert.That(Copies(), Is.Empty);
+            world.Reset();
+            Assert.That(world.Root.GetComponents<AudioSource>().All(s => s.clip == null), Is.True);
+        }
+
+        [Test]
+        public void PanMissAlternatesAndChargeCancelIsSilent()
+        {
+            using var renderer = new AbilityStudio.Editor.PlaygroundPreviewRenderer();
+            var world = renderer.Simulation;
+            world.Bind(Load("FryingPan"));
+            int impacts = 0;
+            world.Executor.FeedbackRequested += _ => impacts++;
+            world.Press(SkillKind.SpecialAttack);
+            world.Tick(.35f); world.Cancel(); renderer.Feedback.DrawWeapons();
+            Assert.That(world.Root.GetComponents<AudioSource>(), Is.Empty);
+            world.SetAim(world.Position + Vector3.right * 3);
+            float Rotation()
+            {
+                world.Press(SkillKind.NormalAttack);
+                world.Tick(.01f); renderer.Feedback.DrawWeapons();
+                var pan = world.Scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<SpriteRenderer>())
+                    .Single(s => s.name == "扇形挥击");
+                Assert.That(pan.enabled, Is.True);
+                return Vector3.Dot(pan.transform.right, renderer.Camera.transform.up);
+            }
+            var sign = Rotation();
+            world.Tick(.4f); renderer.Feedback.DrawWeapons();
+            Assert.That(sign * Rotation(), Is.LessThan(0));
+            world.Tick(.1f);
+            Assert.That(impacts, Is.Zero);
+            Assert.That(world.Root.GetComponents<AudioSource>().Any(s => s.clip != null && s.clip.name == "PanSwish"), Is.True);
+        }
+
+        [Test]
+        public void PanChargePortsAreIndependentAndRejectCrossBranchWiring()
+        {
+            var skill = UnityEngine.Object.Instantiate(Load("FryingPan"));
+            try
+            {
+                var heavy = (ConeAttack)skill.AttacksFor(SkillKind.SpecialAttack).Single();
+                var push = skill.Effects.OfType<KnockbackEffect>().Single(e => skill.BindingSource(e.ModuleId, BindingRules.Targets) == heavy.ModuleId);
+                skill.SetBinding(null, heavy.ModuleId, BindingRules.AngleCharge);
+                Assert.That(SkillChargeGeometry.Angle(skill, heavy, 0), Is.EqualTo(150));
+                Assert.That(SkillChargeGeometry.Range(skill, heavy, 0), Is.EqualTo(3));
+                skill.SetBinding(null, push.ModuleId, BindingRules.Charge);
+                var target = Add(1);
+                _session.Press(skill, this, _aim, SkillKind.SpecialAttack);
+                _session.Release(_aim); Tick(.061f);
+                Assert.That(target.Position.x, Is.EqualTo(4).Within(.001f));
+                skill.SetBinding(skill.ReleaseFor(SkillKind.SpecialAttack).ModuleId, skill.Attack.ModuleId,
+                    BindingRules.AngleCharge, BindingRules.Charge);
+                Assert.That(SkillValidator.HasErrors(skill), Is.True);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(skill); }
+        }
+
         [Test]
         public void PanNormalHasShorterReachThanSpecial()
         {
@@ -540,6 +751,8 @@ namespace MMF.Tests.Workshop
             _session.Press(skill, this, _aim, SkillKind.SpecialAttack);
             Tick(1);
             _session.Release(_aim);
+            Assert.That(target.CurrentHp, Is.EqualTo(100));
+            Tick(.061f);
             Assert.That(target.CurrentHp, Is.EqualTo(80));
             Assert.That(_session.Press(skill, this, _aim), Is.EqualTo(CastResult.Success));
         }

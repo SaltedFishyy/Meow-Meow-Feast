@@ -67,6 +67,15 @@ namespace AbilityStudio.Model
                 }
                 else if (attack is ConeAttack cone)
                 {
+                    if (cone.AimMode < 0 || cone.AimMode > 1) errors.Add("扇形瞄准时点无效。");
+                    var cast = (skill.WeaponMode ? skill.ReleaseForAttack(cone) : skill.ActiveRelease)?.ModuleId;
+                    if (skill.BindingSource(cone.ModuleId, BindingRules.AngleCharge) is string angleSource)
+                    {
+                        if (angleSource != cast) errors.Add("角度比例须来自本次扇形攻击的蓄力释放。");
+                        if (!Positive(cone.MinAngle) || cone.MinAngle > cone.AngleDegrees) errors.Add("起始角度须为正数且不超过蓄满角度。");
+                    }
+                    if (skill.BindingSource(cone.ModuleId, BindingRules.Charge) is string reachSource && reachSource != cast)
+                        errors.Add("距离比例须来自本次扇形攻击的蓄力释放。");
                     if ((skill.IntegratedAttacks ? cone.IsCharged : skill.BindingSource(cone.ModuleId, BindingRules.Charge) != null) && (!Positive(cone.MinRange) || cone.MinRange > cone.Range)) errors.Add("蓄力最短距离必须为正数且不超过最大距离。");
                     if (!Positive(cone.Range) || !Positive(cone.AngleDegrees) || cone.AngleDegrees > 360) errors.Add("扇形距离必须为正数，角度须大于 0 且不超过 360 度。");
                 }
@@ -98,6 +107,18 @@ namespace AbilityStudio.Model
                             errors.Add("穿透比例须来自对应投射物的蓄力释放。");
                     }
                 }
+                else if (response is SwingModule swing)
+                {
+                    var owner = skill.BindingSource(swing.ModuleId, BindingRules.Swing);
+                    if (owner != null && !visuals.Add((owner, swing.GetType()))) errors.Add("同一扇形的同类挥击表现只能连接一次。");
+                    if (swing is SwingMotion motion && (!Positive(motion.Scale) || !Positive(motion.Reach) || motion.Reach > 1 ||
+                        !Positive(motion.Settle) || motion.Alternate < 0 || motion.Alternate > 1))
+                        errors.Add("挥击倍率和收势时间须为正数，接触位置须在 0 到 1 之间。");
+                    if (swing is SwingTrail arc && (!Positive(arc.Width) || !Positive(arc.Duration))) errors.Add("挥击拖尾宽度与时间须为正数。");
+                    if (swing is SwingAudio air && !Sound(air.Volume, air.Pitch)) errors.Add("挥击音量须为 0–1，音调须为 0.1–3。");
+                    if (swing is SwingCharge cue && (!NonNegative(cue.Pullback) || !Positive(cue.Flash) || !Sound(cue.Volume, cue.Pitch)))
+                        errors.Add("请检查蓄力后拉角、闪光时间和蓄满音效参数。");
+                }
                 else if (response is ProjectileVisualModule visual)
                 {
                     var owner = skill.BindingSource(visual.ModuleId, BindingRules.Projectile);
@@ -122,13 +143,33 @@ namespace AbilityStudio.Model
             foreach (var effect in skill.Effects)
             {
                 if (effect == null) { errors.Add("请删除空的效果模块。"); continue; }
+                if (skill.BindingSource(effect.ModuleId, BindingRules.Charge) is string chargeId)
+                {
+                    var owner = skill.FindModule(skill.BindingSource(effect.ModuleId, BindingRules.Targets)) as AttackModule;
+                    if (owner == null || chargeId != (skill.WeaponMode ? skill.ReleaseForAttack(owner) : skill.ActiveRelease)?.ModuleId)
+                        errors.Add("效果的目标与蓄力比例须直接来自同一攻击分支。");
+                    if (effect is KnockbackEffect push && (!Positive(push.MinDistance) || push.MinDistance > push.Distance) ||
+                        effect is HitStopFeedback stop && (!Positive(stop.MinDuration) || stop.MinDuration > stop.Duration) ||
+                        effect is CameraShakeFeedback camera && (!NonNegative(camera.MinStrength) || camera.MinStrength > camera.Strength) ||
+                        effect is SquashFeedback shape && (!Positive(shape.MinAmount) || shape.MinAmount > shape.Amount) ||
+                        effect is HitAudioFeedback sound && (!NonNegative(sound.MinVolume) || sound.MinVolume > sound.Volume))
+                        errors.Add("蓄力起始值须在有效范围内且不超过蓄满值。");
+                    if (effect is LaunchFeedback flight && (!Positive(flight.MinDistance) || flight.MinDistance > flight.Distance ||
+                        !Positive(flight.MinHeight) || flight.MinHeight > flight.Height || !Positive(flight.MinDuration) ||
+                        flight.MinDuration > flight.Duration || !NonNegative(flight.MinSpin) || flight.MinSpin > flight.SpinDegrees))
+                        errors.Add("请检查致死击飞的起始距离、高度、时间与旋转角度。");
+                }
                 if (effect is HitFeedbackEffect feedback)
                 {
                     if (feedback.TriggerMode < 0 || feedback.TriggerMode > 1 || !NonNegative(feedback.MinInterval)) errors.Add("命中反馈触发方式无效，最短间隔须为有限非负数。");
                     if (feedback is RecoilFeedback recoil)
                     { if (!NonNegative(recoil.Angle) || recoil.Angle > 60 || !Positive(recoil.LeanDuration) || !Positive(recoil.RecoveryDuration)) errors.Add("后仰角度须为 0–60 度，后仰与回正时间须为有限正数。"); }
                     else if (feedback is LaunchFeedback launch)
-                    { if (!Positive(launch.Distance) || !Positive(launch.Height) || !Positive(launch.Duration)) errors.Add("致死击飞参数须为有限正数。"); }
+                    {
+                        if (!Positive(launch.Distance) || !Positive(launch.Height) || !Positive(launch.Duration) || !NonNegative(launch.SpinDegrees) ||
+                            !NonNegative(launch.BounceHeight) || (launch.BounceHeight > 0 && !Positive(launch.BounceDuration)) ||
+                            launch.DistanceMode < 0 || launch.DistanceMode > 1) errors.Add("请检查致死击飞距离、旋转和落地回弹设置。");
+                    }
                     else if (feedback is SquashFeedback squash)
                     { if (!Positive(squash.Amount) || squash.Amount >= 1 || !Positive(squash.Duration)) errors.Add("受击形变参数须为有限正数，压扁比例须小于 1。"); }
                     else if (feedback is ImpactFeedback impact)

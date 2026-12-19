@@ -134,7 +134,7 @@ namespace AbilityStudio.Editor
         private void RestoreGuide()
         {
             if (PreviewSlot == SkillKind.SpecialAttack && Skill?.ReleaseFor(SkillKind.NormalAttack) != null &&
-                Skill.AttacksFor(PreviewSlot).Any(a => a is ProjectileAttack p && p.AimMode == 1))
+                Skill.AttacksFor(PreviewSlot).Any(a => a is ProjectileAttack p && p.AimMode == 1 || a is ConeAttack cone && cone.AimMode == 1))
                 PreviewSlot = SkillKind.NormalAttack;
         }
         /// <summary>Cancels input without spending cooldown or affecting other worlds.</summary>

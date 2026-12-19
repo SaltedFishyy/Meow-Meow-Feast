@@ -141,7 +141,7 @@ namespace AbilityStudio.Editor.Board.GraphView
         public void FrameAllModules()
         {
             if (!nodes.Any()) return;
-            if (_skill == null || !_skill.Responses.Any(r => r is ProjectileVisualModule))
+            if (_skill == null || !_skill.Responses.Any(r => r is ProjectileVisualModule || r is SwingModule))
             { FrameAll(); return; }
 
             // GraphView's default framing clips tall dual-branch projectile graphs in a dock.
@@ -204,7 +204,7 @@ namespace AbilityStudio.Editor.Board.GraphView
                 if (_skill.Responses[i] is HitResponseModule response)
                     moduleNodes[response.ModuleId] = AddModule(ModuleCatalog.Metadata(response.GetType()).DisplayName, response.ModuleId,
                         "responses.Array.data[" + i + "]", new Vector2(1360, 40 + i * 200),
-                        response is ProjectileVisualModule ? new Color(.68f, .20f, .40f) : new Color(.2f, .48f, .42f));
+                        response is ProjectileVisualModule || response is SwingModule ? new Color(.68f, .20f, .40f) : new Color(.2f, .48f, .42f));
             for (int i = 0; !_skill.IntegratedAttacks && i < _skill.Releases.Count; i++)
                 if (_skill.Releases[i] is ReleaseModule release)
                     moduleNodes[release.ModuleId] = AddModule(ModuleCatalog.Metadata(release.GetType()).DisplayName, release.ModuleId,
@@ -257,7 +257,18 @@ namespace AbilityStudio.Editor.Board.GraphView
                 }
                 if (module is ChargeRelease) Output("蓄力比例", typeof(float), ":charge");
                 if (!_skill.IntegratedAttacks && module is CircleAttack) Input(BindingRules.Charge, "半径比例", "接蓄力比例；未连接时使用固定半径", typeof(float));
-                if (!_skill.IntegratedAttacks && module is ConeAttack) Input(BindingRules.Charge, "距离比例", "接蓄力比例；未连接时使用固定距离", typeof(float));
+                if (module is ConeAttack)
+                {
+                    if (!_skill.IntegratedAttacks)
+                    {
+                        Input(BindingRules.Charge, "距离比例", "固定攻击距离", typeof(float));
+                        Input(BindingRules.AngleCharge, "角度比例", "固定扇形角度", typeof(float));
+                    }
+                    Output("挥击表现", typeof(SwingModule), ":" + BindingRules.Swing);
+                }
+                if (!_skill.IntegratedAttacks && BindingRules.ScalesWithCharge(module))
+                    Input(BindingRules.Charge, module is KnockbackEffect ? "击退比例" : module is LaunchFeedback ? "击飞比例" : "反馈比例",
+                        "按固定参数执行", typeof(float));
                 if (module is LineThrustAttack)
                 {
                     if (!_skill.IntegratedAttacks) Input(BindingRules.Charge, "长度比例", "未连接时使用固定长度", typeof(float));
@@ -279,7 +290,8 @@ namespace AbilityStudio.Editor.Board.GraphView
                     Output("满蓄首次命中", typeof(EffectModule), ":" + BindingRules.FullFirst);
                 }
                 if (!_skill.IntegratedAttacks && module is PierceResponse) Input(BindingRules.Charge, "穿透比例", "固定穿透次数", typeof(float));
-                if (module is HitResponseModule) Input(BindingRules.Projectile, "投射物", "未连接时不生效", typeof(HitResponseModule));
+                if (module is SwingModule) Input(BindingRules.Swing, "扇形挥击", "不播放此表现", typeof(SwingModule));
+                else if (module is HitResponseModule) Input(BindingRules.Projectile, "投射物", "未连接时不生效", typeof(HitResponseModule));
                 if (module is EffectModule)
                     Input(BindingRules.Targets, "目标", "未连接，不生效", typeof(EffectModule));
                 if (module is PullEffect)

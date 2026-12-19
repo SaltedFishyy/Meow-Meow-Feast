@@ -51,8 +51,10 @@ namespace MMF.Combat
             }
             else if (area is ConeAttack cone)
             {
+                float range = SkillChargeGeometry.Range(skill, cone, charge);
+                float angle = SkillChargeGeometry.Angle(skill, cone, charge);
                 var line = Line(34, true, Color.cyan); Point(line, 0, origin);
-                for (int i = 1; i < 34; i++) Point(line, i, ConeGeometry.ArcPoint(origin, direction, SkillChargeGeometry.Range(skill, cone, charge), cone.AngleDegrees, (i - 1f) / 32));
+                for (int i = 1; i < 34; i++) Point(line, i, ConeGeometry.ArcPoint(origin, direction, range, angle, (i - 1f) / 32));
             }
             else if (area is ProjectileAttack shot)
             {

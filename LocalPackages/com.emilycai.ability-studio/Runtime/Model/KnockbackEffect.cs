@@ -6,6 +6,9 @@ namespace AbilityStudio.Model
     [Serializable, SkillModule("Effects/Knockback", DisplayName = "击退")]
     public sealed class KnockbackEffect : EffectModule
     {
+        [SerializeField] private float minDistance = 1;
+        /// <summary>Push at zero charge.</summary>
+        public float MinDistance { get => minDistance; set => minDistance = value; }
         [SerializeField] private float distance = 3;
         [SerializeField] private int directionMode, easing;
         [SerializeField] private float duration = .3f;

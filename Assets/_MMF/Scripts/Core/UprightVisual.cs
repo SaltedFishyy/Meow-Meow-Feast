@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MMF.Core
@@ -13,6 +14,17 @@ namespace MMF.Core
         private float _bottom;
 
         private const int StandingOrder = 2;
+
+        private static readonly List<UprightVisual> _active = new List<UprightVisual>();
+
+        /// <summary>Currently enabled upright visuals.</summary>
+        public static IReadOnlyList<UprightVisual> Active { get; } = _active.AsReadOnly();
+
+        /// <summary>The upright sprite, excluding its ground shadow.</summary>
+        public SpriteRenderer Body => _body;
+
+        private void OnEnable() => _active.Add(this);
+        private void OnDisable() => _active.Remove(this);
 
         /// <summary>Builds a foot-sorted upright sprite and a flat shadow under the same root.</summary>
         public static SpriteRenderer Create(Transform root, string name, Sprite sprite, Color color, Sprite circle)

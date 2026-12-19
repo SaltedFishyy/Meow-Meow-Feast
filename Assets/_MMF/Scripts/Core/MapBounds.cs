@@ -27,6 +27,8 @@ namespace MMF.Core
                 return new Rect((Vector2)transform.position - size * 0.5f, size);
             }
         }
+        /// <summary>Playable space inside the four colliders, including the raised lower wall.</summary>
+        public Rect PlayableRect { get; private set; }
         /// <summary>Screen-height fraction below the top of the backpack row.</summary>
         public float BackpackScreenFraction { get; private set; }
         private void Start() { RefreshLayout(); }
@@ -43,6 +45,7 @@ namespace MMF.Core
             float fraction = Mathf.Clamp01((screenTop - _camera.pixelRect.yMin) / Mathf.Max(1f, _camera.pixelHeight));
             BackpackScreenFraction = fraction;
             float bottom = rect.yMin + 2f * _follow.OutsideSize * fraction + _bottomMargin;
+            PlayableRect = Rect.MinMaxRect(rect.xMin, bottom, rect.xMax, rect.yMax);
             float half = _wallThickness * 0.5f;
             SetWall(_left, new Vector2(rect.xMin - half, rect.center.y), new Vector2(_wallThickness, rect.height + 2f * _wallThickness));
             SetWall(_right, new Vector2(rect.xMax + half, rect.center.y), new Vector2(_wallThickness, rect.height + 2f * _wallThickness));

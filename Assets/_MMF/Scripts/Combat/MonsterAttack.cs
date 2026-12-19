@@ -19,6 +19,7 @@ namespace MMF.Combat
         [SerializeField, Min(0.01f)] private float _warningFlashInterval = 0.08f;
         [SerializeField, Min(0.01f)] private float _lungeSpeed = 14f;
 
+        private readonly AbilityStudio.Runtime.CombatWalls _attackWalls = new();
         private Monster _monster;
         private Collider2D _collider;
         private Rigidbody2D _playerBody;
@@ -99,7 +100,9 @@ namespace MMF.Combat
         {
             if (!_player.isActiveAndEnabled || !_player.CanBeHit) return false;
             ColliderDistance2D separation = _collider.Distance(_playerCollider);
-            return separation.isValid && separation.distance <= _definition.AttackRange;
+            if (!separation.isValid || separation.distance > _definition.AttackRange) return false;
+            _attackWalls.Solids = _truck.CombatWalls;
+            return !_attackWalls.Blocked(transform.position, _player.transform.position);
         }
 
         private bool TruckInRange(Vector2 position)

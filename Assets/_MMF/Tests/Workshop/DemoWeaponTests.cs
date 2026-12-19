@@ -75,6 +75,203 @@ namespace MMF.Tests.Workshop
             return skill;
         }
 
+        [TestCase("ChoppingBoard")]
+        [TestCase("Tongs")]
+        [TestCase("Knife")]
+        [TestCase("FryingPan")]
+        public void CoverFiltersMeleeTargetsIndividually(string weapon)
+        {
+            _executor.Walls.Solids = new[] { new Rect(.5f, -.15f, .1f, .3f) };
+            var hidden = Add(1);
+            var exposed = Add(.4f);
+            _executor.FeedbackRequested += hit => Assert.That(hit.Target, Is.Not.SameAs(hidden));
+            Assert.That(_session.Press(Load(weapon), this, _aim), Is.EqualTo(CastResult.Success));
+            Tick(.3f);
+            Assert.That(exposed.CurrentHp, Is.LessThan(100));
+            Assert.That(hidden.CurrentHp, Is.EqualTo(100));
+            Assert.That(hidden.Position, Is.EqualTo(Vector3.right));
+        }
+
+        [Test]
+        public void BoardStopsAtWallForBothLiveAndLethalTargets()
+        {
+            _executor.Walls.Solids = new[] { new Rect(1.5f, -2, .1f, 4) };
+            var target = Add(1);
+            target.ApplyDamage(90, this);
+            var skill = Load("ChoppingBoard");
+            float distance = -1;
+            _executor.FeedbackRequested += hit => { if (hit.Effect is LaunchFeedback) distance = hit.Knockback.x; };
+            _session.Press(skill, this, _aim);
+            Tick(.3f);
+            Assert.That(target.IsAlive, Is.False);
+            Assert.That(distance, Is.EqualTo(.4f).Within(.001f));
+            Tick(1);
+            var live = Add(1);
+            var hidden = Add(2.5f);
+            _session.Press(skill, this, _aim, SkillKind.SpecialAttack);
+            Tick(.11f);
+            Assert.That(live.Position.x, Is.EqualTo(1.4f).Within(.001f));
+            Assert.That(hidden.IsStunned, Is.False);
+            Assert.That(hidden.CurrentHp, Is.EqualTo(100));
+        }
+
+        [Test]
+        public void WallStopsPiercingForkAndItsSkewersInOneFrame()
+        {
+            using var renderer = new AbilityStudio.Editor.PlaygroundPreviewRenderer();
+            var world = renderer.Simulation;
+            world.Bind(Load("Fork"));
+            world.SetPracticeHealth(10);
+            var first = world.AddDummy(world.Position + Vector3.right * 1.5f);
+            var behind = world.AddDummy(world.Position + Vector3.right * 3.5f);
+            world.Executor.Walls.Solids = new[] { new Rect(3, world.Position.y - 1, .01f, 2) };
+            world.SetAim(world.Position + _aim);
+            world.Press(SkillKind.NormalAttack);
+            world.Tick(.081f);
+            var shot = world.Executor.Projectiles.Single();
+            world.Tick(1);
+            Assert.That(first.IsAlive, Is.False);
+            Assert.That(behind.IsAlive, Is.True);
+            Assert.That(shot.HitWall, Is.True);
+            Assert.That(shot.Position.x, Is.EqualTo(3 - shot.Radius).Within(.001f));
+            Assert.That(world.Executor.Projectiles, Is.Empty);
+            renderer.Feedback.DrawWeapons();
+            var copy = world.Scene.GetRootGameObjects().SelectMany(go =>
+                go.GetComponentsInChildren<SpriteRenderer>()).Single(s => s.name == "串烧残影");
+            float x = copy.transform.position.x;
+            world.Tick(.08f); renderer.Feedback.DrawWeapons();
+            Assert.That(copy.transform.position.x, Is.EqualTo(x).Within(.001f));
+            Assert.That(x, Is.LessThan(3));
+        }
+
+        [Test]
+        public void DoorCentersAndSideWallsBlockInPrototype()
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene("Assets/_MMF/Scenes/Prototype.unity");
+            try
+            {
+                var roots = scene.GetRootGameObjects();
+                T Find<T>() where T : Component => roots.SelectMany(go => go.GetComponentsInChildren<T>(true)).First();
+                var truck = Find<MMF.Truck.TruckArea>();
+                var map = Find<MMF.Core.MapBounds>();
+                truck.RefreshLayout();
+                map.RefreshLayout();
+                var walls = _executor.Walls;
+                walls.Solids = truck.CombatWalls;
+                walls.Arena = map.PlayableRect;
+                Assert.That(map.PlayableRect.yMin, Is.GreaterThan(map.WorldRect.yMin));
+                var center = truck.transform.position;
+                foreach (var dir in new[] { Vector3.up, Vector3.down, Vector3.left, Vector3.right })
+                {
+                    float half = (dir.x == 0 ? truck.ExteriorRect.height : truck.ExteriorRect.width) / 2;
+                    var outside = center + dir * (half + 1);
+                    Assert.That(walls.Distance(outside, -dir, .3f), Is.EqualTo(.7f).Within(.001f));
+                    Assert.That(walls.Blocked(center, outside), Is.True);
+                    Assert.That(walls.Blocked(outside, center), Is.True);
+                }
+            }
+            finally { UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void MouseAreaAndOffsetProjectileCannotStartBehindCover(bool projectile)
+        {
+            var skill = ScriptableObject.CreateInstance<SkillDefinition>();
+            try
+            {
+                skill.SetAttack(projectile ? (AttackModule)new ProjectileAttack { Range = 8, Speed = 10, Size = .1f }
+                    : new CircleAttack { Radius = 1 });
+                skill.Distance = 10;
+                skill.BaseDamage = 10;
+                if (projectile) skill.CastOriginOffset = Vector3.right * 2;
+                _executor.Walls.Solids = new[] { new Rect(1, -1, .1f, 2) };
+                var target = Add(4);
+                Assert.That(_executor.TryCast(skill, this, target.Position), Is.EqualTo(CastResult.Success));
+                Assert.That(_executor.Projectiles, Is.Empty);
+                Tick(1);
+                Assert.That(target.CurrentHp, Is.EqualTo(100));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(skill); }
+        }
+
+        [Test]
+        public void ReturnAndChainRespectCover()
+        {
+            var skill = ScriptableObject.CreateInstance<SkillDefinition>();
+            try
+            {
+                skill.SetAttack(new ProjectileAttack { Range = 8, Speed = 10, Size = .1f });
+                skill.Distance = 10;
+                skill.BaseDamage = 10;
+                foreach (var response in new HitResponseModule[] { new ChainResponse { Count = 1, Distance = 5 },
+                    new ReturnResponse { SpeedMultiplier = 1 } })
+                {
+                    skill.AddResponse(response);
+                    skill.SetBinding(skill.Attack.ModuleId, response.ModuleId, BindingRules.Projectile);
+                }
+                var first = Add(4);
+                var behind = Add(4); behind.Position += Vector3.up * 2;
+                _executor.Walls.Solids = new[] { new Rect(3, 1, 2, .1f) };
+                Assert.That(_executor.TryCast(skill, this, _aim), Is.EqualTo(CastResult.Success));
+                var shot = _executor.Projectiles.Single();
+                Tick(.4f);
+                Assert.That(shot.Returning, Is.True);
+                Assert.That(first.CurrentHp, Is.LessThan(100));
+                _executor.Walls.Solids = new[] { new Rect(2, -1, .1f, 2) };
+                Tick(1);
+                Assert.That(shot.HitWall, Is.True);
+                Assert.That(shot.Position.x, Is.EqualTo(2.2f).Within(.001f));
+                Assert.That(behind.CurrentHp, Is.EqualTo(100));
+                Assert.That(_executor.Projectiles, Is.Empty);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(skill); }
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void PointBlankForkCanOnlyLaunchAwayFromCover(bool toward)
+        {
+            _executor.Walls.Solids = new[] { new Rect(.2f, -1, .1f, 2) };
+            var behind = Add(.35f);
+            var open = Add(-2);
+            _session.Press(Load("Fork"), this, toward ? _aim : -_aim);
+            Tick(.081f);
+            Assert.That(_executor.Projectiles.Count, Is.EqualTo(toward ? 0 : 1));
+            Tick(1);
+            Assert.That(behind.CurrentHp, Is.EqualTo(100));
+            Assert.That(open.CurrentHp, Is.EqualTo(toward ? 100 : 88));
+        }
+
+        [Test]
+        public void FullChargeForkStopsAtPreviewBoundaryWithoutImpact()
+        {
+            using var world = new AbilityStudio.Editor.PlaygroundSimulation();
+            world.Bind(Load("Fork"));
+            world.SetAim(world.Position + Vector3.down * 10);
+            world.Executor.FeedbackRequested += _ => Assert.Fail("A wall must not fire target effects.");
+            world.Press(SkillKind.SpecialAttack);
+            world.Tick(.81f);
+            world.Release();
+            var shot = world.Executor.Projectiles.Single();
+            world.Tick(1);
+            Assert.That(shot.HitWall, Is.True);
+            Assert.That(shot.Position.y, Is.EqualTo(world.Executor.Walls.Arena.Value.yMin + shot.Radius).Within(.001f));
+            Assert.That(world.Executor.Projectiles, Is.Empty);
+        }
+
+        [Test]
+        public void SweptRadiusChecksCornersAndArenaEdges()
+        {
+            var walls = _executor.Walls;
+            walls.Solids = new[] { new Rect(2, .4f, 1, 1) };
+            Assert.That(walls.Distance(Vector2.zero, Vector2.right, .5f), Is.EqualTo(1.7f).Within(.001f));
+            Assert.That(walls.Distance(Vector2.zero, Vector2.right, .3f), Is.EqualTo(float.PositiveInfinity));
+            walls.Arena = new Rect(-5, -5, 10, 10);
+            Assert.That(walls.Distance(Vector2.zero, Vector2.down, .6f), Is.EqualTo(4.4f).Within(.001f));
+            Assert.That(walls.Distance(new Vector2(1.9f, 1), Vector2.left, .3f), Is.GreaterThan(5));
+        }
+
         [Test]
         public void TongsHitLateEntrantOnceAndLockOnlyUntilRecovery()
         {
@@ -150,6 +347,7 @@ namespace MMF.Tests.Workshop
                 var origin = controller.Position;
                 monster.transform.position = origin + Vector3.right * 4;
                 _executor = new SkillExecutor(this, controller);
+                _executor.Walls.Solids = truck.CombatWalls;
                 Assert.That(target.IsAlive, Is.True);
                 Assert.That(controller.Targets.Contains(target), Is.EqualTo(!inside));
                 var skill = Load("Fork");

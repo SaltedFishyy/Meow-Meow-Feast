@@ -12,6 +12,21 @@ namespace MMF.Truck
         [SerializeField] private Transform[] _walls = new Transform[6];
         [SerializeField] private Transform[] _doorBlockers = new Transform[2];
         private Vector2 _size;
+        private readonly Rect[] _combatWalls = new Rect[4];
+
+        /// <summary>The entire shell blocks attacks, including both walkable doorways.</summary>
+        public System.Collections.Generic.IReadOnlyList<Rect> CombatWalls
+        {
+            get
+            {
+                Rect outer = ExteriorRect, inner = InteriorRect;
+                _combatWalls[0] = Rect.MinMaxRect(outer.xMin, outer.yMin, inner.xMin, outer.yMax);
+                _combatWalls[1] = Rect.MinMaxRect(inner.xMax, outer.yMin, outer.xMax, outer.yMax);
+                _combatWalls[2] = Rect.MinMaxRect(inner.xMin, inner.yMax, inner.xMax, outer.yMax);
+                _combatWalls[3] = Rect.MinMaxRect(inner.xMin, outer.yMin, inner.xMax, inner.yMin);
+                return _combatWalls;
+            }
+        }
 
         /// <summary>Layout anchors for the shell, scaled to their footprints.</summary>
         public Transform Floor => _floor;

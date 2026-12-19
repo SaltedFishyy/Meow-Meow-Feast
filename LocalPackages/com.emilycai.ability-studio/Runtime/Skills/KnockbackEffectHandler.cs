@@ -14,6 +14,7 @@ namespace AbilityStudio.Runtime
             if (!context.Target.IsAlive) return;
             var knockback = (KnockbackEffect)effect;
             var delta = Delta(knockback, context.Caster, context.Target.Position, context.AttackDirection);
+            if (context.Walls != null) delta = context.Walls.Limit(context.Target.Position, delta, context.Target.Radius);
             if (knockback.Easing == 1 && movable is IBurstDisplaceable burst)
                 burst.DisplaceBurst(delta, knockback.Duration);
             else movable.Displace(delta, knockback.Duration);

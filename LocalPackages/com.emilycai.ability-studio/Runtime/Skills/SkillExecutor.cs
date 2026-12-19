@@ -63,6 +63,8 @@ namespace AbilityStudio.Runtime
         { _clock = clock; _targets = targets; _order = order ?? new FixedTypeOrderPolicy(); _handlers = handlers?.ToList() ?? new List<IEffectHandler> { new DamageEffectHandler(), new HealEffectHandler(), new PullEffectHandler(), new KnockbackEffectHandler(), new StunEffectHandler(), new BleedEffectHandler(), new SlowEffectHandler() }; }
         /// <summary>Live projectiles for presentation.</summary>
         public IReadOnlyList<SkillProjectile> Projectiles => _projectiles;
+        /// <summary>The host supplies live wall footprints independent of weapon configuration.</summary>
+        public CombatWalls Walls { get; } = new CombatWalls();
         /// <summary>Impact notification after damage and effects.</summary>
         public event Action<SkillProjectile, ISkillTarget> Hit;
         /// <summary>Instant area activation for presentation, including casts hitting no targets.</summary>
@@ -332,6 +334,8 @@ namespace AbilityStudio.Runtime
                 swing.Direction = direction;
                 swing.ContactTime = _clock.Time;
             }
+            // Explicit origins (including mouse and endpoint bindings) cannot bypass cover.
+            if (Walls.Blocked(caster.Position, position)) return;
             if (attack is ProjectileAttack projectile)
             {
                 if (snapshot.Style.FollowAim && snapshot.Style.Windup > 0 && caster is ILaunchAim pointer)
@@ -341,6 +345,8 @@ namespace AbilityStudio.Runtime
                     if (float.IsFinite(delta.sqrMagnitude) && delta.sqrMagnitude >= .0001f)
                     { direction = delta.normalized; aimPoint = point; }
                 }
+                // Windups can end after this frame's projectile tick. Never show a shot inside a wall.
+                if (Walls.Distance(position, direction, projectile.Size) <= 0) return;
                 var shot = new SkillProjectile { Caster = caster, Position = position, Direction = direction,
                     Style = snapshot.Style, Charge = snapshot.Charge,
                     Pierced = snapshot.Pierced, Terminal = snapshot.Terminal, FullFirst = snapshot.FullFirst,
@@ -380,6 +386,8 @@ namespace AbilityStudio.Runtime
             foreach (var target in TargetsIncludingCaster(caster))
             {
                 if (snapshot.Struck.Contains(target) || !Intersects(target)) continue;
+                if (Walls.Blocked(position, target.Position) ||
+                    (position != caster.Position && Walls.Blocked(caster.Position, target.Position))) continue;
                 bool tip = attack is LineThrustAttack rect &&
                     SkillChargeGeometry.IsTip(position, direction, rect.Length, rect.Width, rect.TipLength, target);
                 candidates.Add((target, tip, GroundDelta(position, target.Position).sqrMagnitude));
@@ -390,8 +398,9 @@ namespace AbilityStudio.Runtime
                 if (snapshot.Limit > 0 && snapshot.Struck.Count >= snapshot.Limit) break;
                 var target = hit.target;
                 if (!snapshot.Struck.Add(target)) continue;
-                ApplyHit(caster, target, target.Position, aimPoint, automaticDamage, effects);
-                if (attack is LineThrustAttack) ApplyEffects(caster, target, target.Position, aimPoint, hit.tip ? snapshot.TipEffects : snapshot.BodyEffects);
+                float radius = target.Radius;
+                ApplyHit(caster, target, target.Position, aimPoint, automaticDamage, effects, radius);
+                if (attack is LineThrustAttack) ApplyEffects(caster, target, target.Position, aimPoint, hit.tip ? snapshot.TipEffects : snapshot.BodyEffects, radius);
             }
             if (!first) return;
             if (attack is CircleAttack c) AreaCast?.Invoke(position, c.Radius);
@@ -407,12 +416,12 @@ namespace AbilityStudio.Runtime
             foreach (var handler in _handlers)
                 if (handler.CanHandle(effect)) { handler.Apply(effect, context); break; }
         }
-        private void ApplyHit(ISkillCaster caster, ISkillTarget target, Vector3 point, Vector3 aim, float damage, CastEffects effects)
+        private void ApplyHit(ISkillCaster caster, ISkillTarget target, Vector3 point, Vector3 aim, float damage, CastEffects effects, float targetRadius)
         {
             if (target.Team != caster.Team && damage > 0 && target is IDamageable health) health.ApplyDamage(damage * 100 / (100 + Mathf.Max(0, health.Armor)), caster);
-            ApplyEffects(caster, target, point, aim, effects);
+            ApplyEffects(caster, target, point, aim, effects, targetRadius);
         }
-        private void ApplyEffects(ISkillCaster caster, ISkillTarget target, Vector3 point, Vector3 aim, CastEffects effects)
+        private void ApplyEffects(ISkillCaster caster, ISkillTarget target, Vector3 point, Vector3 aim, CastEffects effects, float targetRadius)
         {
             foreach (var effect in _order.Order(effects.Modules))
             {
@@ -434,6 +443,8 @@ namespace AbilityStudio.Runtime
                         away.z = 0;
                         displacement = (away.sqrMagnitude > .0001f ? away.normalized : caster.Rotation * Vector3.right) * launch.Distance;
                     }
+                    if (displacement != Vector3.zero)
+                        displacement = Walls.Limit(point, displacement, targetRadius);
                     FeedbackRequested?.Invoke(new HitFeedbackRequest(feedback.Snapshot(), caster, target, point,
                         effects.Direction, displacement, effects.Radius, effects.Origin, effects.Projectile, effects.Swing));
                     continue;
@@ -446,10 +457,10 @@ namespace AbilityStudio.Runtime
                     completed = () =>
                     {
                         if (generation != _generation || !target.IsAlive) return;
-                        ApplyEffects(caster, target, target.Position, aim, afterPull);
+                        ApplyEffects(caster, target, target.Position, aim, afterPull, target.Radius);
                     };
                 }
-                ApplyEffect(effect, new EffectContext(caster, target, point, aim, destination, completed, effects.BaseDamage, effects.Direction));
+                ApplyEffect(effect, new EffectContext(caster, target, point, aim, destination, completed, effects.BaseDamage, effects.Direction, Walls));
             }
         }
         private static Vector3 GroundDelta(Vector3 from, Vector3 to)
@@ -480,7 +491,7 @@ namespace AbilityStudio.Runtime
                 ISkillTarget next = null; float nearest = shot.ChainDistance * shot.ChainDistance;
                 foreach (var target in candidates)
                 {
-                    if (!ValidTarget(shot, target)) continue;
+                    if (!ValidTarget(shot, target) || Walls.Blocked(shot.Position, target.Position)) continue;
                     float distance = GroundDelta(shot.Position, target.Position).sqrMagnitude;
                     if (distance > nearest || (next != null && distance == nearest)) continue;
                     nearest = distance; next = target;
@@ -521,7 +532,9 @@ namespace AbilityStudio.Runtime
                     if (shot.Remaining <= .000001f) { EndOutbound(shot); continue; }
                     float distance = Mathf.Min(shot.Speed * time, shot.Remaining, homeDistance);
                     ISkillTarget first = null;
-                    float nearest = distance;
+                    // Re-sweep on every substep, including after a pierce, turn or return.
+                    float wall = Walls.Distance(shot.Position, shot.Direction, shot.Radius);
+                    float nearest = Mathf.Min(distance, wall);
                     foreach (var target in candidates)
                     {
                         if (!ValidTarget(shot, target)) continue;
@@ -532,20 +545,29 @@ namespace AbilityStudio.Runtime
                         float discriminant = b * b - c;
                         if (discriminant < 0) continue;
                         float entry = c <= 0 ? 0 : -b - Mathf.Sqrt(discriminant);
-                        if (entry < 0 || entry > nearest || (first != null && entry == nearest)) continue;
+                        if (entry < 0 || entry > nearest || entry >= wall || (first != null && entry == nearest)) continue;
+                        if (Walls.Blocked(shot.Position + shot.Direction * entry, target.Position)) continue;
                         nearest = entry; first = target;
                     }
                     shot.Position += shot.Direction * nearest;
                     shot.Remaining = Mathf.Max(0, shot.Remaining - nearest);
                     time = Mathf.Max(0, time - nearest / shot.Speed);
+                    if (wall <= nearest)
+                    {
+                        shot.Finished = true;
+                        shot.HitWall = true;
+                        break;
+                    }
                     if (first != null)
                     {
                         shot.HitTargets.Add(first);
-                        ApplyHit(shot.Caster, first, shot.Position, shot.Aim, shot.Damage, shot.Effects);
+                        // A lethal hit can disable the collider before visual effects are dispatched.
+                        float targetRadius = first.Radius;
+                        ApplyHit(shot.Caster, first, shot.Position, shot.Aim, shot.Damage, shot.Effects, targetRadius);
                         if (_generation != generation) return;
                         if (shot.FullFirst != null)
                         {
-                            ApplyEffects(shot.Caster, first, shot.Position, shot.Aim, shot.FullFirst);
+                            ApplyEffects(shot.Caster, first, shot.Position, shot.Aim, shot.FullFirst, targetRadius);
                             if (_generation != generation) return;
                             shot.FullFirst = null;
                         }
@@ -554,7 +576,7 @@ namespace AbilityStudio.Runtime
                         if (pierced || shot.Finished || shot.Remaining <= .000001f)
                         {
                             var route = pierced ? shot.Pierced : shot.Terminal;
-                            if (route.Modules.Count > 0) ApplyEffects(shot.Caster, first, shot.Position, shot.Aim, route);
+                            if (route.Modules.Count > 0) ApplyEffects(shot.Caster, first, shot.Position, shot.Aim, route, targetRadius);
                         }
                         if (_generation != generation) return;
                         Hit?.Invoke(shot, first);

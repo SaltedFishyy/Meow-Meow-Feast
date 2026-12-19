@@ -16,6 +16,8 @@ namespace MMF.Combat
         private SkillExecutor _executor;
         private SkillReleaseSession _release;
         private PlayerAttack _attack;
+        private MMF.Core.MapBounds _map;
+        internal CombatWalls Walls => _executor.Walls;
         private PlayerBackpack _backpack;
         private PlayerHealth _health;
         private PlayerInputReader _input;
@@ -70,6 +72,8 @@ namespace MMF.Combat
             _input = GetComponent<PlayerInputReader>(); _interactor = GetComponent<PlayerInteractor>();
             _collider = GetComponent<Collider2D>();
             _executor = new SkillExecutor(this, this); _release = new SkillReleaseSession(_executor);
+            foreach (var map in FindObjectsByType<MMF.Core.MapBounds>(FindObjectsInactive.Exclude))
+                if (map.gameObject.scene == gameObject.scene) { _map = map; break; }
             var camera = Camera.main;
             if (camera != null && !camera.TryGetComponent<AudioListener>(out _) && FindAnyObjectByType<AudioListener>() == null)
                 camera.gameObject.AddComponent<AudioListener>();
@@ -77,6 +81,11 @@ namespace MMF.Combat
             var feedback = gameObject.AddComponent<PlaygroundHitFeedback>(); feedback.Bind(_executor, camera);
             gameObject.AddComponent<WorkshopAttackPreview>().Bind(this);
             RefreshWeapon();
+        }
+        private void RefreshWalls()
+        {
+            if (_attack.Truck != null) Walls.Solids = _attack.Truck.CombatWalls;
+            if (_map != null) Walls.Arena = _map.PlayableRect.width > 0 ? _map.PlayableRect : _map.WorldRect;
         }
         private void RefreshWeapon()
         {
@@ -113,6 +122,7 @@ namespace MMF.Combat
         private bool PressSlot(Vector2 aim, SkillKind slot)
         {
             if (!IsAlive || _weapon == null || (_interactor != null && !_interactor.CanDrop)) return false;
+            RefreshWalls();
             Aim(aim);
             var result = _release.Press(_weapon, this, aim, slot);
             return result == CastResult.Success || result == CastResult.Charging || result == CastResult.Buffered;
@@ -121,12 +131,14 @@ namespace MMF.Combat
         {
             RefreshWeapon();
             if (!IsAlive || (_input != null && !_input.isActiveAndEnabled)) { Cancel(); return; }
+            RefreshWalls();
             Aim(aim); if (_release.IsCharging) _release.Release(aim);
         }
         internal void CancelBufferedAttack() { if (_release.Buffered) Cancel(); }
         public void Cancel() { _release?.Cancel(); _heldKey = null; }
         private void Update()
         {
+            RefreshWalls();
             RefreshWeapon();
             if (!IsAlive || (_input != null && !_input.isActiveAndEnabled)) { Cancel(); _executor.Reset(); return; }
             if (_release.Buffered && ((_interactor != null && !_interactor.CanDrop) ||

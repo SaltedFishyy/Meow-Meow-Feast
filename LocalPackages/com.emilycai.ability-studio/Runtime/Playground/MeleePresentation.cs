@@ -105,7 +105,7 @@ namespace AbilityStudio.Playground
             if (_camera == null || _root == null) return;
             double now = _clock.Time;
             var camera = _camera.transform;
-            _swing.Draw(now, camera);
+            _swing.Draw(now, camera, _executor.Walls);
             _sector.Draw(now, camera);
             _projectiles.Draw(now, camera);
             for (int i = _poses.Count - 1; i >= 0; --i)
@@ -147,7 +147,7 @@ namespace AbilityStudio.Playground
             }
         }
 
-        private static void DrawWave(LineRenderer line, HitFeedbackRequest hit, float t)
+        private void DrawWave(LineRenderer line, HitFeedbackRequest hit, float t)
         {
             line.startColor = line.endColor = new Color(1, .84f, .43f, 1-t);
             line.widthMultiplier = .12f * (1-t);
@@ -158,15 +158,15 @@ namespace AbilityStudio.Playground
                 var point = center + hit.Direction * (hit.Projectile.Radius + .4f * t);
                 float spread = .12f + .32f * t;
                 for (int i = -2; i <= 2; i++)
-                    line.SetPosition(i + 2, point + side * (spread * i * .5f) - hit.Direction * (spread * (i % 2 == 0 ? 1 : 0)));
+                    line.SetPosition(i + 2, _executor.Walls.Clip(center, point + side * (spread * i * .5f) - hit.Direction * (spread * (i % 2 == 0 ? 1 : 0))));
             }
             else if (hit.Swing != null)
             {
                 var swing = hit.Swing;
                 float range = swing.Range * (.74f + .26f * (1 - (1-t)*(1-t)));
                 for (int i = 0; i < line.positionCount; i++)
-                    line.SetPosition(i, ConeGeometry.ArcPoint(hit.Origin + Vector3.back * .08f, hit.Direction,
-                        range, swing.Angle, i / (line.positionCount - 1f)));
+                    line.SetPosition(i, _executor.Walls.Clip(hit.Origin, ConeGeometry.ArcPoint(hit.Origin, hit.Direction,
+                        range, swing.Angle, i / (line.positionCount - 1f))) + Vector3.back * .08f);
             }
             else if (line.loop)
             {
@@ -174,14 +174,14 @@ namespace AbilityStudio.Playground
                 for (int i = 0; i < line.positionCount; ++i)
                 {
                     float a = 2 * Mathf.PI * i / line.positionCount;
-                    line.SetPosition(i, center + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * radius);
+                    line.SetPosition(i, _executor.Walls.Clip(center, center + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * radius));
                 }
             }
             else
             {
                 var side = Vector3.Cross(Vector3.forward, hit.Direction);
                 for (int i = -2; i <= 2; ++i)
-                    line.SetPosition(i+2, center + side * (.42f * i) + hit.Direction * (t - .12f * i*i));
+                    line.SetPosition(i+2, _executor.Walls.Clip(center, center + side * (.42f * i) + hit.Direction * (t - .12f * i*i)));
             }
         }
 

@@ -82,6 +82,7 @@ namespace AbilityStudio.Editor
             SceneManager.MoveGameObjectToScene(Root, Scene);
             Health = Root.AddComponent<CombatTarget>(); Health.SetTeam(Team); Health.ResetTarget();
             Executor = new SkillExecutor(this, _provider);
+            Executor.Walls.Arena = Playground.PlaygroundArena.FloorRect;
             _release = new SkillReleaseSession(Executor);
             AddDummy(new Vector3(-3, 3, 0)); AddDummy(new Vector3(0, 5, 0)); AddDummy(new Vector3(3, 3, 0));
         }

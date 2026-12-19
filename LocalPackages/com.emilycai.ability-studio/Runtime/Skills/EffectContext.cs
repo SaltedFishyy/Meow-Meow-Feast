@@ -5,12 +5,15 @@ namespace AbilityStudio.Runtime
     public readonly struct EffectContext
     {
         /// <summary>Creates a hit context.</summary>
-        public EffectContext(ISkillCaster caster, ISkillTarget target, Vector3 hitPoint, Vector3 aimPoint, Vector3? destination = null, System.Action displacementCompleted = null, float baseDamage = 0, Vector3? attackDirection = null)
+        public EffectContext(ISkillCaster caster, ISkillTarget target, Vector3 hitPoint, Vector3 aimPoint, Vector3? destination = null, System.Action displacementCompleted = null, float baseDamage = 0, Vector3? attackDirection = null, CombatWalls walls = null)
         {
             Caster = caster; Target = target; HitPoint = hitPoint; AimPoint = aimPoint;
             Destination = destination; DisplacementCompleted = displacementCompleted; BaseDamage = baseDamage;
+            Walls = walls;
             AttackDirection = attackDirection ?? (aimPoint - caster.Position).normalized;
         }
+        /// <summary>Clamps forced movement with the same walls used by hit tests.</summary>
+        public CombatWalls Walls { get; }
         /// <summary>Ground direction captured at attack start.</summary>
         public Vector3 AttackDirection { get; }
         /// <summary>Core base damage captured when the skill was released.</summary>

@@ -4,6 +4,29 @@
 
 ---
 
+## 2026-12-19 · 合并队友 weapon 分支（示范武器、蓄力叉子 / 平底锅、打击音效）
+
+**用户决定**：接受队友的玩法改动——手里拿武器时**右键 = 武器的第二种攻击**（不再扔；选中食材时右键照样扔）；开局武器从夹子换成**示范平底锅**；蓄力时走路变慢。
+
+**合并内容**（队友 KURO74707 的 4 个提交，140 个文件）
+- 队友的武器工具包（`LocalPackages/com.emilycai.ability-studio`）：近战挥砍画面、叉子串住、蓄力弹道、冲击击退等。
+- 示范武器 `Data/Weapons/Demo_*`（砧板、叉子、平底锅、刀、夹子），`Audio/` 10 个打击音效，武器工坊的示范武器生成器和音效脚本，`DemoWeaponTests`。
+- 我们的脚本：`PlayerInputReader`（右键攻击、蓄力减速、换格取消）、`WorkshopWeaponController`、`WorkshopWeaponView`、`WorkshopAttackPreview`、`Monster`、`MonsterSkillTarget`（新击退方式）。
+
+**Claude 处理**
+- 冲突：`WorkshopWeaponView` / `WorkshopWeaponController` 两边都保留——T020 的立起来的子弹 + 影子，加上队友的近战画面和音频监听；`Bind` 合成一个（执行器、时钟、镜头、画面数值、影子图）。
+- 没要队友提交的 `CameraTuning.asset`（他调过的镜头数值，还带着已删的视野角），数值文件照旧不进仓库。
+- 合并后的两处对接修复（Claude 直接改，各一两行）：
+  - `WeaponWorkshopWindow`：还在读 T021 删掉的 `CameraTuning.FieldOfView` → 工坊预览固定用以前的默认 30°。
+  - `DemoWeaponTests.ForkInIsolatedPrototype`：T020 以后场景里玩家已经有 `WorkshopWeaponController`（不允许加两个），测试改成"有就用，没有再加"。
+
+**审查 / 实测**
+- 编译 0 错误 0 警告；场景生成 3 次，引用 249 个、空 0 个；EditMode 117 个测试全部通过（多了队友的 40 个）。
+- Play：背包第 1 格是平底锅；贴着团子按左键，那只团子被打倒（场上目标 6 → 5）；镜头仍是平行。Play 中没有报错。
+- 没看：叉子、平底锅挥砍的画面在 2.5D 下的样子（队友的画面可能平贴在地上），等用户试玩。
+
+---
+
 ## 2026-12-18 · T023 · 去掉餐车车顶
 
 **做了什么**（Codex 编写，Claude 审查，一次通过）

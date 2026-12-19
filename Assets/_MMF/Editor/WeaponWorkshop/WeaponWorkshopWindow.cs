@@ -32,7 +32,7 @@ namespace MMF.Editor.WeaponWorkshop
             PlaygroundPreviewRenderer.CameraSettings = () =>
             {
                 if (camera == null) camera = AssetDatabase.LoadAssetAtPath<MMF.Data.CameraTuning>("Assets/_MMF/Data/Tuning/CameraTuning.asset");
-                return camera == null ? new Vector2(45, 30) : new Vector2(camera.Pitch, camera.FieldOfView);
+                return camera == null ? new Vector2(45, 30) : new Vector2(camera.Pitch, 30); // Main game camera is orthographic since T021; keep the preview's old default angle.
             };
         }
         private const string WindowTitle = "武器工坊";

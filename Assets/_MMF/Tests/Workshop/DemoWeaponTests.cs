@@ -135,7 +135,9 @@ namespace MMF.Tests.Workshop
                 var truck = Find<MMF.Truck.TruckArea>();
                 truck.RefreshLayout();
                 var attack = Find<MMF.Combat.PlayerAttack>();
-                var controller = attack.gameObject.AddComponent<MMF.Combat.WorkshopWeaponController>();
+                // Since T020 the scene builder already adds the controller (DisallowMultipleComponent).
+                var controller = attack.GetComponent<MMF.Combat.WorkshopWeaponController>();
+                if (controller == null) controller = attack.gameObject.AddComponent<MMF.Combat.WorkshopWeaponController>();
                 typeof(MMF.Combat.WorkshopWeaponController).GetField("_attack", flags).SetValue(controller, attack);
                 monster = Find<MMF.Combat.Monster>();
                 monster.gameObject.SetActive(true);

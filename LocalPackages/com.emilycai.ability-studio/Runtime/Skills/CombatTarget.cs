@@ -103,6 +103,8 @@ namespace AbilityStudio.Runtime
         public bool IsAlive => this != null && gameObject.activeInHierarchy && CurrentHp > 0;
         /// <inheritdoc/>
         public float CurrentHp { get; private set; }
+        /// <summary>Temporary damage immunity supplied by the movement host.</summary>
+        public bool IsInvincible { get; set; }
         /// <inheritdoc/>
         public float MaxHp => _maxHp;
         /// <inheritdoc/>
@@ -117,6 +119,7 @@ namespace AbilityStudio.Runtime
         /// <inheritdoc/>
         public void ApplyDamage(float amount, ISkillCaster source)
         {
+            if (IsInvincible) return;
             if (_practice.HasValue && IsAlive && source != null)
             {
                 _pendingDamage = Mathf.Min(CurrentHp, _pendingDamage + Mathf.Max(0, amount));
@@ -167,7 +170,7 @@ namespace AbilityStudio.Runtime
             if (health > 0 && float.IsFinite(health)) CurrentHp = _maxHp = health;
         }
         /// <summary>Restores health and original placement.</summary>
-        public void ResetTarget() { Life++; HeldBy = null; FlashRemaining = _pendingDamage = 0; _displacementCompleted = null; CurrentHp = _maxHp; ClearBleed(); StunRemaining = 0; SlowRemaining = 0; _slowReduction = 0; _moveDuration = 0; _moveTime = 0; transform.position = _spawn; }
+        public void ResetTarget() { Life++; IsInvincible = false; HeldBy = null; FlashRemaining = _pendingDamage = 0; _displacementCompleted = null; CurrentHp = _maxHp; ClearBleed(); StunRemaining = 0; SlowRemaining = 0; _slowReduction = 0; _moveDuration = 0; _moveTime = 0; transform.position = _spawn; }
     }
 }
 

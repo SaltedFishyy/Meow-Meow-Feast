@@ -28,7 +28,7 @@ namespace AbilityStudio.Editor
         private int _repeatMouse = -1;
         private int _heldMouse = -1;
         private KeyCode _heldKeyboard;
-        private bool _spaceHeld, _visible = true, _transitioning, _failed;
+        private bool _keyboardCharging, _visible = true, _transitioning, _failed;
         private double _lastUpdate;
 
         /// <summary>Opens the selected asset without opening or saving any scene.</summary>
@@ -105,7 +105,8 @@ namespace AbilityStudio.Editor
             _viewport.style.backgroundColor = new Color(.025f, .04f, .06f);
             _image = new Image { scaleMode = ScaleMode.StretchToFill, pickingMode = PickingMode.Ignore };
             _image.StretchToParentSize(); _viewport.Add(_image); rootVisualElement.Add(_viewport);
-            _result = new Label("点击预览获得焦点 · WASD 移动 · 按技能基础设置的键位攻击 · 按住蓄力，松开释放 · Esc 取消");
+            var space = PlaygroundSimulation.DashSettings != null ? "空格冲刺" : "空格施放";
+            _result = new Label($"点击预览获得焦点 · WASD 移动 · {space} · 按技能基础设置的键位攻击 · 按住蓄力，松开释放 · Esc 取消");
             _result.style.whiteSpace = WhiteSpace.Normal; rootVisualElement.Add(_result);
             _feedback = new Label();
             _feedback.style.whiteSpace = WhiteSpace.Normal; rootVisualElement.Add(_feedback);
@@ -114,12 +115,15 @@ namespace AbilityStudio.Editor
             {
                 if (evt.button < 0 || evt.button > 2) return;
                 _viewport.Focus(); Aim(evt.localMousePosition);
-                if (_preview == null || _paused || _heldMouse >= 0 || _spaceHeld) return;
+                if (_preview == null || _paused) return;
                 var authored = SkillInput.MouseKey(evt.button);
                 if (_skill != null && _skill.AreaGraph && (!authored.HasValue || !_skill.SlotForKey(authored.Value).HasValue)) return;
                 var slot = _skill != null && _skill.AreaGraph ? _skill.SlotForKey(authored.Value).Value : evt.button == 1 ? SkillKind.SpecialAttack : SkillKind.NormalAttack;
                 if (_skill != null && !_skill.WeaponMode && slot != _skill.Kind) return;
-                var result = _preview.Simulation.Press(slot); ShowResult(result);
+                var world = _preview.Simulation;
+                if (evt.button == 0 || evt.button == 1) world.Executor.ShowCooldownAt(_skill, world, slot, world.Aim);
+                if (_heldMouse >= 0 || _keyboardCharging) return;
+                var result = world.Press(slot); ShowResult(result);
                 if (slot == SkillKind.NormalAttack && _preview.Simulation.Repeating)
                 { _repeatMouse = evt.button; _viewport.CaptureMouse(); }
                 if (result == CastResult.Charging)
@@ -148,12 +152,19 @@ namespace AbilityStudio.Editor
             {
                 if (evt.keyCode == KeyCode.Escape) { ClearInput(); evt.StopPropagation(); return; }
                 if (!IsInputKey(evt.keyCode)) return;
+                if (evt.keyCode == KeyCode.Space && PlaygroundSimulation.DashSettings != null)
+                {
+                    if (_keys.Add(evt.keyCode) && _preview != null && !_paused)
+                        _preview.Simulation.TryDash(MovementInput());
+                    evt.StopPropagation();
+                    return;
+                }
                 var key = SkillInput.EditorKey(evt.keyCode);
                 var authoredSlot = _skill != null && _skill.AreaGraph && key.HasValue ? _skill.SlotForKey(key.Value) : null;
-                if (_keys.Add(evt.keyCode) && (authoredSlot.HasValue || evt.keyCode == KeyCode.Space) && _preview != null && !_paused && _heldMouse < 0 && !_spaceHeld)
+                if (_keys.Add(evt.keyCode) && (authoredSlot.HasValue || evt.keyCode == KeyCode.Space) && _preview != null && !_paused && _heldMouse < 0 && !_keyboardCharging)
                 {
                     var result = _preview.Simulation.Press(authoredSlot ?? _preview.Simulation.PreviewSlot);
-                    _spaceHeld = result == CastResult.Charging; _heldKeyboard = evt.keyCode; ShowResult(result);
+                    _keyboardCharging = result == CastResult.Charging; _heldKeyboard = evt.keyCode; ShowResult(result);
                 }
                 evt.StopPropagation();
             });
@@ -162,12 +173,16 @@ namespace AbilityStudio.Editor
                 if (!IsInputKey(evt.keyCode)) return;
                 _keys.Remove(evt.keyCode);
                 if (evt.keyCode == _heldKeyboard && _repeatMouse < 0) _preview?.Simulation.StopRepeat();
-                if (evt.keyCode == _heldKeyboard && _spaceHeld)
-                { _spaceHeld = false; if (_preview != null && !_paused) ShowResult(_preview.Simulation.Release()); }
+                if (evt.keyCode == _heldKeyboard && _keyboardCharging)
+                { _keyboardCharging = false; if (_preview != null && !_paused) ShowResult(_preview.Simulation.Release()); }
                 evt.StopPropagation();
             });
             _viewport.RegisterCallback<BlurEvent>(_ => ClearInput());
         }
+        private Vector2 MovementInput() => new Vector2(
+            (_keys.Contains(KeyCode.D) ? 1 : 0) - (_keys.Contains(KeyCode.A) ? 1 : 0),
+            (_keys.Contains(KeyCode.W) ? 1 : 0) - (_keys.Contains(KeyCode.S) ? 1 : 0));
+
         private bool IsInputKey(KeyCode key) => key == KeyCode.W || key == KeyCode.A || key == KeyCode.S || key == KeyCode.D || key == KeyCode.Space ||
             (_skill != null && _skill.AreaGraph && SkillInput.EditorKey(key) is SkillInputKey authored && _skill.SlotForKey(authored).HasValue);
         private void Aim(Vector2 point)
@@ -186,7 +201,7 @@ namespace AbilityStudio.Editor
         }
         private void ClearInput()
         {
-            _keys.Clear(); _heldMouse = _repeatMouse = -1; _spaceHeld = false;
+            _keys.Clear(); _heldMouse = _repeatMouse = -1; _keyboardCharging = false;
             _preview?.Simulation.Cancel();
             if (_viewport != null && _viewport.HasMouseCapture()) _viewport.ReleaseMouse();
         }
@@ -210,8 +225,7 @@ namespace AbilityStudio.Editor
                 if (!_paused)
                 {
                     bool focused = focusedWindow == this && _viewport.focusController.focusedElement == _viewport;
-                    var movement = focused ? new Vector2((_keys.Contains(KeyCode.D) ? 1 : 0) - (_keys.Contains(KeyCode.A) ? 1 : 0),
-                        (_keys.Contains(KeyCode.W) ? 1 : 0) - (_keys.Contains(KeyCode.S) ? 1 : 0)) : Vector2.zero;
+                    var movement = focused ? MovementInput() : Vector2.zero;
                     world.Tick(delta, movement); _preview.Feedback.Tick(delta);
                 }
                 _image.image = _preview.Render(width, height);

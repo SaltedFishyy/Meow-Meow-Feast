@@ -53,6 +53,8 @@ namespace MMF.Player
                 _gameplay.FindAction("SelectSlot" + (i + 1), true).performed += context => _backpack?.SelectSlot(slot);
             }
             _gameplay.FindAction("ScrollSlot", true).performed += context => _backpack?.ScrollSlot(context.ReadValue<float>());
+            _gameplay.FindAction("Dash", true).performed += context =>
+                _movement.TryDash(_moveAction.ReadValue<Vector2>());
             _gameplay.FindAction("PlaceInPan", true).performed += context => _panDrag?.TryPlaceSelected();
             _gameplay.FindAction("Drop", true).performed += context => { if (_interactor == null || _interactor.CanDrop) _backpack?.Drop(); };
             _gameplay.FindAction("Throw", true).performed += context =>
@@ -145,6 +147,7 @@ namespace MMF.Player
             CancelSlotInput();
             _attackSpeed = 1f;
             _gameplay?.Disable();
+            _movement.CancelDash();
             _movement.SetMoveDirection(Vector2.zero);
         }
 

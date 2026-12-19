@@ -166,6 +166,20 @@ namespace AbilityStudio.Runtime
         public event Action<Vector3, Vector3, float, float> RectangleOutline;
         /// <summary>Cone activation: origin, direction, range and full angle.</summary>
         public event Action<Vector3, Vector3, float, float> ConeCast;
+        /// <summary>Click position and ready time on the world clock. A zero timestamp clears the label.</summary>
+        public event Action<Vector3, double> CooldownHint;
+
+        /// <summary>Sample before processing a mouse press, including presses that will be buffered.</summary>
+        public void ShowCooldownAt(SkillDefinition skill, ISkillCaster caster, SkillKind slot, Vector3 point)
+        {
+            if (skill == null || caster == null || CooldownHint == null) return;
+            float remaining = CooldownRemaining(skill, caster, slot);
+            if (remaining > 0) CooldownHint.Invoke(point, _clock.Time + remaining);
+        }
+
+        /// <summary>Dismiss feedback for a weapon that is no longer equipped.</summary>
+        public void ClearCooldownHint() => CooldownHint?.Invoke(Vector3.zero, 0);
+
         /// <summary>Seconds remaining on the current cast's cooldown.</summary>
         public float CooldownRemaining(SkillDefinition skill, ISkillCaster caster, SkillKind? slot = null)
         {

@@ -9,7 +9,10 @@ namespace MMF.Player
     {
         [SerializeField] private PlayerHealthTuning _tuning = null;
 
+        private PlayerMovement _movement;
         private double _invincibleUntil;
+
+        private void Awake() => _movement = GetComponent<PlayerMovement>();
 
         /// <summary>Raised when an accepted hit reduces health.</summary>
         public event Action<Vector2> Hit;
@@ -36,7 +39,7 @@ namespace MMF.Player
         public bool IsDown => Current == 0;
 
         /// <summary>Whether damage immunity is still active.</summary>
-        public bool IsInvincible => Time.timeAsDouble < _invincibleUntil;
+        public bool IsInvincible => Time.timeAsDouble < _invincibleUntil || (_movement != null && _movement.IsDashing);
 
         /// <summary>Whether this player can currently lose health.</summary>
         public bool CanBeHit => Current > 0 && !IsInvincible;

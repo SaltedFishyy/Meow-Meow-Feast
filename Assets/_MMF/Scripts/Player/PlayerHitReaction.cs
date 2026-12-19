@@ -96,7 +96,7 @@ namespace MMF.Player
 
         private void FixedUpdate()
         {
-            if (PassesThroughMonsters)
+            if (_movement.IsDashing || PassesThroughMonsters)
                 SetMonsterCollisions(_health.IsInvincible || (_health.IsDown && IsKnockingBack) || OverlapsMonster());
 
             if (!_ownsMovement) return;

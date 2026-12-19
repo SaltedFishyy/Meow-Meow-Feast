@@ -16,11 +16,15 @@ namespace MMF.Editor.WeaponWorkshop
         private static void SharePreviewSettings()
         {
             MMF.Data.PlayerTuning player = null;
-            PlaygroundSimulation.MovementSettings = () =>
+            MMF.Data.PlayerTuning Player()
             {
                 if (player == null) player = AssetDatabase.LoadAssetAtPath<MMF.Data.PlayerTuning>("Assets/_MMF/Data/Tuning/PlayerTuning.asset");
-                return player == null ? null : (player.MaxSpeed, player.AccelerationTime, player.DecelerationTime);
-            };
+                return player;
+            }
+            PlaygroundSimulation.MovementSettings = () => Player() == null ? null :
+                (player.MaxSpeed, player.AccelerationTime, player.DecelerationTime);
+            PlaygroundSimulation.DashSettings = () => Player() == null ? null :
+                (player.DashDistance, player.DashDuration, player.DashCooldown);
             PlaygroundSimulation.PracticeSettings = skill =>
             {
                 if (skill == null || (skill.Id != "demo_fork" && skill.Id != "demo_fryingpan" && skill.Id != "demo_knife" && skill.Id != "demo_tongs")) return null;

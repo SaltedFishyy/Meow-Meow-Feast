@@ -273,6 +273,90 @@ namespace MMF.Tests.Workshop
             Assert.That(walls.Distance(new Vector2(1.9f, 1), Vector2.left, .3f), Is.GreaterThan(5));
         }
 
+        [TestCase(SkillKind.NormalAttack)]
+        [TestCase(SkillKind.SpecialAttack)]
+        public void CooldownClickUsesOnlyTheRequestedSlotAndNeverRepeatsAutomatically(SkillKind slot)
+        {
+            var skill = Load("Knife");
+            var other = slot == SkillKind.NormalAttack ? SkillKind.SpecialAttack : SkillKind.NormalAttack;
+            var clicks = new List<(Vector3 point, double until)>();
+            _executor.CooldownHint += (point, until) => clicks.Add((point, until));
+            _executor.ShowCooldownAt(skill, this, slot, _aim);
+            Assert.That(_session.PressHeld(skill, this, _aim, slot), Is.EqualTo(CastResult.Success));
+            _executor.ShowCooldownAt(skill, this, other, _aim);
+            Assert.That(clicks, Is.Empty);
+            Tick(.02f);
+            _executor.ShowCooldownAt(skill, this, slot, Vector3.up);
+            Assert.That(clicks.Single().point, Is.EqualTo(Vector3.up));
+            Assert.That(clicks.Single().until, Is.EqualTo(Time + _executor.CooldownRemaining(skill, this, slot)).Within(.0001));
+            Tick(.2f); Tick(.2f);
+            Assert.That(clicks.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void CooldownCountdownStaysAtClickAndReusesOneLabelUntilReady()
+        {
+            using var renderer = new AbilityStudio.Editor.PlaygroundPreviewRenderer();
+            var world = renderer.Simulation;
+            var skill = Load("Knife");
+            world.Bind(skill);
+            var camera = renderer.Camera;
+            camera.orthographic = true; camera.orthographicSize = 9;
+            TextMesh[] Labels() => world.Scene.GetRootGameObjects().SelectMany(go =>
+                go.GetComponentsInChildren<TextMesh>()).Where(text => text.name == "冷却提示").ToArray();
+            var slot = SkillKind.SpecialAttack;
+            world.SetAim(Vector3.right * 3);
+            Assert.That(world.Press(slot), Is.EqualTo(CastResult.Success));
+            world.Tick(.2f);
+            world.Executor.ShowCooldownAt(skill, world, slot, world.Aim);
+            renderer.Feedback.DrawWeapons();
+            var label = Labels().Single();
+            var anchor = camera.WorldToViewportPoint(label.transform.position);
+            var click = camera.WorldToViewportPoint(world.Aim);
+            Assert.That(anchor.x, Is.EqualTo(click.x).Within(.001f));
+            Assert.That(anchor.y - click.y, Is.EqualTo(.05f).Within(.001f));
+            Assert.That(label.text, Is.EqualTo("1.5s"));
+            world.SetAim(Vector3.left * 3);
+            camera.transform.position += Vector3.right;
+            world.Tick(.4f); renderer.Feedback.DrawWeapons();
+            Assert.That(camera.WorldToViewportPoint(label.transform.position).x, Is.EqualTo(anchor.x).Within(.001f));
+            Assert.That(label.text, Is.EqualTo("1.1s"));
+            world.Executor.ShowCooldownAt(skill, world, slot, world.Aim);
+            renderer.Feedback.DrawWeapons();
+            Assert.That(Labels().Single(), Is.SameAs(label));
+            Assert.That(camera.WorldToViewportPoint(label.transform.position).x, Is.LessThan(.5f));
+            world.Tick(1.02f); renderer.Feedback.DrawWeapons();
+            Assert.That(label.text, Is.EqualTo("0.1s"));
+            world.Tick(.06f); renderer.Feedback.DrawWeapons();
+            Assert.That(Labels(), Is.Empty);
+        }
+
+        [Test]
+        public void CooldownHintPreservesBufferedPressAndClearsOnSwitchOrReset()
+        {
+            using var renderer = new AbilityStudio.Editor.PlaygroundPreviewRenderer();
+            var world = renderer.Simulation;
+            var skill = Load("Fork");
+            world.Bind(skill);
+            world.SetAim(world.Position + _aim);
+            int LabelCount() => world.Scene.GetRootGameObjects().SelectMany(go =>
+                go.GetComponentsInChildren<TextMesh>()).Count(text => text.name == "冷却提示");
+            world.Press(SkillKind.NormalAttack); world.Tick(.081f); world.Tick(.43f);
+            world.Executor.ShowCooldownAt(skill, world, SkillKind.NormalAttack, world.Aim);
+            Assert.That(world.Press(SkillKind.NormalAttack), Is.EqualTo(CastResult.Buffered));
+            renderer.Feedback.DrawWeapons();
+            Assert.That(LabelCount(), Is.EqualTo(1));
+            world.Executor.ClearCooldownHint();
+            Assert.That(LabelCount(), Is.Zero);
+            world.Tick(.1f); world.Tick(.081f);
+            Assert.That(world.Executor.Projectiles.Count, Is.EqualTo(1));
+            world.Executor.ShowCooldownAt(skill, world, SkillKind.NormalAttack, world.Aim);
+            renderer.Feedback.DrawWeapons();
+            Assert.That(LabelCount(), Is.EqualTo(1));
+            world.Reset();
+            Assert.That(LabelCount(), Is.Zero);
+        }
+
         [Test]
         public void TongsWallAndFrontBodyInterceptTheAimedTarget()
         {

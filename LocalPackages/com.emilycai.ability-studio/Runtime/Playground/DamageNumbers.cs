@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace AbilityStudio.Playground
 {
-    /// <summary>World-space HP loss labels. Their lifetime is independent of the victim's pooled body.</summary>
+    /// <summary>Floating combat text for actual HP loss and mouse-click cooldown feedback.</summary>
     internal sealed class DamageNumbers
     {
         private sealed class Label
@@ -21,6 +21,9 @@ namespace AbilityStudio.Playground
         private readonly List<Label> _labels = new();
         private readonly Func<string, GameObject> _child;
         private Font _font;
+        private Label _cooldown;
+        private double _readyAt;
+        private int _tenths;
 
         internal DamageNumbers(Func<string, GameObject> child) => _child = child;
 
@@ -60,8 +63,60 @@ namespace AbilityStudio.Playground
             slot.Shadow.gameObject.SetActive(true);
         }
 
-        internal void Draw(double now, Transform camera)
+        // Reuse one countdown at the latest click, separate from the damage label pool.
+        internal void ShowCooldown(Vector3 viewport, double until)
         {
+            if (until <= 0)
+            {
+                if (_cooldown != null) Hide(_cooldown);
+                return;
+            }
+            if (_cooldown == null)
+            {
+                _cooldown = new Label { Face = Create("冷却提示", 53), Shadow = Create("冷却描边", 52) };
+                _cooldown.Face.color = new Color(.55f, .94f, 1);
+                _cooldown.Shadow.color = new Color(.025f, .08f, .16f);
+            }
+            _readyAt = until;
+            _cooldown.Position = viewport;
+            _cooldown.Active = true;
+            _cooldown.Face.gameObject.SetActive(true);
+            _cooldown.Shadow.gameObject.SetActive(true);
+        }
+
+        private void DrawCooldown(double now, Camera view)
+        {
+            if (_cooldown == null || !_cooldown.Active) return;
+            double remaining = _readyAt - now;
+            if (remaining <= 0) { Hide(_cooldown); return; }
+            int tenths = Mathf.Max(1, Mathf.CeilToInt((float)(remaining * 10) - .00001f));
+            if (_tenths != tenths)
+            {
+                _tenths = tenths;
+                _cooldown.Face.text = _cooldown.Shadow.text =
+                    (tenths / 10f).ToString("0.0", CultureInfo.InvariantCulture) + "s";
+            }
+
+            // Reproject a fixed click so camera motion never drags it along with a target.
+            var anchor = _cooldown.Position;
+            float inset = Mathf.Min(.45f, .085f / Mathf.Max(.1f, view.aspect));
+            anchor.x = Mathf.Clamp(anchor.x, inset, 1 - inset);
+            anchor.y = Mathf.Clamp(anchor.y + (anchor.y > .92f ? -.05f : .05f), .04f, .96f);
+            anchor.z = view.nearClipPlane + 1;
+            var p = view.ViewportToWorldPoint(anchor);
+            var camera = view.transform;
+            float height = view.orthographic ? 2 * view.orthographicSize :
+                2 * anchor.z * Mathf.Tan(view.fieldOfView * Mathf.Deg2Rad * .5f);
+            _cooldown.Face.transform.SetPositionAndRotation(p, camera.rotation);
+            _cooldown.Shadow.transform.SetPositionAndRotation(
+                p + height * (.0015f * camera.right - .002f * camera.up), camera.rotation);
+            _cooldown.Face.transform.localScale = _cooldown.Shadow.transform.localScale = Vector3.one * (.005f * height);
+        }
+
+        internal void Draw(double now, Camera view)
+        {
+            DrawCooldown(now, view);
+            var camera = view.transform;
             foreach (var label in _labels)
             {
                 if (!label.Active) continue;
@@ -85,6 +140,10 @@ namespace AbilityStudio.Playground
             if (label.Shadow != null) label.Shadow.gameObject.SetActive(false);
         }
 
-        internal void Clear() { foreach (var label in _labels) Hide(label); }
+        internal void Clear()
+        {
+            if (_cooldown != null) Hide(_cooldown);
+            foreach (var label in _labels) Hide(label);
+        }
     }
 }

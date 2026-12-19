@@ -31,8 +31,10 @@ namespace MMF.Combat
         public bool PressInput(SkillInputKey key, Vector2 aim)
         {
             if (!HasWeapon) return false;
-            bool result = key == SkillInputKey.MouseLeft ? Press(aim) :
-                key == SkillInputKey.MouseRight && _weapon.DualAttack && PressSlot(aim, SkillKind.SpecialAttack);
+            if (key != SkillInputKey.MouseLeft && (key != SkillInputKey.MouseRight || !_weapon.DualAttack)) return false;
+            var slot = key == SkillInputKey.MouseRight ? SkillKind.SpecialAttack :
+                _weapon.WeaponMode ? SkillKind.NormalAttack : _weapon.Kind;
+            bool result = PressSlot(aim, slot, mouseClick: true);
             if (result && _release.IsCharging) _heldKey = key;
             return result;
         }
@@ -104,6 +106,7 @@ namespace MMF.Combat
             var selected = item == null || _loadout == null || item.WorkshopWeapon != _loadout.PlayerOne ? null : item.WorkshopWeapon;
             if (selected == _weapon) return;
             // Selection cancels an uncommitted charge, never a launched shot or cooldown.
+            _executor.ClearCooldownHint();
             Cancel(); _weapon = selected; _pendingHealing = 0;
         }
         public bool TryGetPreview(out SkillDefinition skill, out Vector3 aim, out float charge)
@@ -125,11 +128,12 @@ namespace MMF.Combat
             if (!HasWeapon || !IsAlive) return false;
             return PressSlot(aim, _weapon.WeaponMode ? SkillKind.NormalAttack : _weapon.Kind);
         }
-        private bool PressSlot(Vector2 aim, SkillKind slot)
+        private bool PressSlot(Vector2 aim, SkillKind slot, bool mouseClick = false)
         {
             if (!IsAlive || _weapon == null || (_interactor != null && !_interactor.CanDrop)) return false;
             RefreshWalls();
             Aim(aim);
+            if (mouseClick) _executor.ShowCooldownAt(_weapon, this, slot, aim);
             var result = _release.PressHeld(_weapon, this, aim, slot);
             return result == CastResult.Success || result == CastResult.Charging || result == CastResult.Buffered;
         }

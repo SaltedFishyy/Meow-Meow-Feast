@@ -46,6 +46,7 @@ namespace AbilityStudio.Playground
             _cuts = new BladeCuts(SpriteView, Remove, _square, executor.Walls, Child, _ink);
             _numbers = new DamageNumbers(Child);
             _jaws = new GripPresentation(executor.Walls, SpriteView, Remove, _square);
+            executor.CooldownHint += ShowCooldown;
             executor.GripStarted += _jaws.Begin;
             _sector = new SectorSwing(executor, clock, _ink, SpriteView, Remove);
             _projectiles = new ProjectilePresentation(executor, clock, _ink, _square, SpriteView, Remove, appearance);
@@ -60,6 +61,12 @@ namespace AbilityStudio.Playground
         /// <summary>Show actual health loss at the pre-despawn position.</summary>
         public void ShowLoss(Vector3 position, float height, float lost) =>
             _numbers.Show(position, height, lost, _clock.Time);
+
+        private void ShowCooldown(Vector3 point, double until)
+        {
+            if (_camera != null && _root != null)
+                _numbers.ShowCooldown(_camera.WorldToViewportPoint(point), until);
+        }
 
         private GameObject Child(string name)
         {
@@ -129,7 +136,7 @@ namespace AbilityStudio.Playground
             _sector.Draw(now, camera, _camera.orthographic);
             _cuts.Draw(now, camera);
             _jaws.Draw(now, camera);
-            _numbers.Draw(now, camera);
+            _numbers.Draw(now, _camera);
             _projectiles.Draw(now, camera);
             for (int i = _poses.Count - 1; i >= 0; --i)
             {
@@ -247,6 +254,7 @@ namespace AbilityStudio.Playground
         /// <inheritdoc/>
         public void Dispose()
         {
+            _executor.CooldownHint -= ShowCooldown;
             _executor.GripStarted -= _jaws.Begin;
             _executor.AttackStarted -= Begin;
             _executor.FeedbackRequested -= Present;

@@ -30,6 +30,9 @@ namespace AbilityStudio.Editor
         private bool _disposed;
         private readonly SkillReleaseSession _release;
         private Vector2 _velocity;
+        private readonly DashMotion _dash = new();
+        /// <summary>Optional host dash values sampled from the same asset as the game.</summary>
+        public static Func<(float distance, float duration, float cooldown)?> DashSettings { get; set; }
         /// <summary>Optional host movement tuning, sampled live without running main-scene physics.</summary>
         public static Func<(float speed, float acceleration, float deceleration)?> MovementSettings { get; set; }
         /// <summary>Optional host collision radius, hit push and flash, sampled on bind.</summary>
@@ -120,6 +123,33 @@ namespace AbilityStudio.Editor
             var direction = Aim - Position;
             if (direction.sqrMagnitude > .0001f) Rotation = Quaternion.Euler(0, 0, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
         }
+        /// <summary>Dash independently of the current charge or held attack.</summary>
+        public bool TryDash(Vector2 movement)
+        {
+            if (_disposed || !IsAlive || Health.IsStunned || Health.IsMoving) return false;
+            var tuning = DashSettings?.Invoke();
+            if (!tuning.HasValue) return false;
+            var (distance, duration, cooldown) = tuning.Value;
+            if (!_dash.TryStart(movement, Time, distance, duration, cooldown)) return false;
+            Health.IsInvincible = true;
+            _velocity = Vector2.zero;
+            return true;
+        }
+
+        private Vector2 StepDash(float delta)
+        {
+            var tuning = DashSettings?.Invoke();
+            if (!tuning.HasValue || !IsAlive || Health.IsStunned || Health.IsMoving)
+            {
+                _dash.Stop();
+                return Vector2.zero;
+            }
+            var step = _dash.Step(delta, tuning.Value.distance, tuning.Value.duration);
+            Vector2 allowed = Executor.Walls.Limit(Position, step, Radius);
+            if (allowed != step) _dash.Stop();
+            return allowed;
+        }
+
         /// <summary>Casts the selected skill at current aim.</summary>
         public CastResult Press(SkillKind slot)
         {
@@ -143,25 +173,23 @@ namespace AbilityStudio.Editor
                 PreviewSlot = SkillKind.NormalAttack;
         }
         /// <summary>Cancels input without spending cooldown or affecting other worlds.</summary>
-        public void Cancel() { _release.Cancel(); RestoreGuide(); }
+        public void Cancel()
+        {
+            _release.Cancel(); RestoreGuide();
+            _dash.Stop(); Health.IsInvincible = false;
+        }
         /// <summary>Advances one deterministic time step. Input is a normalized XY movement intention.</summary>
         public void Tick(float delta, Vector2 movement = default)
         {
             if (_disposed || !float.IsFinite(delta) || delta <= 0) return;
             if (Skill != null && Skill.AreaGraph && !Skill.DualAttack) PreviewSlot = SkillKind.NormalAttack;
             Time += delta; _release.Tick(delta);
-            var tuning = MovementSettings?.Invoke();
-            var intent = Vector2.ClampMagnitude(movement * _release.MovementScale, 1);
-            if (tuning.HasValue)
-            {
-                var (speed, acceleration, deceleration) = tuning.Value;
-                float duration = intent.sqrMagnitude > 0 ? acceleration : deceleration;
-                _velocity = duration <= 0 ? intent * speed :
-                    Vector2.MoveTowards(_velocity, intent * speed, speed / duration * delta);
-            }
-            else _velocity = Vector2.ClampMagnitude(movement, 1) * (6 * _release.MovementScale);
-            var move = _velocity * delta;
-            Position = new Vector3(Mathf.Clamp(Position.x + move.x, -13, 13), Mathf.Clamp(Position.y + move.y, -10, 10), 0);
+            _dash.Remember(movement);
+            var move = _dash.Active ? StepDash(delta) : Walk(delta, movement);
+            var next = (Vector2)Position + move;
+            Position = new Vector3(Mathf.Clamp(next.x, -13, 13), Mathf.Clamp(next.y, -10, 10), 0);
+            if ((Vector2)Position != next) _dash.Stop();
+            Health.IsInvincible = _dash.Active;
             SetAim(Aim);
             Executor.Tick(delta);
             for (int i = 0; i < _targets.Count; i++)
@@ -174,10 +202,26 @@ namespace AbilityStudio.Editor
                 }
             }
         }
+
+        private Vector2 Walk(float delta, Vector2 movement)
+        {
+            var tuning = MovementSettings?.Invoke();
+            var intent = Vector2.ClampMagnitude(movement * _release.MovementScale, 1);
+            if (tuning.HasValue)
+            {
+                var (speed, acceleration, deceleration) = tuning.Value;
+                float duration = intent.sqrMagnitude > 0 ? acceleration : deceleration;
+                _velocity = duration <= 0 ? intent * speed :
+                    Vector2.MoveTowards(_velocity, intent * speed, speed / duration * delta);
+            }
+            else _velocity = Vector2.ClampMagnitude(movement, 1) * (6 * _release.MovementScale);
+            return _velocity * delta;
+        }
         /// <summary>Clears cooldowns, projectiles and statuses, restoring all spawn positions.</summary>
         public void Reset()
         {
             _velocity = Vector2.zero;
+            _dash.Reset();
             Health.ResetTarget();
             Cancel(); Executor.Reset(); Time = 0; Position = new Vector3(0, -5, 0); MoveDummies = false;
             for (int i = 0; i < _targets.Count; i++) { _targets[i].ResetTarget(); _targets[i].transform.position = _spawns[i]; }

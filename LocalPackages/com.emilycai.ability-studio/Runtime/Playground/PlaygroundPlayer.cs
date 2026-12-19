@@ -78,7 +78,7 @@ namespace AbilityStudio.Playground
             {
                 float x = (keyboard.dKey.isPressed ? 1 : 0) - (keyboard.aKey.isPressed ? 1 : 0);
                 float y = (keyboard.wKey.isPressed ? 1 : 0) - (keyboard.sKey.isPressed ? 1 : 0);
-                var next = Position + Vector3.ClampMagnitude(new Vector3(x, y, 0), 1) * (_moveSpeed * deltaTime);
+                var next = Position + Vector3.ClampMagnitude(new Vector3(x, y, 0), 1) * (_moveSpeed * deltaTime * (_release?.MovementScale ?? 1f));
                 next.x = Mathf.Clamp(next.x, -13, 13); next.y = Mathf.Clamp(next.y, -10, 10);
                 transform.position = next;
             }

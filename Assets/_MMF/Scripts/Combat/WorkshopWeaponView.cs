@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using AbilityStudio.Runtime;
+using AbilityStudio.Playground;
 using UnityEngine;
 namespace MMF.Combat
 {
@@ -11,9 +12,17 @@ namespace MMF.Combat
         private readonly List<(GameObject view, float expires)> _areas = new();
         private Sprite _sprite;
         private Material _lineMaterial;
-        public void Bind(SkillExecutor executor)
+        private MeleePresentation _melee;
+        private static (Transform, Sprite, Color) Appearance(ISkillTarget target)
+        {
+            if (target is MonsterSkillTarget monster && monster != null)
+                return (monster.Body.transform, monster.Body.sprite, monster.BaseColor);
+            return (null, null, Color.white);
+        }
+        public void Bind(SkillExecutor executor, ISkillClock clock, Camera camera)
         {
             _executor = executor;
+            _melee = new MeleePresentation(executor, clock, camera, gameObject.scene, Appearance, false);
             _sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, Texture2D.whiteTexture.width, Texture2D.whiteTexture.height), Vector2.one * .5f, Texture2D.whiteTexture.width);
             _lineMaterial = new Material(Shader.Find("Sprites/Default"));
             executor.AreaCast += Circle; executor.RectangleCast += Rectangle; executor.ConeCast += Cone;
@@ -22,6 +31,7 @@ namespace MMF.Combat
         private void LateUpdate()
         {
             if (_executor == null) return;
+            _melee.Draw();
             while (_shots.Count < _executor.Projectiles.Count)
             {
                 var go = new GameObject("工坊投射物"); go.transform.SetParent(transform, true);
@@ -74,6 +84,7 @@ namespace MMF.Combat
         }
         private void OnDestroy()
         {
+            _melee?.Dispose();
             if (_executor != null)
             { _executor.AreaCast -= Circle; _executor.RectangleCast -= Rectangle; _executor.ConeCast -= Cone; _executor.ResetPerformed -= Clear; }
             Clear(); if (_sprite != null) Destroy(_sprite); if (_lineMaterial != null) Destroy(_lineMaterial);

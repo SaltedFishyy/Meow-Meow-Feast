@@ -27,6 +27,9 @@ namespace AbilityStudio.Editor
         private readonly bool _ownsScene;
         private bool _disposed;
         private readonly SkillReleaseSession _release;
+        private Vector2 _velocity;
+        /// <summary>Optional host movement tuning, sampled live without running main-scene physics.</summary>
+        public static Func<(float speed, float acceleration, float deceleration)?> MovementSettings { get; set; }
         /// <summary>Input branch currently selected for previews and casts.</summary>
         public SkillKind PreviewSlot { get; private set; }
         /// <summary>Whether the isolated preview is holding a charged attack.</summary>
@@ -55,6 +58,15 @@ namespace AbilityStudio.Editor
         public Vector3 Aim { get; private set; } = new Vector3(0, 3, 0);
         /// <summary>Whether dummies patrol, respecting statuses and displacement.</summary>
         public bool MoveDummies { get; set; }
+        private float _practiceHealth;
+        /// <summary>Rebuilds the encounter with the selected dummy health.</summary>
+        public void SetPracticeHealth(float health)
+        {
+            if (health <= 0 || !float.IsFinite(health)) return;
+            _practiceHealth = health;
+            foreach (var target in _targets) target.SetPracticeHealth(health);
+            Reset();
+        }
         /// <summary>Creates a private preview scene, or uses a supplied preview-renderer scene.</summary>
         public PlaygroundSimulation(Scene scene = default)
         {
@@ -84,6 +96,7 @@ namespace AbilityStudio.Editor
             var go = new GameObject("Dummy " + (_targets.Count + 1)) { hideFlags = HideFlags.HideAndDontSave };
             SceneManager.MoveGameObjectToScene(go, Scene); go.transform.SetParent(Root.transform);
             var target = go.AddComponent<CombatTarget>(); target.ResetTarget(); go.transform.position = point;
+            if (_practiceHealth > 0) target.SetPracticeHealth(_practiceHealth);
             _targets.Add(target); _spawns.Add(point); _provider.Add(target); return target;
         }
         /// <summary>Updates aim and facing without changing position.</summary>
@@ -111,7 +124,17 @@ namespace AbilityStudio.Editor
             if (_disposed || !float.IsFinite(delta) || delta <= 0) return;
             if (Skill != null && Skill.AreaGraph && !Skill.DualAttack) PreviewSlot = SkillKind.NormalAttack;
             Time += delta; _release.Tick(delta);
-            var move = Vector2.ClampMagnitude(movement, 1) * (6 * delta);
+            var tuning = MovementSettings?.Invoke();
+            var intent = Vector2.ClampMagnitude(movement * _release.MovementScale, 1);
+            if (tuning.HasValue)
+            {
+                var (speed, acceleration, deceleration) = tuning.Value;
+                float duration = intent.sqrMagnitude > 0 ? acceleration : deceleration;
+                _velocity = duration <= 0 ? intent * speed :
+                    Vector2.MoveTowards(_velocity, intent * speed, speed / duration * delta);
+            }
+            else _velocity = Vector2.ClampMagnitude(movement, 1) * (6 * _release.MovementScale);
+            var move = _velocity * delta;
             Position = new Vector3(Mathf.Clamp(Position.x + move.x, -13, 13), Mathf.Clamp(Position.y + move.y, -10, 10), 0);
             SetAim(Aim);
             Executor.Tick(delta);
@@ -128,6 +151,7 @@ namespace AbilityStudio.Editor
         /// <summary>Clears cooldowns, projectiles and statuses, restoring all spawn positions.</summary>
         public void Reset()
         {
+            _velocity = Vector2.zero;
             Health.ResetTarget();
             Cancel(); Executor.Reset(); Time = 0; Position = new Vector3(0, -5, 0); MoveDummies = false;
             for (int i = 0; i < _targets.Count; i++) { _targets[i].ResetTarget(); _targets[i].transform.position = _spawns[i]; }

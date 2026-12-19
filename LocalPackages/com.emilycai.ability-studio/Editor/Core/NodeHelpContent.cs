@@ -12,6 +12,10 @@ namespace AbilityStudio.Editor
             if (type != null && typeof(HitFeedbackEffect).IsAssignableFrom(type))
             {
                 string description = type == typeof(RecoilFeedback) ? "目标模型朝远离施法者的方向短暂后仰，再恢复原姿态。角度控制幅度，后仰时间和回正时间分别控制两个阶段。只影响外观，不移动根节点、碰撞体，不附加眩晕。连续命中从当前姿态重新后仰，不累积旋转。游戏侧需接自己的模型或动画系统。" :
+                    type == typeof(LaunchFeedback) ? "死亡后只保留外观，沿同一输出的击退方向和距离飞行。未接击退时径向飞出，不影响掉落或存活目标。" :
+                    type == typeof(SquashFeedback) ? "短暂压扁目标后弹回，碰撞体保持原状。" :
+                    type == typeof(ImpactFeedback) ? "圆形攻击沿地面扩散，直线攻击沿出手方向画出冲击线。" :
+                    type == typeof(HitStopFeedback) ? "只停留在武器接触姿势，不暂停其他玩家、计时或输入。" :
                     type == typeof(CameraShakeFeedback) ? "命中时请求镜头震动。强度为位移幅度，时间控制衰减时长，频率控制震动快慢。默认每次攻击只震一次。" :
                     type == typeof(HitVfxFeedback) ? "在命中位置加世界偏移处生成特效预制体，按大小倍率缩放，到存活时间后移除。未指定资源时不生成特效。" :
                     "命中时播放所选音效，可调音量和音调。未指定资源时不播放声音。测试场景使用 2D 声音。";
@@ -40,7 +44,7 @@ namespace AbilityStudio.Editor
             if (type == typeof(StunEffect)) return "让敌人眩晕，停止主动移动和施法；仍可被拉动或击退。持续时间 控制眩晕秒数。" + targets;
             if (type == typeof(BleedEffect)) return "让敌人持续流血。每秒伤害 控制每秒伤害，持续时间 控制持续秒数。重复施加会刷新，不叠加。" + targets;
             if (type == typeof(SlowEffect)) return "降低敌人的主动移动速度。减速比例 控制减速百分比，持续时间 控制持续秒数。重复施加会刷新，不叠加。" + targets;
-            if (type == typeof(KnockbackEffect)) return "把敌人朝远离玩家的方向推开。击退距离 控制推开的距离。" + targets;
+            if (type == typeof(KnockbackEffect)) return "按远离角色或出手时的瞄准方向击退。爆发减速会立即推出，再逐渐停下。" + targets;
             if (type == typeof(SelfPosition)) return "旧版位置节点。\n\n位置输出\n提供施法时的玩家位置。";
             if (type == typeof(MousePosition)) return "旧版位置节点。\n\n位置输出\n提供施法时的鼠标地面位置。";
             if (type == typeof(SkillEndpointPosition)) return "旧版终点节点。\n\n位置输出\n提供从施法位置朝鼠标方向、固定距离处的位置。";

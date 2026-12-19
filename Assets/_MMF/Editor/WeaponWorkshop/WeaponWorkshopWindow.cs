@@ -12,6 +12,22 @@ namespace MMF.Editor.WeaponWorkshop
     public sealed class WeaponWorkshopWindow : EditorWindow
     {
         private const string WeaponFolder = "Assets/_MMF/Data/Weapons";
+        [InitializeOnLoadMethod]
+        private static void SharePreviewSettings()
+        {
+            MMF.Data.PlayerTuning player = null;
+            PlaygroundSimulation.MovementSettings = () =>
+            {
+                if (player == null) player = AssetDatabase.LoadAssetAtPath<MMF.Data.PlayerTuning>("Assets/_MMF/Data/Tuning/PlayerTuning.asset");
+                return player == null ? null : (player.MaxSpeed, player.AccelerationTime, player.DecelerationTime);
+            };
+            MMF.Data.CameraTuning camera = null;
+            PlaygroundPreviewRenderer.CameraSettings = () =>
+            {
+                if (camera == null) camera = AssetDatabase.LoadAssetAtPath<MMF.Data.CameraTuning>("Assets/_MMF/Data/Tuning/CameraTuning.asset");
+                return camera == null ? new Vector2(45, 30) : new Vector2(camera.Pitch, camera.FieldOfView);
+            };
+        }
         private const string WindowTitle = "武器工坊";
         private const double AutoSaveIntervalSeconds = 0.3;
 
@@ -204,7 +220,7 @@ namespace MMF.Editor.WeaponWorkshop
             bool equipped = current == _selectedWeapon;
             _equipmentStatus.text = equipped ? "P1 已装备" : "未装备";
             _equipmentButton.text = equipped ? "卸下" : "装备给 P1";
-            _equipmentButton.tooltip = equipped ? "卸下后恢复背包武器。" : "替换 P1 当前工坊武器，进入主场景后接管左键攻击。";
+            _equipmentButton.tooltip = equipped ? "卸下后恢复背包武器。" : "替换 P1 开局武器。选中武器格时，左键主攻，右键副攻。";
         }
 
         private void PreviewWeapon()

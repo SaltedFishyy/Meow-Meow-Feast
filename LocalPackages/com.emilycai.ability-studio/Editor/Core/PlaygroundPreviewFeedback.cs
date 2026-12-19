@@ -2,18 +2,21 @@ using System;
 using System.Collections.Generic;
 using AbilityStudio.Model;
 using AbilityStudio.Runtime;
+using AbilityStudio.Playground;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 namespace AbilityStudio.Editor
 {
-    /// <summary>Manually advances visual feedback entirely inside the preview scene.</summary>
+    /// <summary>Owns isolated hit sounds and manually stepped visuals for one preview.</summary>
     public sealed class PlaygroundPreviewFeedback : IDisposable
     {
         private readonly PlaygroundSimulation _world;
         private readonly Camera _camera;
+        private readonly MeleePresentation _melee;
         private readonly GameObject _staging;
+        private readonly List<(AudioSource source, double started)> _voices = new();
         private readonly Dictionary<ISkillTarget, Transform> _bodies = new Dictionary<ISkillTarget, Transform>();
         private readonly Dictionary<Transform, (Quaternion rest, Quaternion from, Quaternion peak, float elapsed, float lean, float recover)> _recoils
             = new Dictionary<Transform, (Quaternion, Quaternion, Quaternion, float, float, float)>();
@@ -22,8 +25,10 @@ namespace AbilityStudio.Editor
         private readonly List<(float strength, float duration, float frequency, float elapsed)> _shakes
             = new List<(float, float, float, float)>();
         private Vector3 _offset;
+        internal Vector3 CameraOffset => _offset;
+        internal bool IsRecoiling(Transform body) => _recoils.ContainsKey(body);
         private bool _disposed;
-        /// <summary>Feedback status, including audio events which are intentionally not played into the main game.</summary>
+        /// <summary>Last feedback event in this preview.</summary>
         public string LastMessage { get; private set; } = "";
         /// <summary>Number of isolated transient visual instances.</summary>
         public int ActiveVisuals => _visuals.Count;
@@ -31,6 +36,8 @@ namespace AbilityStudio.Editor
         public PlaygroundPreviewFeedback(PlaygroundSimulation world, Camera camera)
         {
             _world = world; _camera = camera;
+            _melee = new MeleePresentation(world.Executor, world, camera, world.Scene,
+                target => (_bodies.TryGetValue(target, out var body) ? body : null, null, new Color(1, .4f, .12f)), true);
             _staging = new GameObject("Inactive VFX staging") { hideFlags = HideFlags.HideAndDontSave };
             _staging.SetActive(false);
             SceneManager.MoveGameObjectToScene(_staging, world.Scene);
@@ -40,6 +47,7 @@ namespace AbilityStudio.Editor
         }
         /// <summary>Associates a visual body, never a main-game target.</summary>
         public void RegisterBody(ISkillTarget target, Transform body) => _bodies[target] = body;
+        internal void DrawMelee() => _melee.Draw();
         private void Present(HitFeedbackRequest request)
         {
             if (request.Effect is CameraShakeFeedback shake)
@@ -85,9 +93,45 @@ namespace AbilityStudio.Editor
                 _visuals.Add((instance, particles, vfx.Lifetime));
             }
             if (request.Effect is HitAudioFeedback audio)
-                LastMessage = audio.Clip == null ? "命中音效：未指定资源" : "音效触发：" + audio.Clip.name + "（仅提示，不混入游戏音频）";
+            {
+                LastMessage = audio.Clip == null ? "命中音效未指定资源" : "命中音效 · " + audio.Clip.name;
+                if (audio.Clip != null && audio.Volume > 0) PlaySound(audio);
+            }
             else
-                LastMessage = "命中反馈：" + (ModuleCatalog.Metadata(request.Effect.GetType())?.DisplayName ?? request.Effect.GetType().Name);
+                LastMessage = "命中反馈 · " + (ModuleCatalog.Metadata(request.Effect.GetType())?.DisplayName ?? request.Effect.GetType().Name);
+        }
+
+        private void PlaySound(HitAudioFeedback audio)
+        {
+            // Reserve a separate voice for each simultaneous hit, even before the audio thread starts.
+            const int maxVoices = 128;
+            int oldest = 0;
+            for (int i = 0; i < _voices.Count; i++)
+            {
+                var voice = _voices[i];
+                if (voice.started < _voices[oldest].started) oldest = i;
+                if (voice.started == _world.Time || voice.source.isPlaying) continue;
+                _voices[i] = (voice.source, _world.Time);
+                PlaygroundHitFeedback.PlayImpact(voice.source, audio);
+                return;
+            }
+            var source = _voices.Count < maxVoices ? _world.Root.AddComponent<AudioSource>() : _voices[oldest].source;
+            if (_voices.Count < maxVoices) _voices.Add((source, _world.Time));
+            else _voices[oldest] = (source, _world.Time);
+            PlaygroundHitFeedback.PlayImpact(source, audio);
+        }
+
+        /// <summary>Stops only the current preview's sounds, leaving game and Inspector audio alone.</summary>
+        internal void StopAudio()
+        {
+            for (int i = 0; i < _voices.Count; i++)
+            {
+                var source = _voices[i].source;
+                if (source == null) continue;
+                source.Stop();
+                source.clip = null;
+                _voices[i] = (source, double.NegativeInfinity);
+            }
         }
         /// <summary>Uses the preview delta, never Time.timeScale or a game camera.</summary>
         public void Tick(float delta)
@@ -101,7 +145,7 @@ namespace AbilityStudio.Editor
                 _shakes[i] = shake;
                 float phase = shake.elapsed * shake.frequency * Mathf.PI * 2;
                 float strength = shake.strength * (1 - shake.elapsed / shake.duration);
-                _offset += new Vector3(Mathf.Sin(phase), Mathf.Sin(phase * 1.37f), 0) * strength;
+                _offset += _camera.transform.rotation * new Vector3(Mathf.Sin(phase), Mathf.Sin(phase * 1.37f), 0) * strength;
             }
             if (_camera != null) _camera.transform.position += _offset;
             foreach (var body in new List<Transform>(_recoils.Keys))
@@ -129,6 +173,7 @@ namespace AbilityStudio.Editor
         /// <summary>Restores all poses and removes only this preview's temporary objects.</summary>
         public void Clear()
         {
+            StopAudio();
             RestoreCamera(); _shakes.Clear();
             foreach (var pair in _recoils) if (pair.Key != null) pair.Key.localRotation = pair.Value.rest;
             _recoils.Clear();
@@ -140,7 +185,10 @@ namespace AbilityStudio.Editor
         {
             if (_disposed) return; _disposed = true;
             _world.Executor.FeedbackRequested -= Present; _world.Executor.ResetPerformed -= Clear;
-            Clear(); _bodies.Clear(); if (_staging != null) Object.DestroyImmediate(_staging);
+            _melee.Dispose();
+            Clear();
+            foreach (var voice in _voices) if (voice.source != null) Object.DestroyImmediate(voice.source);
+            _voices.Clear(); _bodies.Clear(); if (_staging != null) Object.DestroyImmediate(_staging);
         }
     }
 }

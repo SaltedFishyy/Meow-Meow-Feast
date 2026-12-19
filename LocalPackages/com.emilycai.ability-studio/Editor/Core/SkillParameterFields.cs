@@ -28,6 +28,20 @@ namespace AbilityStudio.Editor
                     Number(root, skill, prefix + ".settings.baseDamage", "基础伤害");
                     Number(root, skill, prefix + ".settings.cooldown", "冷却时间（秒）");
                     Number(root, skill, prefix + ".settings.distance", "最大施法距离（米）");
+                    if (skill.AreaGraph)
+                    {
+                        Number(root, skill, prefix + ".windup", "前摇（秒）");
+                        if (!(module is ProjectileAttack))
+                        {
+                            Number(root, skill, prefix + ".activeTime", "生效时长（秒）");
+                            Integer(root, skill, prefix + ".maxTargets", "目标上限（0 不限）");
+                        }
+                        Number(root, skill, prefix + ".recovery", "后摇（秒）");
+                        Number(root, skill, prefix + ".inputBuffer", "瞬发输入缓存（秒）");
+                        Choice(root, skill, prefix + ".motion", "武器动作", "无", "砧板下砸", "砧板推击");
+                        Number(root, skill, prefix + ".movePercent", "攻击移速（%）");
+                        Number(root, skill, prefix + ".chargedDamagePercent", "蓄满伤害（%）");
+                    }
                     Offset(root, skill, prefix + ".castOriginOffset");
                 }
                 bool inline = skill.IntegratedAttacks && module is AttackModule;
@@ -42,6 +56,25 @@ namespace AbilityStudio.Editor
                         Number(root, skill, prefix + ".angle", "后仰角度（度）");
                         Number(root, skill, prefix + ".leanDuration", "后仰时间（秒）");
                         Number(root, skill, prefix + ".recoveryDuration", "回正时间（秒）");
+                    }
+                    else if (module is LaunchFeedback)
+                    {
+                        Number(root, skill, prefix + ".distance", "无击退时飞行距离（米）");
+                        Number(root, skill, prefix + ".height", "弧顶高度（米）");
+                        Number(root, skill, prefix + ".duration", "飞行时间（秒）");
+                    }
+                    else if (module is SquashFeedback)
+                    {
+                        Number(root, skill, prefix + ".amount", "压扁比例（0–1）");
+                        Number(root, skill, prefix + ".duration", "回弹时间（秒）");
+                    }
+                    else if (module is ImpactFeedback)
+                    {
+                        Number(root, skill, prefix + ".duration", "消散时间（秒）");
+                    }
+                    else if (module is HitStopFeedback)
+                    {
+                        Number(root, skill, prefix + ".duration", "停顿时间（秒）");
                     }
                     else if (module is CameraShakeFeedback)
                     {
@@ -125,7 +158,12 @@ namespace AbilityStudio.Editor
                 else if (module is StunEffect)
                     Number(root, skill, prefix + ".duration", "眩晕时间（秒）");
                 else if (module is KnockbackEffect)
+                {
                     Number(root, skill, prefix + ".distance", "击退距离（米）");
+                    Number(root, skill, prefix + ".duration", "击退时间（秒）");
+                    Choice(root, skill, prefix + ".directionMode", "击退方向", "远离角色", "出手瞄准方向");
+                    Choice(root, skill, prefix + ".easing", "速度曲线", "平滑", "爆发减速");
+                }
                 else if (module is PullEffect)
                 {
                     Number(root, skill, prefix + ".stopDistance", "目的地间距（米）");

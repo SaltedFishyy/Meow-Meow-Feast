@@ -19,6 +19,8 @@ namespace AbilityStudio.Runtime
         private readonly Dictionary<(ISkillCaster, SkillDefinition, string), double> _feedbackReady = new Dictionary<(ISkillCaster, SkillDefinition, string), double>();
         /// <summary>Presentation-only hit requests; subscribing does not change combat resolution.</summary>
         public event Action<HitFeedbackRequest> FeedbackRequested;
+        /// <summary>Starts the weapon pose on a committed action, including misses.</summary>
+        public event Action<ISkillCaster, AttackModule, Vector3> AttackStarted;
         /// <summary>Presentation adapters clear transient objects and restore camera offsets on reset.</summary>
         public event Action ResetPerformed;
         /// <summary>Creates a runtime with explicit world and time dependencies.</summary>
@@ -45,9 +47,41 @@ namespace AbilityStudio.Runtime
             _areaReady.TryGetValue((caster, skill, area.ModuleId), out var ready) ? (float)Math.Max(0, ready - _clock.Time) : 0;
         private int _generation;
         internal int Generation => _generation;
+        internal double Time => _clock.Time;
+        internal double UnlockTime(ISkillCaster caster)
+        {
+            double time = _clock.Time;
+            foreach (var action in _actions)
+                if (action.Caster == caster) time = Math.Max(time, action.Unlock);
+            return time;
+        }
+        private readonly List<AttackSnapshot> _actions = new();
+        internal bool Busy(ISkillCaster caster)
+        {
+            foreach (var action in _actions)
+                if (action.Caster == caster && (!action.Started || _clock.Time < action.Unlock)) return true;
+            return false;
+        }
+
+        internal float MovementScale(ISkillCaster caster)
+        {
+            float speed = float.PositiveInfinity;
+            foreach (var action in _actions)
+                if (action.Caster == caster && _clock.Time < action.Unlock) speed = Mathf.Min(speed, action.Speed);
+            return float.IsPositiveInfinity(speed) ? 1f : speed;
+        }
+
         private sealed class AttackSnapshot
         {
             internal AttackModule Module;
+            internal ISkillCaster Caster;
+            internal Vector3 Aim, Start;
+            internal double FirstHit, ActiveEnd, Unlock;
+            internal float Speed, Damage;
+            internal int Limit;
+            internal bool Started, Follow;
+            internal readonly HashSet<ISkillTarget> Struck = new();
+            internal readonly List<(ISkillTarget target, bool tip, float distance)> Candidates = new();
             internal Vector3 Position, Direction;
             internal CastEffects Effects, BodyEffects, TipEffects;
             internal DamageMode DamageMode;
@@ -58,6 +92,8 @@ namespace AbilityStudio.Runtime
         {
             bool explicitDamage = attack.DamageMode == DamageMode.ConnectedDamage;
             float baseDamage = skill.AreaGraph ? attack.Settings.BaseDamage : skill.WeaponMode ? skill.ReleaseForAttack(attack).BaseDamage : skill.BaseDamage;
+            if (skill.AreaGraph && skill.ReleaseForAttack(attack) is ChargeRelease)
+                baseDamage *= Mathf.Lerp(1f, attack.ChargedDamagePercent / 100f, chargeRatio);
             var snapshot = new AttackSnapshot { Module = CloneAttack(attack), Position = SkillPositions.AttackPosition(skill, attack, caster, aim), DamageMode = attack.DamageMode,
                 Effects = SnapshotEffects(skill, attack.ModuleId, caster, aim, "", explicitDamage, baseDamage, attack),
                 BodyEffects = SnapshotEffects(skill, attack.ModuleId, caster, aim, BindingRules.BodyTargets, explicitDamage, baseDamage, attack),
@@ -83,7 +119,8 @@ namespace AbilityStudio.Runtime
                 case DamageEffect damage: return new DamageEffect { MultiplierPercent = damage.MultiplierPercent };
                 case PullEffect pull: return new PullEffect { StopDistance = pull.StopDistance, Duration = pull.Duration };
                 case StunEffect stun: return new StunEffect { Duration = stun.Duration };
-                case KnockbackEffect knockback: return new KnockbackEffect { Distance = knockback.Distance };
+                case KnockbackEffect knockback: return new KnockbackEffect { Distance = knockback.Distance,
+                    DirectionMode = knockback.DirectionMode, Duration = knockback.Duration, Easing = knockback.Easing };
                 case BleedEffect bleed: return new BleedEffect { DamagePerSecond = bleed.DamagePerSecond, Duration = bleed.Duration };
                 case SlowEffect slow: return new SlowEffect { ReductionPercent = slow.ReductionPercent, Duration = slow.Duration };
                 default: throw new ArgumentException("Unsupported effect");
@@ -102,13 +139,15 @@ namespace AbilityStudio.Runtime
         }
         private static CastEffects SnapshotEffects(SkillDefinition skill, string attackId, ISkillCaster caster, Vector3 aim, string sourcePort = "", bool explicitDamage = false, float baseDamage = 0, AttackModule area = null)
         {
-            var result = new CastEffects { BaseDamage = baseDamage, Skill = skill };
+            var result = new CastEffects { BaseDamage = baseDamage, Skill = skill,
+                Direction = area == null ? SkillPositions.Direction(skill, caster, aim) : SkillPositions.AreaDirection(skill, area, caster, aim) };
             foreach (var original in skill.Effects)
             {
                 var source = skill.BindingSource(original.ModuleId, BindingRules.Targets);
                 if (source != attackId || skill.BindingOutput(original.ModuleId, BindingRules.Targets) != sourcePort) continue;
                 if (original is DamageEffect && !explicitDamage) continue;
                 var clone = CloneEffect(original); result.Modules.Add(clone);
+                if (clone is KnockbackEffect knockback) result.Knockback = knockback;
                 if (!(original is PullEffect)) continue;
                 var destination = skill.BindingSource(original.ModuleId, BindingRules.Destination);
                 if (destination != null) result.Destinations[clone] = skill.AreaGraph && area != null && destination == SkillDefinition.CoreLayoutId ? SkillPositions.AreaEndpoint(skill, area, caster, aim) : SkillPositions.ResolveBinding(destination, skill, caster, aim);
@@ -122,6 +161,7 @@ namespace AbilityStudio.Runtime
         {
             if (caster == null || !float.IsFinite(chargeRatio) || chargeRatio < 0 || chargeRatio > 1 || SkillValidator.HasErrors(skill)) return CastResult.Invalid;
             if (caster is IStatusReceiver status && status.IsStunned) return CastResult.Stunned;
+            if (Busy(caster)) return CastResult.Busy;
             var selectedSlot = slot ?? skill.Kind;
             var release = skill.ReleaseFor(selectedSlot);
             var selectedAttacks = skill.AttacksFor(selectedSlot).ToArray();
@@ -143,48 +183,114 @@ namespace AbilityStudio.Runtime
             float damage = skill.WeaponMode ? release.BaseDamage : skill.BaseDamage;
             if (skill.AreaGraph)
             {
-                foreach (var area in selectedAttacks) _areaReady[(caster, skill, area.ModuleId)] = _clock.Time + area.Settings.Cooldown;
+                for (int i = 0; i < attacks.Length; i++)
+                {
+                    var area = selectedAttacks[i];
+                    var action = attacks[i];
+                    action.FirstHit = _clock.Time + area.Windup;
+                    action.ActiveEnd = action.FirstHit + (area is ProjectileAttack ? 0 : area.ActiveTime);
+                    action.Unlock = action.ActiveEnd + area.Recovery;
+                    action.Speed = area.MovePercent / 100f;
+                    action.Limit = area.MaxTargets;
+                    action.Follow = skill.BindingSource(area.ModuleId, BindingRules.Origin) == null &&
+                        skill.BindingSource(area.ModuleId, BindingRules.Position) == null;
+                    _areaReady[(caster, skill, area.ModuleId)] = action.Unlock + area.Settings.Cooldown;
+                }
             }
             else _ready[(caster, skill, skill.WeaponMode ? selectedSlot : SkillKind.NormalAttack)] = _clock.Time + (skill.WeaponMode ? release.Cooldown : skill.Cooldown);
-            foreach (var snapshot in attacks)
+            for (int index = 0; index < attacks.Length; index++)
             {
-                var attack = snapshot.Module; var position = snapshot.Position; var effects = snapshot.Effects;
-                var direction = skill.AreaGraph ? snapshot.Direction : delta.normalized;
-                float automaticDamage = snapshot.DamageMode == DamageMode.BaseDamage ? (skill.AreaGraph ? effects.BaseDamage : damage) : 0;
-                if (attack is ProjectileAttack projectile)
-                {
-                    _projectiles.Add(new SkillProjectile { Caster = caster, Position = position, Direction = direction,
-                        Aim = aimPoint, Speed = projectile.Speed, Remaining = projectile.Range, Radius = projectile.Size,
-                        Damage = automaticDamage, Effects = effects, OriginalRange = projectile.Range,
-                        Pierces = snapshot.Pierces, Chains = snapshot.Chains, ChainDistance = snapshot.ChainDistance, ReturnMultiplier = snapshot.ReturnMultiplier });
-                    continue;
-                }
-                bool Intersects(ISkillTarget target)
-                {
-                    if (target == null || !target.IsAlive || (target.Team == caster.Team && !HasHealing(effects) && !HasHealing(snapshot.BodyEffects) && !HasHealing(snapshot.TipEffects))) return false;
-                    if (attack is CircleAttack circle)
-                    {
-                        var offset = target.Position - position; offset.z = 0;
-                        return offset.sqrMagnitude <= Mathf.Pow(circle.Radius + Mathf.Max(0, target.Radius), 2);
-                    }
-                    if (attack is ConeAttack cone) return ConeGeometry.Intersects(position, direction, cone.Range, cone.AngleDegrees, target.Position, target.Radius);
-                    var rectangle = (LineThrustAttack)attack;
-                    return RectangleGeometry.Intersects(position, direction, rectangle.Length, rectangle.Width, target.Position, target.Radius);
-                }
-                // Classify the entire hit set before effects can move or kill any targets.
-                var candidates = TargetsIncludingCaster(caster).Distinct().Where(Intersects).Select(target => (target,
-                    tip: attack is LineThrustAttack rect && SkillChargeGeometry.IsTip(position, direction, rect.Length, rect.Width, rect.TipLength, target))).ToArray();
-                foreach (var hit in candidates)
-                {
-                    var target = hit.target;
-                    ApplyHit(caster, target, target.Position, aimPoint, automaticDamage, effects);
-                    if (attack is LineThrustAttack) ApplyEffects(caster, target, target.Position, aimPoint, hit.tip ? snapshot.TipEffects : snapshot.BodyEffects);
-                }
-                if (attack is CircleAttack c) AreaCast?.Invoke(position, c.Radius);
-                else if (attack is ConeAttack cone) ConeCast?.Invoke(position, direction, cone.Range, cone.AngleDegrees);
-                else if (attack is LineThrustAttack r) RectangleCast?.Invoke(position, direction, r.Length, r.Width);
+                var snapshot = attacks[index];
+                snapshot.Caster = caster;
+                snapshot.Aim = aimPoint;
+                snapshot.Start = caster.Position;
+                if (!skill.AreaGraph) snapshot.Direction = delta.normalized;
+                snapshot.Damage = snapshot.DamageMode == DamageMode.BaseDamage ? (skill.AreaGraph ? snapshot.Effects.BaseDamage : damage) : 0;
+                if (skill.AreaGraph && snapshot.Unlock > _clock.Time) _actions.Add(snapshot);
+                if (snapshot.Module is CircleAttack circle) snapshot.Effects.Radius = circle.Radius;
+                AttackStarted?.Invoke(caster, selectedAttacks[index], snapshot.Direction);
+                if (!skill.AreaGraph || snapshot.FirstHit <= _clock.Time) Sample(snapshot);
             }
             return CastResult.Success;
+        }
+
+        private void AdvanceActions()
+        {
+            int generation = _generation;
+            for (int i = _actions.Count - 1; i >= 0; i--)
+            {
+                var action = _actions[i];
+                if (action.Caster is UnityEngine.Object obj && obj == null ||
+                    action.Caster is ISkillTarget target && !target.IsAlive)
+                {
+                    _actions.RemoveAt(i);
+                    continue;
+                }
+                // A short active window can fall entirely between two frames.
+                if (_clock.Time >= action.FirstHit && (!action.Started || _clock.Time < action.ActiveEnd))
+                    Sample(action);
+                if (_generation != generation) return;
+                if (_clock.Time >= action.Unlock) _actions.RemoveAt(i);
+            }
+        }
+
+        private void Sample(AttackSnapshot snapshot)
+        {
+            var caster = snapshot.Caster;
+            var attack = snapshot.Module;
+            var effects = snapshot.Effects;
+            var position = snapshot.Position;
+            if (snapshot.Follow) position += caster.Position - snapshot.Start;
+            effects.Origin = position;
+            var direction = snapshot.Direction;
+            var aimPoint = snapshot.Aim;
+            float automaticDamage = snapshot.Damage;
+            bool first = !snapshot.Started;
+            snapshot.Started = true;
+            if (attack is ProjectileAttack projectile)
+            {
+                _projectiles.Add(new SkillProjectile { Caster = caster, Position = position, Direction = direction,
+                    Aim = aimPoint, Speed = projectile.Speed, Remaining = projectile.Range, Radius = projectile.Size,
+                    Damage = automaticDamage, Effects = effects, OriginalRange = projectile.Range,
+                    Pierces = snapshot.Pierces, Chains = snapshot.Chains, ChainDistance = snapshot.ChainDistance, ReturnMultiplier = snapshot.ReturnMultiplier });
+                return;
+            }
+            if (snapshot.Limit > 0 && snapshot.Struck.Count >= snapshot.Limit) return;
+            bool Intersects(ISkillTarget target)
+            {
+                if (target == null || !target.IsAlive || (target.Team == caster.Team && !HasHealing(effects) && !HasHealing(snapshot.BodyEffects) && !HasHealing(snapshot.TipEffects))) return false;
+                if (attack is CircleAttack circle)
+                {
+                    var offset = target.Position - position; offset.z = 0;
+                    return offset.sqrMagnitude <= Mathf.Pow(circle.Radius + Mathf.Max(0, target.Radius), 2);
+                }
+                if (attack is ConeAttack cone) return ConeGeometry.Intersects(position, direction, cone.Range, cone.AngleDegrees, target.Position, target.Radius);
+                var rectangle = (LineThrustAttack)attack;
+                return RectangleGeometry.Intersects(position, direction, rectangle.Length, rectangle.Width, target.Position, target.Radius);
+            }
+            // Classify the entire hit set before effects can move or kill any targets.
+            var candidates = snapshot.Candidates;
+            candidates.Clear();
+            foreach (var target in TargetsIncludingCaster(caster))
+            {
+                if (snapshot.Struck.Contains(target) || !Intersects(target)) continue;
+                bool tip = attack is LineThrustAttack rect &&
+                    SkillChargeGeometry.IsTip(position, direction, rect.Length, rect.Width, rect.TipLength, target);
+                candidates.Add((target, tip, GroundDelta(position, target.Position).sqrMagnitude));
+            }
+            if (snapshot.Limit > 0) candidates.Sort((a, b) => a.distance.CompareTo(b.distance));
+            foreach (var hit in candidates)
+            {
+                if (snapshot.Limit > 0 && snapshot.Struck.Count >= snapshot.Limit) break;
+                var target = hit.target;
+                if (!snapshot.Struck.Add(target)) continue;
+                ApplyHit(caster, target, target.Position, aimPoint, automaticDamage, effects);
+                if (attack is LineThrustAttack) ApplyEffects(caster, target, target.Position, aimPoint, hit.tip ? snapshot.TipEffects : snapshot.BodyEffects);
+            }
+            if (!first) return;
+            if (attack is CircleAttack c) AreaCast?.Invoke(position, c.Radius);
+            else if (attack is ConeAttack cone) ConeCast?.Invoke(position, direction, cone.Range, cone.AngleDegrees);
+            else if (attack is LineThrustAttack r) RectangleCast?.Invoke(position, direction, r.Length, r.Width);
         }
         private void ApplyEffect(EffectModule effect, EffectContext context)
         {
@@ -204,11 +310,21 @@ namespace AbilityStudio.Runtime
                 if (effect is HealEffect ? !friendly : friendly && (!(effect is HitFeedbackEffect) || !HasHealing(effects))) continue;
                 if (effect is HitFeedbackEffect feedback)
                 {
+                    if (feedback is LaunchFeedback && target.IsAlive) continue;
                     if (feedback.TriggerMode == 1 && !effects.FiredFeedback.Add(feedback)) continue;
                     var key = (caster, effects.Skill, feedback.ModuleId);
                     if (_feedbackReady.TryGetValue(key, out var ready) && _clock.Time < ready) continue;
                     if (feedback.MinInterval > 0) _feedbackReady[key] = _clock.Time + feedback.MinInterval;
-                    FeedbackRequested?.Invoke(new HitFeedbackRequest(feedback.Snapshot(), caster, target, point));
+                    var displacement = effects.Knockback == null ? Vector3.zero :
+                        KnockbackEffectHandler.Delta(effects.Knockback, caster, point, effects.Direction);
+                    if (effects.Knockback == null && feedback is LaunchFeedback launch)
+                    {
+                        var away = point - caster.Position;
+                        away.z = 0;
+                        displacement = (away.sqrMagnitude > .0001f ? away.normalized : caster.Rotation * Vector3.right) * launch.Distance;
+                    }
+                    FeedbackRequested?.Invoke(new HitFeedbackRequest(feedback.Snapshot(), caster, target, point,
+                        effects.Direction, displacement, effects.Radius, effects.Origin));
                     continue;
                 }
                 Vector3? destination = effects.Destinations.TryGetValue(effect, out var value) ? value : (Vector3?)null;
@@ -222,7 +338,7 @@ namespace AbilityStudio.Runtime
                         ApplyEffects(caster, target, target.Position, aim, afterPull);
                     };
                 }
-                ApplyEffect(effect, new EffectContext(caster, target, point, aim, destination, completed, effects.BaseDamage));
+                ApplyEffect(effect, new EffectContext(caster, target, point, aim, destination, completed, effects.BaseDamage, effects.Direction));
             }
         }
         private static Vector3 GroundDelta(Vector3 from, Vector3 to)
@@ -326,9 +442,10 @@ namespace AbilityStudio.Runtime
                 }
             }
             _projectiles.RemoveAll(p => p.Finished);
+            AdvanceActions();
         }
         /// <summary>Clears projectiles and cooldowns for a fresh test.</summary>
-        public void Reset() { _generation++; foreach (var shot in _projectiles) shot.Finished = true; _projectiles.Clear(); _ready.Clear(); _areaReady.Clear(); _feedbackReady.Clear(); ResetPerformed?.Invoke(); }
+        public void Reset() { _generation++; _actions.Clear(); foreach (var shot in _projectiles) shot.Finished = true; _projectiles.Clear(); _ready.Clear(); _areaReady.Clear(); _feedbackReady.Clear(); ResetPerformed?.Invoke(); }
     }
 }
 

@@ -34,6 +34,11 @@ namespace AbilityStudio.Model
             {
                 if (skill.AreaGraph && attack != null)
                 {
+                    if (!NonNegative(attack.Windup) || !NonNegative(attack.ActiveTime) || !NonNegative(attack.Recovery) ||
+                        !NonNegative(attack.MovePercent) || !NonNegative(attack.ChargedDamagePercent) || attack.MaxTargets < 0)
+                        errors.Add("攻击时长、移速比例、蓄力倍率和目标数须为有限非负数。");
+                    if (!NonNegative(attack.InputBuffer) || attack.Motion < 0 || attack.Motion > 2)
+                        errors.Add("输入缓存须为有限非负数，请选择有效武器动作。");
                     var local = attack.CastOriginOffset;
                     if (!NonNegative(attack.Settings.BaseDamage) || !NonNegative(attack.Settings.Cooldown) || !Positive(attack.Settings.Distance) || !Finite(local.x) || !Finite(local.y) || !Finite(local.z)) errors.Add("范围节点的伤害、冷却须为非负数，最大施法距离须为正数，偏移须为有限数值。");
                 }
@@ -92,6 +97,14 @@ namespace AbilityStudio.Model
                     if (feedback.TriggerMode < 0 || feedback.TriggerMode > 1 || !NonNegative(feedback.MinInterval)) errors.Add("命中反馈触发方式无效，最短间隔须为有限非负数。");
                     if (feedback is RecoilFeedback recoil)
                     { if (!NonNegative(recoil.Angle) || recoil.Angle > 60 || !Positive(recoil.LeanDuration) || !Positive(recoil.RecoveryDuration)) errors.Add("后仰角度须为 0–60 度，后仰与回正时间须为有限正数。"); }
+                    else if (feedback is LaunchFeedback launch)
+                    { if (!Positive(launch.Distance) || !Positive(launch.Height) || !Positive(launch.Duration)) errors.Add("致死击飞参数须为有限正数。"); }
+                    else if (feedback is SquashFeedback squash)
+                    { if (!Positive(squash.Amount) || squash.Amount >= 1 || !Positive(squash.Duration)) errors.Add("受击形变参数须为有限正数，压扁比例须小于 1。"); }
+                    else if (feedback is ImpactFeedback impact)
+                    { if (!Positive(impact.Duration)) errors.Add("地面冲击参数须为有限正数。"); }
+                    else if (feedback is HitStopFeedback hitstop)
+                    { if (!Positive(hitstop.Duration)) errors.Add("局部顿帧参数须为有限正数。"); }
                     else if (feedback is CameraShakeFeedback shake)
                     { if (!NonNegative(shake.Strength) || !Positive(shake.Duration) || !Positive(shake.Frequency)) errors.Add("镜头震动强度须为非负数，时间和频率须为有限正数。"); }
                     else if (feedback is HitVfxFeedback vfx)
@@ -109,7 +122,12 @@ namespace AbilityStudio.Model
                 else if (effect is SlowEffect slow) { if (!Positive(slow.ReductionPercent) || slow.ReductionPercent > 100 || !Positive(slow.Duration)) errors.Add("减速比例须大于 0 且不超过 100%，持续时间须为正数。"); }
                 else if (effect is BleedEffect bleed) { if (!Positive(bleed.DamagePerSecond) || !Positive(bleed.Duration)) errors.Add("流血每秒伤害和持续时间必须是有限正数。"); }
                 else if (effect is StunEffect stun) { if (!Positive(stun.Duration)) errors.Add("眩晕持续时间必须是有限正数。"); }
-                else if (effect is KnockbackEffect knockback) { if (!Positive(knockback.Distance)) errors.Add("击退距离必须是有限正数。"); }
+                else if (effect is KnockbackEffect knockback)
+                {
+                    if (!Positive(knockback.Distance) || !Positive(knockback.Duration) || knockback.DirectionMode < 0 ||
+                        knockback.DirectionMode > 1 || knockback.Easing < 0 || knockback.Easing > 1)
+                        errors.Add("击退距离与时间须为有限正数，请选择有效方向与曲线。");
+                }
                 else errors.Add("不支持的效果：" + effect.GetType().Name);
             }
             return errors;

@@ -5,11 +5,13 @@ using UnityEngine;
 namespace AbilityStudio.Playground
 {
     /// <summary>Optional feedback presentation for the playground; gameplay may subscribe with its own adapters.</summary>
+    [DefaultExecutionOrder(110)]
     public sealed class PlaygroundHitFeedback : MonoBehaviour
     {
         private SkillExecutor _executor;
         private Camera _camera;
         private Vector3 _cameraOffset;
+        private Vector3 _shakenPosition;
         private readonly Dictionary<ISkillTarget, PlaygroundRecoil> _recoilViews = new Dictionary<ISkillTarget, PlaygroundRecoil>();
         /// <summary>Registers an explicitly separate model pivot for a preview target.</summary>
         public void RegisterRecoil(ISkillTarget target, PlaygroundRecoil view) => _recoilViews[target] = view;
@@ -76,13 +78,22 @@ namespace AbilityStudio.Playground
                 var instance = new GameObject("命中音效（预览）");
                 instance.transform.position = request.Position;
                 var source = instance.AddComponent<AudioSource>();
-                source.playOnAwake = false; source.clip = audio.Clip;
-                source.volume = audio.Volume; source.pitch = audio.Pitch;
-                source.spatialBlend = 0; // Arena preview remains audible from its elevated camera.
-                source.Play();
+                PlayImpact(source, audio);
                 Track(instance, audio.Clip.length / audio.Pitch);
             }
         }
+        /// <summary>Plays one already resolved hit with the same 2D mix in editor and gameplay.</summary>
+        public static void PlayImpact(AudioSource source, HitAudioFeedback audio)
+        {
+            source.playOnAwake = false;
+            source.loop = false;
+            source.spatialBlend = 0;
+            source.clip = audio.Clip;
+            source.volume = audio.Volume;
+            source.pitch = audio.Pitch;
+            source.Play();
+        }
+
         private void Track(GameObject instance, float lifetime)
         {
             if (_instances.Count == 128) { Destroy(_instances[0].instance); _instances.RemoveAt(0); }
@@ -115,11 +126,14 @@ namespace AbilityStudio.Playground
             {
                 _cameraOffset = _camera.transform.right * offset.x + _camera.transform.up * offset.y;
                 _camera.transform.position += _cameraOffset;
+                _shakenPosition = _camera.transform.position;
             }
         }
         private void RestoreCamera()
         {
-            if (_camera != null) _camera.transform.position -= _cameraOffset;
+            // A follow camera may already have written a new unshaken pose this frame.
+            if (_camera != null && _camera.transform.position == _shakenPosition)
+                _camera.transform.position -= _cameraOffset;
             _cameraOffset = Vector3.zero;
         }
         /// <summary>Stops audio, removes transient visuals and restores the camera immediately.</summary>

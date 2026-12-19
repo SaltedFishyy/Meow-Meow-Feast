@@ -1,0 +1,202 @@
+using System;
+using System.Collections.Generic;
+using AbilityStudio.Model;
+using AbilityStudio.Runtime;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+namespace AbilityStudio.Playground
+{
+    /// <summary>Shared local presentation. No simulation transforms or clock values are written here.</summary>
+    public sealed class MeleePresentation : IDisposable
+    {
+        private readonly SkillExecutor _executor;
+        private readonly ISkillClock _clock;
+        private readonly Camera _camera;
+        private readonly GameObject _root;
+        private readonly Func<ISkillTarget, (Transform body, Sprite sprite, Color tint)> _appearance;
+        private readonly List<(Transform body, Vector3 rest, double start, SquashFeedback effect)> _poses = new();
+        private readonly List<(SpriteRenderer copy, SpriteRenderer shadow, double start, HitFeedbackRequest hit, float size)> _flights = new();
+        private readonly List<(LineRenderer line, double start, HitFeedbackRequest hit)> _waves = new();
+        private readonly Sprite _board, _shadow, _square;
+        private readonly Material _ink;
+        private readonly BoardSwing _swing;
+        private readonly bool _editor;
+
+        /// <summary>Creates a private rendering root in the supplied game or preview scene.</summary>
+        public MeleePresentation(SkillExecutor executor, ISkillClock clock, Camera camera, Scene scene,
+            Func<ISkillTarget, (Transform body, Sprite sprite, Color tint)> appearance, bool editor)
+        {
+            _executor = executor; _clock = clock; _camera = camera; _appearance = appearance; _editor = editor;
+            _root = new GameObject("近战表现") { hideFlags = HideFlags.HideAndDontSave };
+            SceneManager.MoveGameObjectToScene(_root, scene);
+            _board = BoardSprites.Make(false);
+            _shadow = BoardSprites.Make(true);
+            var texture = Texture2D.whiteTexture;
+            _square = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.one * .5f, texture.width);
+            _square.hideFlags = HideFlags.HideAndDontSave;
+            _ink = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.HideAndDontSave };
+            _swing = new BoardSwing(SpriteView("砧板", _board, 24));
+            executor.AttackStarted += Begin;
+            executor.FeedbackRequested += Present;
+            executor.ResetPerformed += Clear;
+        }
+
+        private void Begin(ISkillCaster caster, AttackModule area, Vector3 direction) =>
+            _swing.Start(caster, area, direction, _clock.Time);
+
+        private GameObject Child(string name)
+        {
+            var go = new GameObject(name) { hideFlags = HideFlags.HideAndDontSave };
+            SceneManager.MoveGameObjectToScene(go, _root.scene);
+            go.transform.SetParent(_root.transform, false);
+            return go;
+        }
+
+        private SpriteRenderer SpriteView(string name, Sprite sprite, int order)
+        {
+            var view = Child(name).AddComponent<SpriteRenderer>();
+            view.sprite = sprite; view.sortingOrder = order;
+            return view;
+        }
+
+        private void Present(HitFeedbackRequest hit)
+        {
+            if (_camera == null || _root == null) return;
+            switch (hit.Effect)
+            {
+                case HitStopFeedback stop:
+                    _swing.StopAtContact(_clock.Time, stop.Duration);
+                    break;
+                case LaunchFeedback _:
+                    var look = _appearance(hit.Target);
+                    var copy = SpriteView("致死击飞", look.sprite != null ? look.sprite : _square, 23);
+                    copy.color = look.tint;
+                    float size = look.body == null ? hit.Target.Radius * 2 : look.body.lossyScale.y;
+                    _flights.Add((copy, SpriteView("落影", _shadow, 1), _clock.Time, hit, size));
+                    break;
+                case SquashFeedback squash when hit.Target.IsAlive:
+                    var body = _appearance(hit.Target).body;
+                    if (body == null) break;
+                    for (int i = _poses.Count - 1; i >= 0; i--)
+                        if (_poses[i].body == body) Restore(i);
+                    _poses.Add((body, body.localScale, _clock.Time, squash));
+                    break;
+                case ImpactFeedback _:
+                    var line = Child("冲击").AddComponent<LineRenderer>();
+                    line.sharedMaterial = _ink; line.sortingOrder = 18; line.useWorldSpace = true;
+                    line.loop = hit.Radius > 0;
+                    line.positionCount = line.loop ? 48 : 5;
+                    _waves.Add((line, _clock.Time, hit));
+                    break;
+            }
+        }
+
+        /// <summary>Draws against the same clock as attack sampling, even during editor pause.</summary>
+        public void Draw()
+        {
+            if (_camera == null || _root == null) return;
+            double now = _clock.Time;
+            var camera = _camera.transform;
+            _swing.Draw(now, camera);
+            for (int i = _poses.Count - 1; i >= 0; --i)
+            {
+                var pose = _poses[i];
+                float t = (float)(now - pose.start) / pose.effect.Duration;
+                if (t >= 1 || pose.body == null || !pose.body.gameObject.activeInHierarchy) { Restore(i); continue; }
+                float squash = pose.effect.Amount * (1-t) * (1-t) * Mathf.Cos(t * Mathf.PI * 2);
+                pose.body.localScale = Vector3.Scale(pose.rest, new Vector3(1+squash, 1-squash, 1));
+            }
+            for (int i = _flights.Count - 1; i >= 0; --i)
+            {
+                var flight = _flights[i];
+                var effect = (LaunchFeedback)flight.hit.Effect;
+                float t = (float)(now - flight.start) / effect.Duration;
+                if (t >= 1) { EndFlight(i); continue; }
+                var hit = flight.hit;
+                var ground = hit.Position + hit.Knockback * t;
+                float arc = 4 * t * (1-t);
+                float size = flight.size;
+                float fade = Mathf.Clamp01((1-t)*4);
+                var spin = Quaternion.AngleAxis((hit.Knockback.x < 0 ? 1 : -1) * 155 * t, Vector3.forward);
+                flight.copy.transform.SetPositionAndRotation(ground + camera.up * (size * .5f + effect.Height * arc), camera.rotation * spin);
+                flight.copy.transform.localScale = Vector3.one * (size * fade / flight.copy.sprite.bounds.size.y);
+                flight.shadow.transform.position = ground + Vector3.back * .02f;
+                float footprint = size * (1 - .45f * arc) * fade;
+                flight.shadow.transform.localScale = new Vector3(footprint, footprint * .65f, 1);
+            }
+            for (int i = _waves.Count - 1; i >= 0; --i)
+            {
+                var wave = _waves[i];
+                float t = (float)(now - wave.start) / ((ImpactFeedback)wave.hit.Effect).Duration;
+                if (t >= 1) { Remove(wave.line.gameObject); _waves.RemoveAt(i); continue; }
+                DrawWave(wave.line, wave.hit, t);
+            }
+        }
+
+        private static void DrawWave(LineRenderer line, HitFeedbackRequest hit, float t)
+        {
+            line.startColor = line.endColor = new Color(1, .84f, .43f, 1-t);
+            line.widthMultiplier = .12f * (1-t);
+            var center = (line.loop ? hit.Origin : hit.Position) + Vector3.back * .08f;
+            if (line.loop)
+            {
+                float radius = hit.Radius * (1 - .7f * (1-t) * (1-t));
+                for (int i = 0; i < line.positionCount; ++i)
+                {
+                    float a = 2 * Mathf.PI * i / line.positionCount;
+                    line.SetPosition(i, center + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * radius);
+                }
+            }
+            else
+            {
+                var side = Vector3.Cross(Vector3.forward, hit.Direction);
+                for (int i = -2; i <= 2; ++i)
+                    line.SetPosition(i+2, center + side * (.42f * i) + hit.Direction * (t - .12f * i*i));
+            }
+        }
+
+        private void EndFlight(int i)
+        {
+            Remove(_flights[i].copy.gameObject); Remove(_flights[i].shadow.gameObject);
+            _flights.RemoveAt(i);
+        }
+
+        private void Restore(int i)
+        {
+            var pose = _poses[i];
+            if (pose.body != null) pose.body.localScale = pose.rest;
+            _poses.RemoveAt(i);
+        }
+
+        private void Remove(Object obj)
+        {
+            if (obj == null) return;
+            if (_editor) Object.DestroyImmediate(obj); else Object.Destroy(obj);
+        }
+
+        private void Clear()
+        {
+            while (_poses.Count > 0) Restore(_poses.Count-1);
+            if (_root != null)
+            {
+                _swing.Clear();
+                while (_flights.Count > 0) EndFlight(_flights.Count-1);
+                foreach (var wave in _waves) Remove(wave.line.gameObject);
+            }
+            _waves.Clear(); _flights.Clear();
+        }
+
+        /// <inheritdoc/>
+        public void Dispose()
+        {
+            _executor.AttackStarted -= Begin;
+            _executor.FeedbackRequested -= Present;
+            _executor.ResetPerformed -= Clear;
+            Clear();
+            Remove(_root); Remove(_ink); Remove(_square);
+            Remove(_board.texture); Remove(_board); Remove(_shadow.texture); Remove(_shadow);
+        }
+    }
+}

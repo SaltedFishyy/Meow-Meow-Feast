@@ -4,7 +4,7 @@ using AbilityStudio.Runtime;
 using UnityEngine;
 namespace MMF.Combat
 {
-    /// <summary>Reusable outlines for the held weapon's normal attack; shares runtime geometry.</summary>
+    /// <summary>Reusable outlines for the held weapon's current attack; shares runtime geometry.</summary>
     public sealed class WorkshopAttackPreview : MonoBehaviour
     {
         private WorkshopWeaponController _controller;
@@ -32,11 +32,11 @@ namespace MMF.Combat
             if (skill.WeaponMode)
             {
                 if (skill.IntegratedAttacks)
-                { if (skill.BindingSource(area.ModuleId, BindingRules.Trigger) != SkillDefinition.CoreLayoutId || skill.BindingOutput(area.ModuleId, BindingRules.Trigger) != BindingRules.Normal) return; }
+                { if (skill.BindingSource(area.ModuleId, BindingRules.Trigger) != SkillDefinition.CoreLayoutId || skill.BindingOutput(area.ModuleId, BindingRules.Trigger) != _controller.PreviewPort) return; }
                 else
                 {
                     var release = skill.BindingSource(area.ModuleId, BindingRules.Cast);
-                    if (release == null || skill.BindingSource(release, BindingRules.Trigger) != SkillDefinition.CoreLayoutId || skill.BindingOutput(release, BindingRules.Trigger) != BindingRules.Normal) return;
+                    if (release == null || skill.BindingSource(release, BindingRules.Trigger) != SkillDefinition.CoreLayoutId || skill.BindingOutput(release, BindingRules.Trigger) != _controller.PreviewPort) return;
                 }
             }
             var origin = SkillPositions.AttackPosition(skill, area, _controller, aim);

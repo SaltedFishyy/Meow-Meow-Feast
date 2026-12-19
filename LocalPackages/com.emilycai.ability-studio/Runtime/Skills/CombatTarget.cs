@@ -3,7 +3,7 @@ using UnityEngine;
 namespace AbilityStudio.Runtime
 {
     /// <summary>Default health and smooth displacement adapter, independent of any skill.</summary>
-    public sealed class CombatTarget : MonoBehaviour, ISkillTarget, IDamageable, IHealable, ITrackedDisplaceable, IStatusReceiver, IBleedReceiver, ISlowReceiver
+    public sealed class CombatTarget : MonoBehaviour, ISkillTarget, IDamageable, IHealable, ITrackedDisplaceable, IStatusReceiver, IBleedReceiver, ISlowReceiver, IBurstDisplaceable
     {
         [SerializeField] private int _team = 1;
         [SerializeField] private float _maxHp = 10;
@@ -11,6 +11,7 @@ namespace AbilityStudio.Runtime
         [SerializeField] private float _radius = 0.6f;
         private Vector3 _spawn, _moveStart, _moveEnd;
         private float _moveTime, _moveDuration;
+        private bool _burst;
         private Action _displacementCompleted;
         private float _slowReduction;
         /// <inheritdoc/>
@@ -108,7 +109,9 @@ namespace AbilityStudio.Runtime
         }
         /// <inheritdoc/>
         public void Displace(Vector3 worldDelta, float duration)
-        { _displacementCompleted = null; _moveStart = Position; _moveEnd = Position + new Vector3(worldDelta.x, worldDelta.y, 0); _moveTime = 0; _moveDuration = Mathf.Max(0.001f, duration); }
+        { _burst = false; _displacementCompleted = null; _moveStart = Position; _moveEnd = Position + new Vector3(worldDelta.x, worldDelta.y, 0); _moveTime = 0; _moveDuration = Mathf.Max(0.001f, duration); }
+        /// <inheritdoc/>
+        public void DisplaceBurst(Vector3 delta, float duration) { Displace(delta, duration); _burst = true; }
         /// <inheritdoc/>
         public void DisplaceTracked(Vector3 worldDelta, float duration, Action completed)
         { Displace(worldDelta, duration); _displacementCompleted = completed; }
@@ -121,8 +124,14 @@ namespace AbilityStudio.Runtime
             TickBleed(deltaTime);
             if (!IsMoving) return;
             _moveTime = Mathf.Min(_moveDuration, _moveTime + deltaTime);
-            transform.position = Vector3.Lerp(_moveStart, _moveEnd, Mathf.SmoothStep(0, 1, _moveTime / _moveDuration));
+            float t = _moveTime / _moveDuration;
+            transform.position = Vector3.Lerp(_moveStart, _moveEnd, _burst ? 1 - Mathf.Pow(1 - t, 3) : Mathf.SmoothStep(0, 1, t));
             if (!IsMoving) { var completed = _displacementCompleted; _displacementCompleted = null; if (IsAlive) completed?.Invoke(); }
+        }
+        /// <summary>Sets the health budget of a practice target without changing its spawn.</summary>
+        public void SetPracticeHealth(float health)
+        {
+            if (health > 0 && float.IsFinite(health)) CurrentHp = _maxHp = health;
         }
         /// <summary>Restores health and original placement.</summary>
         public void ResetTarget() { _displacementCompleted = null; CurrentHp = _maxHp; ClearBleed(); StunRemaining = 0; SlowRemaining = 0; _slowReduction = 0; _moveDuration = 0; _moveTime = 0; transform.position = _spawn; }

@@ -8,7 +8,6 @@ namespace MMF.Truck
     [RequireComponent(typeof(TruckArea))]
     public sealed class TruckVisual : MonoBehaviour
     {
-        private const float RoofThickness = 0.06f;
         private static readonly int ZWrite = Shader.PropertyToID("_ZWrite");
 
         [SerializeField] private TruckTuning _tuning = null;
@@ -18,7 +17,6 @@ namespace MMF.Truck
         private TruckArea _area;
         private Material _walls;
         private Material _front;
-        private Material _roof;
         private float _fade;
         private float _alpha = 1f;
 
@@ -27,20 +25,18 @@ namespace MMF.Truck
             _area = GetComponent<TruckArea>();
             _walls = new Material(_shader) { color = new Color(0.12f, 0.14f, 0.16f) };
             _front = new Material(_walls);
-            _roof = new Material(_shader) { color = new Color(0.38f, 0.45f, 0.5f) };
 
             Mesh cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             float height = _tuning.WallHeight;
             for (int i = 0; i < 6; i++)
-                AddBox(_area.Wall(i), cube, i < 4 ? _walls : _front, 0f, height);
-            AddBox(_area.Floor, cube, _roof, height, RoofThickness);
+                AddBox(_area.Wall(i), cube, i < 4 ? _walls : _front, height);
         }
 
-        private static void AddBox(Transform anchor, Mesh cube, Material material, float bottom, float height)
+        private static void AddBox(Transform anchor, Mesh cube, Material material, float height)
         {
             GameObject box = new GameObject("Truck Shell");
             box.transform.SetParent(anchor, false);
-            box.transform.localPosition = Vector3.back * (bottom + height * 0.5f);
+            box.transform.localPosition = Vector3.back * (height * 0.5f);
             box.transform.localScale = new Vector3(1f, 1f, height);
             box.AddComponent<MeshFilter>().sharedMesh = cube;
             MeshRenderer renderer = box.AddComponent<MeshRenderer>();
@@ -61,7 +57,6 @@ namespace MMF.Truck
 
             bool changeDepth = (alpha == 1f) != (_alpha == 1f);
             SetOpacity(_front, alpha, changeDepth);
-            SetOpacity(_roof, alpha, changeDepth);
             _alpha = alpha;
         }
 
@@ -82,7 +77,6 @@ namespace MMF.Truck
         {
             Destroy(_walls);
             Destroy(_front);
-            Destroy(_roof);
         }
     }
 }

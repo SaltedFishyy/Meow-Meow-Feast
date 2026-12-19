@@ -12,12 +12,12 @@ namespace MMF.Data
         [SerializeField, TuningLabel("车宽（上下，下次 Play 生效）"), Min(3f)] private float _width = 7f;
         [SerializeField, TuningLabel("门宽（下次 Play 生效）"), Min(1.02f)] private float _doorWidth = 2f;
         [SerializeField, TuningLabel("车墙高度（下次 Play 生效）"), Min(0.01f)] private float _wallHeight = 1.5f;
-        [SerializeField, TuningLabel("进车时前墙和车顶透明度（0 = 看不见）"), Range(0f, 1f)] private float _frontWallAlpha = 0.15f;
+        [SerializeField, TuningLabel("进车时前墙透明度（0 = 看不见）"), Range(0f, 1f)] private float _frontWallAlpha = 0.15f;
         [SerializeField, TuningLabel("前墙淡入淡出时间（秒）"), Min(0f)] private float _frontFadeSeconds = 0.3f;
 
         /// <summary>Wall height sampled at the start of Play.</summary>
         public float WallHeight => _wallHeight;
-        /// <summary>Opacity of the near walls and roof while inside.</summary>
+        /// <summary>Opacity of the near walls while inside.</summary>
         public float FrontWallAlpha => _frontWallAlpha;
         /// <summary>Duration of a full fade in either direction.</summary>
         public float FrontFadeSeconds => _frontFadeSeconds;

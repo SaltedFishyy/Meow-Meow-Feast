@@ -118,13 +118,12 @@ namespace MMF.Editor
             SetReference(follow, "_target", backpack.transform);
             SetReference(follow, "_map", arena);
             SetReference(follow, "_truck", truck);
-            RectTransform row = CreateBackpackContent(sprite, backpack);
+            RectTransform row = CreateBackpackContent(sprite, backpack, camera);
             CreatePlayerHealthBar(row.parent, backpack.GetComponent<PlayerHealth>());
             CreateTruckHealthBar(row.parent, truck.GetComponent<TruckHealth>(), goal);
             CreateFrying(sprite, backpack, truck, row, camera);
             CreateGameOverScreen(row.parent, truck.GetComponent<TruckHealth>(),
                 backpack.GetComponent<PlayerInputReader>(), controls, goal);
-            SetReference(arena, "_follow", follow);
             SetReference(arena, "_backpackRow", row);
             Canvas.ForceUpdateCanvases();
             arena.RefreshLayout();
@@ -409,12 +408,11 @@ namespace MMF.Editor
             GameObject cameraObject = new GameObject("Main Camera");
             cameraObject.tag = "MainCamera";
             Quaternion rotation = Quaternion.Euler(tuning.Pitch - 90f, 0f, 0f);
-            float distance = tuning.InsideSize * Mathf.Sin(tuning.Pitch * Mathf.Deg2Rad)
-                / Mathf.Tan(tuning.FieldOfView * 0.5f * Mathf.Deg2Rad);
-            cameraObject.transform.SetPositionAndRotation(rotation * Vector3.back * distance, rotation);
+            cameraObject.transform.SetPositionAndRotation(rotation * Vector3.back * FollowCamera.CameraDistance, rotation);
             Camera camera = cameraObject.AddComponent<Camera>();
-            camera.orthographic = false;
-            camera.fieldOfView = tuning.FieldOfView;
+            camera.orthographic = true;
+            camera.orthographicSize = tuning.InsideSize * Mathf.Sin(tuning.Pitch * Mathf.Deg2Rad);
+            camera.farClipPlane = FollowCamera.CameraDistance * 2f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.22f, 0.32f, 0.29f);
             return camera;
@@ -635,7 +633,7 @@ namespace MMF.Editor
             return item;
         }
 
-        private static RectTransform CreateBackpackContent(Sprite sprite, PlayerBackpack backpack)
+        private static RectTransform CreateBackpackContent(Sprite sprite, PlayerBackpack backpack, Camera camera)
         {
             EnsureFolder(Root + "/Data/Items");
             ItemDefinition mushroom = LoadItem("Mushroom", "蘑菇", new Color(0.85f, 0.75f, 0.55f));
@@ -662,10 +660,19 @@ namespace MMF.Editor
             scaler.referenceResolution = new Vector2(1280f, 720f);
             RectTransform row = new GameObject("Backpack Row", typeof(RectTransform)).GetComponent<RectTransform>();
             row.SetParent(canvasObject.transform, false);
-            row.anchorMin = row.anchorMax = new Vector2(0.5f, 0f);
-            row.pivot = new Vector2(0.5f, 0f);
-            row.anchoredPosition = new Vector2(0f, 20f);
+            row.anchorMin = row.anchorMax = Vector2.zero;
+            row.pivot = Vector2.zero;
+            row.anchoredPosition = new Vector2(20f, 20f);
+            row.localScale = Vector3.one * 0.78f;
             row.sizeDelta = new Vector2(582f, 72f);
+            CanvasGroup group = row.gameObject.AddComponent<CanvasGroup>();
+            var fade = new SerializedObject(row.gameObject.AddComponent<BackpackBarFade>());
+            fade.FindProperty("_row").objectReferenceValue = row;
+            fade.FindProperty("_group").objectReferenceValue = group;
+            fade.FindProperty("_camera").objectReferenceValue = camera;
+            fade.FindProperty("_overlapAlpha").floatValue = 0.35f;
+            fade.FindProperty("_fadeSeconds").floatValue = 0.15f;
+            fade.ApplyModifiedPropertiesWithoutUndo();
             BackpackBar bar = canvasObject.AddComponent<BackpackBar>();
             SetReference(bar, "_backpack", backpack);
             SetReference(bar, "_row", row);

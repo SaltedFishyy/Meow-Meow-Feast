@@ -15,9 +15,8 @@ namespace MMF.Core
         private Camera _camera;
         private Vector3 _focus;
         private float _size;
-        private float _perspective;
         private float _halfWidth;
-        private float _distance;
+        public const float CameraDistance = 100f;
         private Vector3 _velocity;
         private Vector3 _positionStart;
         private Vector3 _followPosition;
@@ -25,13 +24,12 @@ namespace MMF.Core
         private bool _inside;
         private float _zoomStart;
         private float _zoomElapsed;
-        /// <summary>Outdoor half-height used for UI clearance.</summary>
-        public float OutsideSize => _tuning.OutsideSize;
         private void Awake() { _camera = GetComponent<Camera>(); }
         private void Start()
         {
             _inside = _truck.Contains(_target.position);
-            _camera.orthographic = false;
+            _camera.orthographic = true;
+            _camera.farClipPlane = CameraDistance * 2f;
             UpdateProjection(_inside ? _tuning.InsideSize : _tuning.OutsideSize);
             _zoomStart = _size;
             _zoomElapsed = _tuning.ZoomDuration;
@@ -86,7 +84,7 @@ namespace MMF.Core
         private Vector3 InsidePosition()
         {
             Vector3 position = _truck.transform.position;
-            position.y -= GroundOffset(_map.BackpackScreenFraction);
+            position.y -= _size * _map.BackpackScreenFraction;
             position.z = 0f;
             return position;
         }
@@ -96,34 +94,28 @@ namespace MMF.Core
             position.z = 0f;
             return position;
         }
-        // Normalized screen height runs from -1 at the bottom to +1 at the top.
-        private float GroundOffset(float row) => _size * row / (1f - row * _perspective);
-
         private void UpdateProjection(float size)
         {
             float pitch = _tuning.Pitch * Mathf.Deg2Rad;
             float sin = Mathf.Sin(pitch);
-            float tangent = Mathf.Tan(_tuning.FieldOfView * 0.5f * Mathf.Deg2Rad);
-            _camera.fieldOfView = _tuning.FieldOfView;
-            _perspective = tangent * Mathf.Cos(pitch) / sin;
-
-            // Intersect the frustum with z = 0. The far corners span the widest row.
-            float widthFactor = sin * _camera.aspect / (1f - _perspective);
+            float widthFactor = sin * _camera.aspect;
             Rect rect = _map.WorldRect;
-            float heightLimit = rect.height * 0.5f * (1f - _perspective * _perspective);
-            _size = Mathf.Min(size, Mathf.Min(heightLimit, rect.width * 0.5f / widthFactor));
+            _size = Mathf.Min(size, Mathf.Min(rect.height * 0.5f, rect.width * 0.5f / widthFactor));
             _halfWidth = _size * widthFactor;
-            _distance = _size * sin / tangent;
+            _camera.orthographicSize = _size * sin;
         }
         private void ApplyBounds(Vector3 position)
         {
             Rect rect = _map.WorldRect;
             position.x = Mathf.Clamp(position.x, rect.xMin + _halfWidth, rect.xMax - _halfWidth);
-            position.y = Mathf.Clamp(position.y, rect.yMin - GroundOffset(-1f), rect.yMax - GroundOffset(1f));
+            float minY = rect.yMin + _size;
+            if (!_inside && !_tuning.FixedOutside)
+                minY -= 2f * _size * _map.BackpackScreenFraction;
+            position.y = Mathf.Clamp(position.y, minY, rect.yMax - _size);
             position.z = 0f;
             _focus = position;
             Quaternion rotation = Quaternion.Euler(_tuning.Pitch - 90f, 0f, 0f);
-            transform.SetPositionAndRotation(_focus + rotation * Vector3.back * _distance, rotation);
+            transform.SetPositionAndRotation(_focus + rotation * Vector3.back * CameraDistance, rotation);
         }
     }
 }

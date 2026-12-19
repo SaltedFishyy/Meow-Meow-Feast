@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AbilityStudio.Model;
 using AbilityStudio.Runtime;
 using UnityEditor.SceneManagement;
@@ -9,7 +10,7 @@ using UnityEngine.SceneManagement;
 namespace AbilityStudio.Editor
 {
     /// <summary>Isolated, manually ticked editor world using the same combat runtime as gameplay.</summary>
-    public sealed class PlaygroundSimulation : IDisposable, ISkillClock, ISkillCaster, ISkillTarget, IHealable
+    public sealed class PlaygroundSimulation : IDisposable, ISkillClock, ISkillCaster, ISkillTarget, IHealable, ILaunchAim
     {
         /// <summary>Health adapter for the preview caster.</summary>
         public CombatTarget Health { get; }
@@ -27,6 +28,12 @@ namespace AbilityStudio.Editor
         private readonly bool _ownsScene;
         private bool _disposed;
         private readonly SkillReleaseSession _release;
+        private Vector2 _velocity;
+        /// <summary>Optional host movement tuning, sampled live without running main-scene physics.</summary>
+        public static Func<(float speed, float acceleration, float deceleration)?> MovementSettings { get; set; }
+        /// <summary>Optional host collision radius, hit push and flash, sampled on bind.</summary>
+        public static Func<SkillDefinition, (float radius, float push, float flash)?> PracticeSettings { get; set; }
+        private (float radius, float push, float flash)? _practice;
         /// <summary>Input branch currently selected for previews and casts.</summary>
         public SkillKind PreviewSlot { get; private set; }
         /// <summary>Whether the isolated preview is holding a charged attack.</summary>
@@ -52,9 +59,19 @@ namespace AbilityStudio.Editor
         /// <inheritdoc/>
         public int Team => 0;
         /// <summary>Current ground aim.</summary>
+        public Vector3 LaunchAim(Vector3 fallback) => Aim;
         public Vector3 Aim { get; private set; } = new Vector3(0, 3, 0);
         /// <summary>Whether dummies patrol, respecting statuses and displacement.</summary>
         public bool MoveDummies { get; set; }
+        private float _practiceHealth;
+        /// <summary>Rebuilds the encounter with the selected dummy health.</summary>
+        public void SetPracticeHealth(float health)
+        {
+            if (health <= 0 || !float.IsFinite(health)) return;
+            _practiceHealth = health;
+            foreach (var target in _targets) target.SetPracticeHealth(health);
+            Reset();
+        }
         /// <summary>Creates a private preview scene, or uses a supplied preview-renderer scene.</summary>
         public PlaygroundSimulation(Scene scene = default)
         {
@@ -72,6 +89,8 @@ namespace AbilityStudio.Editor
         public void Bind(SkillDefinition skill)
         {
             Skill = skill;
+            _practice = PracticeSettings?.Invoke(skill);
+            foreach (var target in _targets) target.SetPracticeSettings(_practice);
             PreviewSlot = skill == null ? SkillKind.NormalAttack : skill.WeaponMode
                 ? (skill.ReleaseFor(SkillKind.NormalAttack) != null ? SkillKind.NormalAttack : SkillKind.SpecialAttack) : skill.Kind;
             Reset();
@@ -84,6 +103,8 @@ namespace AbilityStudio.Editor
             var go = new GameObject("Dummy " + (_targets.Count + 1)) { hideFlags = HideFlags.HideAndDontSave };
             SceneManager.MoveGameObjectToScene(go, Scene); go.transform.SetParent(Root.transform);
             var target = go.AddComponent<CombatTarget>(); target.ResetTarget(); go.transform.position = point;
+            target.SetPracticeSettings(_practice);
+            if (_practiceHealth > 0) target.SetPracticeHealth(_practiceHealth);
             _targets.Add(target); _spawns.Add(point); _provider.Add(target); return target;
         }
         /// <summary>Updates aim and facing without changing position.</summary>
@@ -99,19 +120,42 @@ namespace AbilityStudio.Editor
         {
             if (IsCharging) return CastResult.Busy;
             PreviewSlot = Skill != null && !Skill.WeaponMode ? Skill.Kind : slot;
-            return _release.Press(Skill, this, Aim, PreviewSlot);
+            var result = _release.Press(Skill, this, Aim, PreviewSlot);
+            if (result != CastResult.Charging) RestoreGuide();
+            return result;
         }
         /// <summary>Releases a held attack with the current pointer aim.</summary>
-        public CastResult Release() => _release.Release(Aim);
+        public CastResult Release()
+        {
+            var result = _release.Release(Aim);
+            RestoreGuide();
+            return result;
+        }
+        private void RestoreGuide()
+        {
+            if (PreviewSlot == SkillKind.SpecialAttack && Skill?.ReleaseFor(SkillKind.NormalAttack) != null &&
+                Skill.AttacksFor(PreviewSlot).Any(a => a is ProjectileAttack p && p.AimMode == 1 || a is ConeAttack cone && cone.AimMode == 1))
+                PreviewSlot = SkillKind.NormalAttack;
+        }
         /// <summary>Cancels input without spending cooldown or affecting other worlds.</summary>
-        public void Cancel() => _release.Cancel();
+        public void Cancel() { _release.Cancel(); RestoreGuide(); }
         /// <summary>Advances one deterministic time step. Input is a normalized XY movement intention.</summary>
         public void Tick(float delta, Vector2 movement = default)
         {
             if (_disposed || !float.IsFinite(delta) || delta <= 0) return;
             if (Skill != null && Skill.AreaGraph && !Skill.DualAttack) PreviewSlot = SkillKind.NormalAttack;
             Time += delta; _release.Tick(delta);
-            var move = Vector2.ClampMagnitude(movement, 1) * (6 * delta);
+            var tuning = MovementSettings?.Invoke();
+            var intent = Vector2.ClampMagnitude(movement * _release.MovementScale, 1);
+            if (tuning.HasValue)
+            {
+                var (speed, acceleration, deceleration) = tuning.Value;
+                float duration = intent.sqrMagnitude > 0 ? acceleration : deceleration;
+                _velocity = duration <= 0 ? intent * speed :
+                    Vector2.MoveTowards(_velocity, intent * speed, speed / duration * delta);
+            }
+            else _velocity = Vector2.ClampMagnitude(movement, 1) * (6 * _release.MovementScale);
+            var move = _velocity * delta;
             Position = new Vector3(Mathf.Clamp(Position.x + move.x, -13, 13), Mathf.Clamp(Position.y + move.y, -10, 10), 0);
             SetAim(Aim);
             Executor.Tick(delta);
@@ -128,6 +172,7 @@ namespace AbilityStudio.Editor
         /// <summary>Clears cooldowns, projectiles and statuses, restoring all spawn positions.</summary>
         public void Reset()
         {
+            _velocity = Vector2.zero;
             Health.ResetTarget();
             Cancel(); Executor.Reset(); Time = 0; Position = new Vector3(0, -5, 0); MoveDummies = false;
             for (int i = 0; i < _targets.Count; i++) { _targets[i].ResetTarget(); _targets[i].transform.position = _spawns[i]; }

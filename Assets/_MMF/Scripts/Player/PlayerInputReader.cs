@@ -21,6 +21,9 @@ namespace MMF.Player
         private PlayerBackpack _backpack;
         private PlayerInteractor _interactor;
         private PlayerAttack _attack;
+        private WorkshopWeaponController _weapon;
+        private float _attackSpeed = 1f;
+        private bool _rightAttack;
         private PlayerThrow _throw;
         private Camera _camera;
         private InputActionMap _gameplay;
@@ -52,15 +55,29 @@ namespace MMF.Player
             _gameplay.FindAction("ScrollSlot", true).performed += context => _backpack?.ScrollSlot(context.ReadValue<float>());
             _gameplay.FindAction("PlaceInPan", true).performed += context => _panDrag?.TryPlaceSelected();
             _gameplay.FindAction("Drop", true).performed += context => { if (_interactor == null || _interactor.CanDrop) _backpack?.Drop(); };
-            _gameplay.FindAction("Throw", true).performed += context => _throw?.TryStartCharge();
+            _gameplay.FindAction("Throw", true).performed += context =>
+            {
+                _rightAttack = _attack != null && _attack.HasWorkshopWeapon;
+                if (!_rightAttack) _throw?.TryStartCharge();
+                else if (TryGetMouseWorldPosition(out var aim))
+                    _attack.PressWorkshopInput(SkillInputKey.MouseRight, aim);
+            };
             _gameplay.FindAction("Throw", true).canceled += context =>
             {
-                if (isActiveAndEnabled) _throw?.Release();
+                if (_rightAttack)
+                {
+                    _rightAttack = false;
+                    if (isActiveAndEnabled && TryGetMouseWorldPosition(out var aim))
+                        _attack.ReleaseWorkshopInput(SkillInputKey.MouseRight, aim);
+                    else _attack.CancelWorkshop();
+                }
+                else if (isActiveAndEnabled && (_attack == null || !_attack.HasWorkshopWeapon)) _throw?.Release();
                 else _throw?.Cancel();
             };
             _gameplay.FindAction("Lift", true).performed += context =>
             {
-                if (context.control.device is Mouse mouse && _panDrag != null && _panDrag.TryHandlePress(mouse)) return;
+                if (context.control.device is Mouse mouse && _panDrag != null && _panDrag.TryHandlePress(mouse))
+                { _weapon?.CancelBufferedAttack(); return; }
                 if (_throw != null && _throw.Charging) { _throw.Cancel(); return; }
                 if (_interactor == null || _interactor.Lift()) return;
                 if (_attack != null && TryGetMouseWorldPosition(out Vector2 worldPosition))
@@ -77,8 +94,28 @@ namespace MMF.Player
             _moveAction.canceled += OnMove;
         }
 
+        private void Start()
+        {
+            // PlayerAttack adds the controller during Awake.
+            _weapon = GetComponent<WorkshopWeaponController>();
+            if (_backpack?.Model != null) _backpack.Model.SelectionChanged += CancelSlotInput;
+        }
+
+        private void CancelSlotInput()
+        {
+            _rightAttack = false;
+            _attack?.CancelWorkshop();
+            _throw?.Cancel();
+        }
+
         private void Update()
         {
+            float speed = _weapon != null ? _weapon.MovementScale : 1f;
+            if (_attackSpeed != speed)
+            {
+                _attackSpeed = speed;
+                _movement.SetMoveDirection(Vector2.ClampMagnitude(_moveAction.ReadValue<Vector2>(), 1f) * speed);
+            }
             if (_throw != null && _throw.Charging && TryGetMouseWorldPosition(out Vector2 worldPosition))
                 _throw.SetAim(worldPosition);
         }
@@ -100,18 +137,20 @@ namespace MMF.Player
         {
             _movement.SetMoveDirection(context.canceled
                 ? Vector2.zero
-                : Vector2.ClampMagnitude(context.ReadValue<Vector2>(), 1f));
+                : Vector2.ClampMagnitude(context.ReadValue<Vector2>(), 1f) * _attackSpeed);
         }
 
         private void OnDisable()
         {
-            _attack?.CancelWorkshop();
+            CancelSlotInput();
+            _attackSpeed = 1f;
             _gameplay?.Disable();
             _movement.SetMoveDirection(Vector2.zero);
         }
 
         private void OnDestroy()
         {
+            if (_backpack?.Model != null) _backpack.Model.SelectionChanged -= CancelSlotInput;
             if (_moveAction != null)
             {
                 _moveAction.performed -= OnMove;

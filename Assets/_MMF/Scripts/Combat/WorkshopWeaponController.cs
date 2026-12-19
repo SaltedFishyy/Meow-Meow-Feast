@@ -9,7 +9,7 @@ namespace MMF.Combat
 {
     /// <summary>Routes the equipped workshop weapon through the shared executor in the main scene.</summary>
     [DisallowMultipleComponent]
-    public sealed class WorkshopWeaponController : MonoBehaviour, ISkillCaster, ISkillTarget, IHealable, ISkillClock, ITargetProvider
+    public sealed class WorkshopWeaponController : MonoBehaviour, ISkillCaster, ISkillTarget, IHealable, ISkillClock, ITargetProvider, ILaunchAim, ILaunchTargets
     {
         [SerializeField] private VisualTuning _visualTuning = null;
         [SerializeField] private Sprite _shadowSprite = null;
@@ -28,13 +28,17 @@ namespace MMF.Combat
         private SkillInputKey? _heldKey;
         public bool PressInput(SkillInputKey key, Vector2 aim)
         {
-            if (key != SkillInputKey.MouseLeft || !HasWeapon) return false;
-            bool result = Press(aim);
-            if (_release.IsCharging && _heldKey == null) _heldKey = key;
+            if (!HasWeapon) return false;
+            bool result = key == SkillInputKey.MouseLeft ? Press(aim) :
+                key == SkillInputKey.MouseRight && _weapon.DualAttack && PressSlot(aim, SkillKind.SpecialAttack);
+            if (result && _release.IsCharging) _heldKey = key;
             return result;
         }
         public void ReleaseInput(SkillInputKey key, Vector2 aim)
         { if (_heldKey == key) { Release(aim); _heldKey = null; } }
+        internal float MovementScale => _release?.MovementScale ?? 1f;
+        internal string PreviewPort => _release.IsCharging && _release.Slot == SkillKind.SpecialAttack
+            ? BindingRules.Special : BindingRules.Normal;
         private double _nextLoad;
         public bool HasWeapon { get { RefreshWeapon(); return _weapon != null; } }
         public Vector3 Position => transform.position;
@@ -44,15 +48,22 @@ namespace MMF.Combat
         public bool IsAlive => isActiveAndEnabled && (_health == null || !_health.IsDown);
         public float MaxHp => _health == null ? 0 : _health.Max;
         public double Time => UnityEngine.Time.timeAsDouble;
-        public IEnumerable<ISkillTarget> Targets
+        public Vector3 LaunchAim(Vector3 fallback) =>
+            _input != null && _input.TryGetMouseWorldPosition(out var point) ? (Vector3)point : fallback;
+
+        public IEnumerable<ISkillTarget> Targets => CaptureLaunchTargets();
+
+        public IEnumerable<ISkillTarget> CaptureLaunchTargets()
         {
-            get
-            {
-                // Preserve the main game's harmless attacks inside the truck.
-                if (_attack.Truck != null && _attack.Truck.Contains(Position)) yield break;
-                foreach (var target in MonsterSkillTarget.Active)
-                    if (target != null && target.gameObject.scene == gameObject.scene) yield return target;
-            }
+            // Evaluate permission now. The roster itself must stay live as enemies spawn and die.
+            if (_attack.Truck != null && _attack.Truck.Contains(Position)) return System.Array.Empty<ISkillTarget>();
+            return OutsideTargets();
+        }
+
+        private IEnumerable<ISkillTarget> OutsideTargets()
+        {
+            foreach (var target in MonsterSkillTarget.Active)
+                if (target != null && target.gameObject.scene == gameObject.scene) yield return target;
         }
         private void Awake()
         {
@@ -61,8 +72,11 @@ namespace MMF.Combat
             _input = GetComponent<PlayerInputReader>(); _interactor = GetComponent<PlayerInteractor>();
             _collider = GetComponent<Collider2D>();
             _executor = new SkillExecutor(this, this); _release = new SkillReleaseSession(_executor);
-            var visuals = gameObject.AddComponent<WorkshopWeaponView>(); visuals.Bind(_executor, _visualTuning, _shadowSprite);
-            var feedback = gameObject.AddComponent<PlaygroundHitFeedback>(); feedback.Bind(_executor, Camera.main);
+            var camera = Camera.main;
+            if (camera != null && !camera.TryGetComponent<AudioListener>(out _) && FindAnyObjectByType<AudioListener>() == null)
+                camera.gameObject.AddComponent<AudioListener>();
+            var visuals = gameObject.AddComponent<WorkshopWeaponView>(); visuals.Bind(_executor, this, camera, _visualTuning, _shadowSprite);
+            var feedback = gameObject.AddComponent<PlaygroundHitFeedback>(); feedback.Bind(_executor, camera);
             gameObject.AddComponent<WorkshopAttackPreview>().Bind(this);
             RefreshWeapon();
         }
@@ -76,7 +90,8 @@ namespace MMF.Combat
             var item = _backpack == null || _backpack.Model == null ? null : _backpack.ItemAt(_backpack.Model.SelectedSlot);
             var selected = item == null || _loadout == null || item.WorkshopWeapon != _loadout.PlayerOne ? null : item.WorkshopWeapon;
             if (selected == _weapon) return;
-            Cancel(); _executor?.Reset(); _weapon = selected; _pendingHealing = 0;
+            // Selection cancels an uncommitted charge, never a launched shot or cooldown.
+            Cancel(); _weapon = selected; _pendingHealing = 0;
         }
         public bool TryGetPreview(out SkillDefinition skill, out Vector3 aim, out float charge)
         {
@@ -102,7 +117,7 @@ namespace MMF.Combat
             if (!IsAlive || _weapon == null || (_interactor != null && !_interactor.CanDrop)) return false;
             Aim(aim);
             var result = _release.Press(_weapon, this, aim, slot);
-            return result == CastResult.Success || result == CastResult.Charging;
+            return result == CastResult.Success || result == CastResult.Charging || result == CastResult.Buffered;
         }
         public void Release(Vector2 aim)
         {
@@ -110,11 +125,14 @@ namespace MMF.Combat
             if (!IsAlive || (_input != null && !_input.isActiveAndEnabled)) { Cancel(); return; }
             Aim(aim); if (_release.IsCharging) _release.Release(aim);
         }
+        internal void CancelBufferedAttack() { if (_release.Buffered) Cancel(); }
         public void Cancel() { _release?.Cancel(); _heldKey = null; }
         private void Update()
         {
             RefreshWeapon();
             if (!IsAlive || (_input != null && !_input.isActiveAndEnabled)) { Cancel(); _executor.Reset(); return; }
+            if (_release.Buffered && ((_interactor != null && !_interactor.CanDrop) ||
+                (_attack.Truck != null && _attack.Truck.Contains(Position)))) Cancel();
             _release.Tick(UnityEngine.Time.deltaTime);
             if (!_release.IsCharging) _heldKey = null;
             _executor.Tick(UnityEngine.Time.deltaTime);

@@ -18,6 +18,49 @@ namespace AbilityStudio.Runtime
         public static float Radius(SkillDefinition skill, CircleAttack circle, float chargeRatio) => Scale(skill, circle, circle.MinRadius, circle.Radius, chargeRatio);
         /// <summary>Unconnected cones retain their fixed reach and angle.</summary>
         public static float Range(SkillDefinition skill, ConeAttack cone, float chargeRatio) => Scale(skill, cone, cone.MinRange, cone.Range, chargeRatio);
+        /// <summary>Angle and reach can be connected independently.</summary>
+        public static float Angle(SkillDefinition skill, ConeAttack cone, float ratio) =>
+            skill.BindingSource(cone.ModuleId, BindingRules.AngleCharge) == null ? cone.AngleDegrees :
+                Mathf.Lerp(cone.MinAngle, cone.AngleDegrees, ratio);
+
+        // Called on the detached effect only. An unwired module keeps its fixed value.
+        internal static void ScaleEffect(EffectModule effect, float ratio)
+        {
+            switch (effect)
+            {
+                case KnockbackEffect push: push.Distance = Mathf.Lerp(push.MinDistance, push.Distance, ratio); break;
+                case LaunchFeedback flight:
+                    flight.Distance = Mathf.Lerp(flight.MinDistance, flight.Distance, ratio);
+                    flight.Height = Mathf.Lerp(flight.MinHeight, flight.Height, ratio);
+                    flight.SpinDegrees = Mathf.Lerp(flight.MinSpin, flight.SpinDegrees, ratio);
+                    flight.Duration = Mathf.Lerp(flight.MinDuration, flight.Duration, ratio);
+                    break;
+                case HitStopFeedback stop: stop.Duration = Mathf.Lerp(stop.MinDuration, stop.Duration, ratio); break;
+                case CameraShakeFeedback shake: shake.Strength = Mathf.Lerp(shake.MinStrength, shake.Strength, ratio); break;
+                case SquashFeedback squash: squash.Amount = Mathf.Lerp(squash.MinAmount, squash.Amount, ratio); break;
+                case HitAudioFeedback audio:
+                    audio.Volume = Mathf.Lerp(audio.MinVolume, audio.Volume, ratio);
+                    if (ratio >= 1 && audio.FullClip != null) audio.Clip = audio.FullClip;
+                    break;
+            }
+        }
+
+        /// <summary>Resolved speed, reach and radius for the same cast or guide.</summary>
+        public static (float speed, float range, float radius) Ballistics(SkillDefinition skill, ProjectileAttack shot, float charge)
+        {
+            if (skill.IntegratedAttacks || skill.BindingSource(shot.ModuleId, BindingRules.Charge) == null)
+                return (shot.Speed, shot.Range, shot.Size);
+            return (Scale(skill, shot, shot.MinSpeed, shot.Speed, charge),
+                Scale(skill, shot, shot.MinRange, shot.Range, charge), Scale(skill, shot, shot.MinSize, shot.Size, charge));
+        }
+
+        /// <summary>Count additional hits only, unlocking the last one at full charge.</summary>
+        public static int Pierces(SkillDefinition skill, PierceResponse pierce, float charge)
+        {
+            if (skill.BindingSource(pierce.ModuleId, BindingRules.Charge) == null) return pierce.Count;
+            return pierce.MinCount + Mathf.FloorToInt((pierce.Count - pierce.MinCount) * Mathf.Clamp01(charge));
+        }
+
         private static float Scale(SkillDefinition skill, AttackModule attack, float min, float max, float chargeRatio)
         {
             if (skill.IntegratedAttacks) return attack.IsCharged ? Mathf.Lerp(min,max,Mathf.Clamp01(chargeRatio)) : max;

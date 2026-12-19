@@ -15,6 +15,7 @@ namespace AbilityStudio.Editor
     {
         [SerializeField] private SkillDefinition _skill;
         [SerializeField] private bool _paused;
+        [SerializeField] private float _practiceHealth = 100;
         private PlaygroundPreviewRenderer _preview;
         private VisualElement _viewport;
         private Image _image;
@@ -71,9 +72,29 @@ namespace AbilityStudio.Editor
             rootVisualElement.Add(toolbar);
             var controls = new Toolbar();
             var pause = new ToolbarToggle { text = "暂停预览", value = _paused };
-            pause.RegisterValueChangedCallback(evt => { _paused = evt.newValue; ClearInput(); }); controls.Add(pause);
+            pause.RegisterValueChangedCallback(evt =>
+            {
+                _paused = evt.newValue;
+                if (_paused) _preview?.Feedback.StopAudio();
+                ClearInput();
+            });
+            controls.Add(pause);
             _move = new ToolbarToggle { text = "移动木桩" };
             _move.RegisterValueChangedCallback(evt => { if (_preview != null) _preview.Simulation.MoveDummies = evt.newValue; }); controls.Add(_move);
+            var health = new FloatField("木桩 HP") { value = _practiceHealth, isDelayed = true };
+            health.labelElement.style.minWidth = 56;
+            health.style.width = 140;
+            health.RegisterValueChangedCallback(evt =>
+            {
+                if (evt.newValue <= 0 || !float.IsFinite(evt.newValue))
+                { health.SetValueWithoutNotify(_practiceHealth); return; }
+                _practiceHealth = evt.newValue;
+                ClearInput();
+                _preview?.Simulation.SetPracticeHealth(_practiceHealth);
+                _preview?.ClearFlashes();
+                _move.SetValueWithoutNotify(false);
+            });
+            controls.Add(health);
             rootVisualElement.Add(controls);
             _status = new Label { style = { whiteSpace = WhiteSpace.Normal, paddingLeft = 8, paddingTop = 5, paddingBottom = 5 } };
             rootVisualElement.Add(_status);
@@ -84,7 +105,7 @@ namespace AbilityStudio.Editor
             _image.StretchToParentSize(); _viewport.Add(_image); rootVisualElement.Add(_viewport);
             _result = new Label("点击预览获得焦点 · WASD 移动 · 按技能基础设置的键位攻击 · 按住蓄力，松开释放 · Esc 取消");
             _result.style.whiteSpace = WhiteSpace.Normal; rootVisualElement.Add(_result);
-            _feedback = new Label("音效仅显示触发提示；不会混入主游戏音频。");
+            _feedback = new Label();
             _feedback.style.whiteSpace = WhiteSpace.Normal; rootVisualElement.Add(_feedback);
             _viewport.RegisterCallback<MouseMoveEvent>(evt => Aim(evt.localMousePosition));
             _viewport.RegisterCallback<MouseDownEvent>(evt =>
@@ -138,7 +159,8 @@ namespace AbilityStudio.Editor
         private void ShowResult(CastResult result)
         {
             _result.text = result == CastResult.Charging ? "蓄力中，松开释放；Esc 或切换焦点取消" : result == CastResult.Success ? "技能已释放"
-                : result == CastResult.OnCooldown ? "该攻击冷却中" : result == CastResult.Busy ? "已有攻击正在蓄力" : "当前攻击不可释放，请检查技能连接与参数。";
+                : result == CastResult.Buffered ? "已缓存下一次攻击" : result == CastResult.OnCooldown ? "该攻击冷却中"
+                : result == CastResult.Busy ? "攻击动作尚未结束" : "当前攻击不可释放，请检查技能连接与参数。";
         }
         private void ResetWorld()
         {
@@ -155,14 +177,19 @@ namespace AbilityStudio.Editor
         private void UpdatePreview()
         {
             double now = EditorApplication.timeSinceStartup;
-            if (now - _lastUpdate < 1.0 / 30) return;
+            if (now - _lastUpdate < 1.0 / (focusedWindow == this && !_paused ? 60 : 30)) return;
             float delta = Mathf.Min(.05f, (float)(now - _lastUpdate)); _lastUpdate = now;
             if (_viewport == null || !_visible || _viewport.panel == null || _transitioning || _failed) return;
             float width = _viewport.contentRect.width, height = _viewport.contentRect.height;
             if (!float.IsFinite(width) || !float.IsFinite(height) || width < 8 || height < 8) return;
             try
             {
-                if (_preview == null) { _preview = new PlaygroundPreviewRenderer(); _preview.Simulation.Bind(_skill); }
+                if (_preview == null)
+                {
+                    _preview = new PlaygroundPreviewRenderer();
+                    _preview.Simulation.Bind(_skill);
+                    _preview.Simulation.SetPracticeHealth(_practiceHealth);
+                }
                 var world = _preview.Simulation;
                 if (!_paused)
                 {
@@ -176,7 +203,8 @@ namespace AbilityStudio.Editor
                 _status.text = errors.Count > 0 ? string.Join("\n", errors) : (_paused ? "预览已暂停" : "独立运行") +
                     " · 普通冷却 " + world.Executor.CooldownRemaining(_skill, world, SkillKind.NormalAttack).ToString("0.0") +
                     "s" + (_skill != null && _skill.DualAttack ? " · 特殊冷却 " + world.Executor.CooldownRemaining(_skill, world, SkillKind.SpecialAttack).ToString("0.0") + "s" : "") + (world.IsCharging ? " · 蓄力 " + (world.ChargeRatio * 100).ToString("0") + "%" : "");
-                if (!string.IsNullOrEmpty(_preview.Feedback.LastMessage)) _feedback.text = _preview.Feedback.LastMessage;
+                _feedback.text = string.IsNullOrEmpty(_preview.Feedback.LastMessage)
+                    ? "命中音效使用技能节点设置的音量和音调。" : _preview.Feedback.LastMessage;
                 while (_labels.Count < world.Targets.Count)
                 {
                     var label = new Label { pickingMode = PickingMode.Ignore };
@@ -187,8 +215,9 @@ namespace AbilityStudio.Editor
                 for (int i = 0; i < _labels.Count; i++)
                 {
                     var label = _labels[i]; if (i >= world.Targets.Count) { label.style.display = DisplayStyle.None; continue; }
-                    var target = world.Targets[i]; var point = _preview.Camera.WorldToViewportPoint(target.Position + Vector3.up);
-                    label.style.display = point.z > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                    var target = world.Targets[i];
+                    var point = _preview.Camera.WorldToViewportPoint(target.Position + _preview.Camera.transform.up * (target.Radius * 2 + .45f));
+                    label.style.display = target.IsAlive && point.z > 0 ? DisplayStyle.Flex : DisplayStyle.None;
                     label.style.left = point.x * width - 40; label.style.top = (1 - point.y) * height;
                     label.text = $"{target.CurrentHp:0.#}/{target.MaxHp:0.#} HP" + (target.IsStunned ? $"\n眩晕 {target.StunRemaining:0.0}s" : "") +
                         (target.IsBleeding ? $"\n流血 {target.BleedRemaining:0.0}s" : "") + (target.IsSlowed ? $"\n减速 {target.SlowRemaining:0.0}s" : "");
@@ -199,7 +228,7 @@ namespace AbilityStudio.Editor
         }
         private void OnLostFocus() => ClearInput();
         private void OnBecameVisible() { _visible = true; _lastUpdate = EditorApplication.timeSinceStartup; }
-        private void OnBecameInvisible() { _visible = false; ClearInput(); }
+        private void OnBecameInvisible() { _visible = false; _preview?.Feedback.StopAudio(); ClearInput(); }
         private void PlayModeChanged(PlayModeStateChange state)
         {
             _transitioning = state == PlayModeStateChange.ExitingEditMode || state == PlayModeStateChange.ExitingPlayMode;

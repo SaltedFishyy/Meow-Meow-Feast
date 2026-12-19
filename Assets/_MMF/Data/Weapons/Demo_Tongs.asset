@@ -1,0 +1,165 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80204c522a7d421a99bdcbce87c671e1, type: 3}
+  m_Name: Demo_Tongs
+  m_EditorClassIdentifier: AbilityStudio.Model::AbilityStudio.Model.SkillDefinition
+  schemaVersion: 1
+  coreRemoved: 0
+  areaGraph: 1
+  attackMode: 1
+  normalKey: 0
+  specialKey: 1
+  id: demo_tongs
+  displayName: "\u5939\u5B50"
+  castOriginOffset: {x: 0, y: 0, z: 0}
+  cooldown: 1
+  baseDamage: 2
+  distance: 8
+  integratedAttacks: 0
+  weaponMode: 1
+  kind: 0
+  releases:
+  - rid: 498897237848358925
+  - rid: 498897237848358926
+  coreEndpointMigrated: 0
+  attack:
+    rid: 498897237848358927
+  additionalAttacks:
+  - rid: 498897237848358928
+  effects:
+  - rid: 498897237848358929
+  - rid: 498897237848358930
+  positions: []
+  responses: []
+  bindings:
+  - sourceId: skill_core
+    targetId: c59af8d977694733ad6fe9ba2c66b50d
+    input: trigger
+    sourcePort: normal
+  - sourceId: c59af8d977694733ad6fe9ba2c66b50d
+    targetId: 623153eb67114526903b5af5a1634854
+    input: cast
+    sourcePort: 
+  - sourceId: skill_core
+    targetId: 89e2422a99044374b9a1bf153c298b2f
+    input: trigger
+    sourcePort: special
+  - sourceId: 89e2422a99044374b9a1bf153c298b2f
+    targetId: 3abaf8ac675147bfb6b3204fc6a31af1
+    input: cast
+    sourcePort: 
+  - sourceId: 3abaf8ac675147bfb6b3204fc6a31af1
+    targetId: 76df338e3b184b86b45c33a4d7c0bba5
+    input: targets
+    sourcePort: 
+  - sourceId: 76df338e3b184b86b45c33a4d7c0bba5
+    targetId: cb948c4761dd47968a94406cf3ab3ba5
+    input: targets
+    sourcePort: 
+  boardLayout:
+  - moduleId: skill_core
+    position: {x: 0, y: 200}
+  - moduleId: c59af8d977694733ad6fe9ba2c66b50d
+    position: {x: 390, y: 0}
+  - moduleId: 623153eb67114526903b5af5a1634854
+    position: {x: 780, y: 0}
+  - moduleId: 89e2422a99044374b9a1bf153c298b2f
+    position: {x: 390, y: 720}
+  - moduleId: 3abaf8ac675147bfb6b3204fc6a31af1
+    position: {x: 780, y: 720}
+  - moduleId: 76df338e3b184b86b45c33a4d7c0bba5
+    position: {x: 1220, y: 720}
+  - moduleId: cb948c4761dd47968a94406cf3ab3ba5
+    position: {x: 1630, y: 720}
+  references:
+    version: 2
+    RefIds:
+    - rid: 498897237848358925
+      type: {class: InstantRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: c59af8d977694733ad6fe9ba2c66b50d
+        baseDamage: 2
+        cooldown: 1
+        distance: 8
+    - rid: 498897237848358926
+      type: {class: ChargeRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 89e2422a99044374b9a1bf153c298b2f
+        baseDamage: 2
+        cooldown: 1
+        distance: 8
+        duration: 1
+    - rid: 498897237848358927
+      type: {class: LineThrustAttack, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 623153eb67114526903b5af5a1634854
+        castOriginOffset: {x: 0, y: 0, z: 0}
+        windup: 0.1
+        activeTime: 0.1
+        recovery: 0.15
+        movePercent: 100
+        chargedDamagePercent: 100
+        maxTargets: 0
+        releaseMode: 0
+        settings:
+          rid: 498897237848358931
+        damageMode: 0
+        length: 3
+        width: 1.5
+        minLength: 3
+        tipLength: 1.5
+    - rid: 498897237848358928
+      type: {class: LineThrustAttack, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 3abaf8ac675147bfb6b3204fc6a31af1
+        castOriginOffset: {x: 0, y: 0, z: 0}
+        windup: 0
+        activeTime: 0.1
+        recovery: 0.3
+        movePercent: 50
+        chargedDamagePercent: 200
+        maxTargets: 1
+        releaseMode: 0
+        settings:
+          rid: 498897237848358932
+        damageMode: 0
+        length: 8
+        width: 3
+        minLength: 3
+        tipLength: 1.5
+    - rid: 498897237848358929
+      type: {class: PullEffect, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 76df338e3b184b86b45c33a4d7c0bba5
+        stopDistance: 1.5
+        duration: 0.45
+    - rid: 498897237848358930
+      type: {class: StunEffect, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: cb948c4761dd47968a94406cf3ab3ba5
+        duration: 2
+    - rid: 498897237848358931
+      type: {class: ChargeRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 2dfd462b62e247c090d0fbaae4ef4692
+        baseDamage: 10
+        cooldown: 0.3
+        distance: 3
+        duration: 2
+    - rid: 498897237848358932
+      type: {class: ChargeRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: a786100a0e7349189c8b0395dc891556
+        baseDamage: 10
+        cooldown: 0.6
+        distance: 8
+        duration: 2

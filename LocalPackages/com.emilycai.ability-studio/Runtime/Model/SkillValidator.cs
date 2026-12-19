@@ -34,6 +34,11 @@ namespace AbilityStudio.Model
             {
                 if (skill.AreaGraph && attack != null)
                 {
+                    if (!NonNegative(attack.Windup) || !NonNegative(attack.ActiveTime) || !NonNegative(attack.Recovery) ||
+                        !NonNegative(attack.MovePercent) || !NonNegative(attack.ChargedDamagePercent) || attack.MaxTargets < 0)
+                        errors.Add("攻击时长、移速比例、蓄力倍率和目标数须为有限非负数。");
+                    if (!NonNegative(attack.InputBuffer) || attack.Motion < 0 || attack.Motion > 2)
+                        errors.Add("输入缓存须为有限非负数，请选择有效武器动作。");
                     var local = attack.CastOriginOffset;
                     if (!NonNegative(attack.Settings.BaseDamage) || !NonNegative(attack.Settings.Cooldown) || !Positive(attack.Settings.Distance) || !Finite(local.x) || !Finite(local.y) || !Finite(local.z)) errors.Add("范围节点的伤害、冷却须为非负数，最大施法距离须为正数，偏移须为有限数值。");
                 }
@@ -45,6 +50,14 @@ namespace AbilityStudio.Model
                 if (attack != null && !System.Enum.IsDefined(typeof(DamageMode), attack.DamageMode)) errors.Add("请选择有效的伤害结算方式。");
                 if (attack is ProjectileAttack p)
                 {
+                    if (p.AimMode < 0 || p.AimMode > 1 || p.TargetMode < 0 || p.TargetMode > 1) errors.Add("投射物瞄准或目标规则无效。");
+                    if (skill.BindingSource(p.ModuleId, BindingRules.Charge) is string chargeId)
+                    {
+                        if (chargeId != (skill.WeaponMode ? skill.ReleaseForAttack(p) : skill.ActiveRelease)?.ModuleId)
+                            errors.Add("弹道比例须来自本次攻击的蓄力释放。");
+                        if (!Positive(p.MinSpeed) || p.MinSpeed > p.Speed || !Positive(p.MinRange) || p.MinRange > p.Range ||
+                            !Positive(p.MinSize) || p.MinSize > p.Size) errors.Add("起始弹速、射程与半径须为正数且不超过蓄满值。");
+                    }
                     if (!Positive(p.Speed) || !Positive(p.Range) || !Positive(p.Size)) errors.Add("投射物速度、距离和尺寸（半径）必须是有限正数。");
                 }
                 else if (attack is CircleAttack circle)
@@ -54,6 +67,15 @@ namespace AbilityStudio.Model
                 }
                 else if (attack is ConeAttack cone)
                 {
+                    if (cone.AimMode < 0 || cone.AimMode > 1) errors.Add("扇形瞄准时点无效。");
+                    var cast = (skill.WeaponMode ? skill.ReleaseForAttack(cone) : skill.ActiveRelease)?.ModuleId;
+                    if (skill.BindingSource(cone.ModuleId, BindingRules.AngleCharge) is string angleSource)
+                    {
+                        if (angleSource != cast) errors.Add("角度比例须来自本次扇形攻击的蓄力释放。");
+                        if (!Positive(cone.MinAngle) || cone.MinAngle > cone.AngleDegrees) errors.Add("起始角度须为正数且不超过蓄满角度。");
+                    }
+                    if (skill.BindingSource(cone.ModuleId, BindingRules.Charge) is string reachSource && reachSource != cast)
+                        errors.Add("距离比例须来自本次扇形攻击的蓄力释放。");
                     if ((skill.IntegratedAttacks ? cone.IsCharged : skill.BindingSource(cone.ModuleId, BindingRules.Charge) != null) && (!Positive(cone.MinRange) || cone.MinRange > cone.Range)) errors.Add("蓄力最短距离必须为正数且不超过最大距离。");
                     if (!Positive(cone.Range) || !Positive(cone.AngleDegrees) || cone.AngleDegrees > 360) errors.Add("扇形距离必须为正数，角度须大于 0 且不超过 360 度。");
                 }
@@ -70,10 +92,44 @@ namespace AbilityStudio.Model
                 if (position is SkillEndpointPosition endpoint) { if (!Positive(endpoint.Distance)) errors.Add("终点距离必须是有限正数。"); }
                 else if (!(position is SelfPosition) && !(position is MousePosition)) errors.Add("位置来源缺失或不受支持。");
             }
+            var visuals = new HashSet<(string, System.Type)>();
+            bool Sound(float gain, float pitch) => NonNegative(gain) && gain <= 1 && Finite(pitch) && pitch >= .1f && pitch <= 3;
             foreach (var response in skill.Responses)
             {
                 if (response is PierceResponse pierce)
-                { if (pierce.Count < 1 || pierce.Count > 64) errors.Add("穿透次数必须为 1 到 64 的整数。"); }
+                {
+                    if (pierce.Count < 1 || pierce.Count > 64) errors.Add("穿透次数必须为 1 到 64 的整数。");
+                    if (skill.BindingSource(pierce.ModuleId, BindingRules.Charge) is string chargeId)
+                    {
+                        if (pierce.MinCount < 0 || pierce.MinCount > pierce.Count) errors.Add("起始穿透次数须在 0 和蓄满次数之间。");
+                        if (skill.FindModule(skill.BindingSource(pierce.ModuleId, BindingRules.Projectile)) is ProjectileAttack owner &&
+                            chargeId != (skill.WeaponMode ? skill.ReleaseForAttack(owner) : skill.ActiveRelease)?.ModuleId)
+                            errors.Add("穿透比例须来自对应投射物的蓄力释放。");
+                    }
+                }
+                else if (response is SwingModule swing)
+                {
+                    var owner = skill.BindingSource(swing.ModuleId, BindingRules.Swing);
+                    if (owner != null && !visuals.Add((owner, swing.GetType()))) errors.Add("同一扇形的同类挥击表现只能连接一次。");
+                    if (swing is SwingMotion motion && (!Positive(motion.Scale) || !Positive(motion.Reach) || motion.Reach > 1 ||
+                        !Positive(motion.Settle) || motion.Alternate < 0 || motion.Alternate > 1))
+                        errors.Add("挥击倍率和收势时间须为正数，接触位置须在 0 到 1 之间。");
+                    if (swing is SwingTrail arc && (!Positive(arc.Width) || !Positive(arc.Duration))) errors.Add("挥击拖尾宽度与时间须为正数。");
+                    if (swing is SwingAudio air && !Sound(air.Volume, air.Pitch)) errors.Add("挥击音量须为 0–1，音调须为 0.1–3。");
+                    if (swing is SwingCharge cue && (!NonNegative(cue.Pullback) || !Positive(cue.Flash) || !Sound(cue.Volume, cue.Pitch)))
+                        errors.Add("请检查蓄力后拉角、闪光时间和蓄满音效参数。");
+                }
+                else if (response is ProjectileVisualModule visual)
+                {
+                    var owner = skill.BindingSource(visual.ModuleId, BindingRules.Projectile);
+                    if (owner != null && !visuals.Add((owner, visual.GetType()))) errors.Add("同一投射物的同类表现只能连接一次。");
+                    if (visual is ProjectileLook look && (!Positive(look.Scale) || !Finite(look.Angle) || !Finite(look.Spin))) errors.Add("外观倍率须为正数，角度和转速须为有限值。");
+                    if (visual is ProjectileTrail trail && (!Positive(trail.Length) || !Positive(trail.Width) || !Positive(trail.Fade))) errors.Add("拖尾长度、宽度和消散时间须为正数。");
+                    if (visual is ProjectileChargePose pose && (!NonNegative(pose.Pullback) || !NonNegative(pose.Glow) || pose.Glow > 1)) errors.Add("后拉距离须为非负数，亮度须为 0–1。");
+                    if (visual is ProjectileSkewer skewer && (!Positive(skewer.Spacing) || !NonNegative(skewer.Distance) || !Positive(skewer.Duration))) errors.Add("串烧间距和时间须为正数，惯性距离须为非负数。");
+                    if (visual is ProjectileLaunchSound launch && !Sound(launch.Volume, launch.Pitch)) errors.Add("发射音量须为 0–1，音调须为 0.1–3。");
+                    if (visual is ProjectileReady ready && (!Sound(ready.Volume, ready.Pitch) || !Positive(ready.Duration))) errors.Add("蓄满音量须为 0–1，音调须为 0.1–3，闪光时间须为正数。");
+                }
                 else if (response is ChainResponse chain)
                 { if (chain.Count < 1 || chain.Count > 64 || !Positive(chain.Distance)) errors.Add("连锁次数必须为 1 到 64 的整数，搜索距离必须为有限正数。"); }
                 else if (response is ReturnResponse back)
@@ -87,11 +143,39 @@ namespace AbilityStudio.Model
             foreach (var effect in skill.Effects)
             {
                 if (effect == null) { errors.Add("请删除空的效果模块。"); continue; }
+                if (skill.BindingSource(effect.ModuleId, BindingRules.Charge) is string chargeId)
+                {
+                    var owner = skill.FindModule(skill.BindingSource(effect.ModuleId, BindingRules.Targets)) as AttackModule;
+                    if (owner == null || chargeId != (skill.WeaponMode ? skill.ReleaseForAttack(owner) : skill.ActiveRelease)?.ModuleId)
+                        errors.Add("效果的目标与蓄力比例须直接来自同一攻击分支。");
+                    if (effect is KnockbackEffect push && (!Positive(push.MinDistance) || push.MinDistance > push.Distance) ||
+                        effect is HitStopFeedback stop && (!Positive(stop.MinDuration) || stop.MinDuration > stop.Duration) ||
+                        effect is CameraShakeFeedback camera && (!NonNegative(camera.MinStrength) || camera.MinStrength > camera.Strength) ||
+                        effect is SquashFeedback shape && (!Positive(shape.MinAmount) || shape.MinAmount > shape.Amount) ||
+                        effect is HitAudioFeedback sound && (!NonNegative(sound.MinVolume) || sound.MinVolume > sound.Volume))
+                        errors.Add("蓄力起始值须在有效范围内且不超过蓄满值。");
+                    if (effect is LaunchFeedback flight && (!Positive(flight.MinDistance) || flight.MinDistance > flight.Distance ||
+                        !Positive(flight.MinHeight) || flight.MinHeight > flight.Height || !Positive(flight.MinDuration) ||
+                        flight.MinDuration > flight.Duration || !NonNegative(flight.MinSpin) || flight.MinSpin > flight.SpinDegrees))
+                        errors.Add("请检查致死击飞的起始距离、高度、时间与旋转角度。");
+                }
                 if (effect is HitFeedbackEffect feedback)
                 {
                     if (feedback.TriggerMode < 0 || feedback.TriggerMode > 1 || !NonNegative(feedback.MinInterval)) errors.Add("命中反馈触发方式无效，最短间隔须为有限非负数。");
                     if (feedback is RecoilFeedback recoil)
                     { if (!NonNegative(recoil.Angle) || recoil.Angle > 60 || !Positive(recoil.LeanDuration) || !Positive(recoil.RecoveryDuration)) errors.Add("后仰角度须为 0–60 度，后仰与回正时间须为有限正数。"); }
+                    else if (feedback is LaunchFeedback launch)
+                    {
+                        if (!Positive(launch.Distance) || !Positive(launch.Height) || !Positive(launch.Duration) || !NonNegative(launch.SpinDegrees) ||
+                            !NonNegative(launch.BounceHeight) || (launch.BounceHeight > 0 && !Positive(launch.BounceDuration)) ||
+                            launch.DistanceMode < 0 || launch.DistanceMode > 1) errors.Add("请检查致死击飞距离、旋转和落地回弹设置。");
+                    }
+                    else if (feedback is SquashFeedback squash)
+                    { if (!Positive(squash.Amount) || squash.Amount >= 1 || !Positive(squash.Duration)) errors.Add("受击形变参数须为有限正数，压扁比例须小于 1。"); }
+                    else if (feedback is ImpactFeedback impact)
+                    { if (!Positive(impact.Duration)) errors.Add("地面冲击参数须为有限正数。"); }
+                    else if (feedback is HitStopFeedback hitstop)
+                    { if (!Positive(hitstop.Duration)) errors.Add("局部顿帧参数须为有限正数。"); }
                     else if (feedback is CameraShakeFeedback shake)
                     { if (!NonNegative(shake.Strength) || !Positive(shake.Duration) || !Positive(shake.Frequency)) errors.Add("镜头震动强度须为非负数，时间和频率须为有限正数。"); }
                     else if (feedback is HitVfxFeedback vfx)
@@ -109,7 +193,12 @@ namespace AbilityStudio.Model
                 else if (effect is SlowEffect slow) { if (!Positive(slow.ReductionPercent) || slow.ReductionPercent > 100 || !Positive(slow.Duration)) errors.Add("减速比例须大于 0 且不超过 100%，持续时间须为正数。"); }
                 else if (effect is BleedEffect bleed) { if (!Positive(bleed.DamagePerSecond) || !Positive(bleed.Duration)) errors.Add("流血每秒伤害和持续时间必须是有限正数。"); }
                 else if (effect is StunEffect stun) { if (!Positive(stun.Duration)) errors.Add("眩晕持续时间必须是有限正数。"); }
-                else if (effect is KnockbackEffect knockback) { if (!Positive(knockback.Distance)) errors.Add("击退距离必须是有限正数。"); }
+                else if (effect is KnockbackEffect knockback)
+                {
+                    if (!Positive(knockback.Distance) || !Positive(knockback.Duration) || knockback.DirectionMode < 0 ||
+                        knockback.DirectionMode > 1 || knockback.Easing < 0 || knockback.Easing > 1)
+                        errors.Add("击退距离与时间须为有限正数，请选择有效方向与曲线。");
+                }
                 else errors.Add("不支持的效果：" + effect.GetType().Name);
             }
             return errors;

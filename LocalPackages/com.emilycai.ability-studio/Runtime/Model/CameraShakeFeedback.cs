@@ -6,6 +6,9 @@ namespace AbilityStudio.Model
     [Serializable, SkillModule("Feedback/CameraShake", DisplayName = "镜头震动")]
     public sealed class CameraShakeFeedback : HitFeedbackEffect
     {
+        [SerializeField] private float minStrength;
+        /// <summary>Amplitude at zero charge.</summary>
+        public float MinStrength { get => minStrength; set => minStrength = value; }
         [SerializeField] private float strength = .15f;
         [SerializeField] private float duration = .2f;
         [SerializeField] private float frequency = 25;

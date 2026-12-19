@@ -4,7 +4,7 @@ using AbilityStudio.Runtime;
 using UnityEngine;
 namespace MMF.Combat
 {
-    /// <summary>Reusable outlines for the held weapon's normal attack; shares runtime geometry.</summary>
+    /// <summary>Reusable outlines for the held weapon's current attack; shares runtime geometry.</summary>
     public sealed class WorkshopAttackPreview : MonoBehaviour
     {
         private WorkshopWeaponController _controller;
@@ -32,11 +32,11 @@ namespace MMF.Combat
             if (skill.WeaponMode)
             {
                 if (skill.IntegratedAttacks)
-                { if (skill.BindingSource(area.ModuleId, BindingRules.Trigger) != SkillDefinition.CoreLayoutId || skill.BindingOutput(area.ModuleId, BindingRules.Trigger) != BindingRules.Normal) return; }
+                { if (skill.BindingSource(area.ModuleId, BindingRules.Trigger) != SkillDefinition.CoreLayoutId || skill.BindingOutput(area.ModuleId, BindingRules.Trigger) != _controller.PreviewPort) return; }
                 else
                 {
                     var release = skill.BindingSource(area.ModuleId, BindingRules.Cast);
-                    if (release == null || skill.BindingSource(release, BindingRules.Trigger) != SkillDefinition.CoreLayoutId || skill.BindingOutput(release, BindingRules.Trigger) != BindingRules.Normal) return;
+                    if (release == null || skill.BindingSource(release, BindingRules.Trigger) != SkillDefinition.CoreLayoutId || skill.BindingOutput(release, BindingRules.Trigger) != _controller.PreviewPort) return;
                 }
             }
             var origin = SkillPositions.AttackPosition(skill, area, _controller, aim);
@@ -51,13 +51,16 @@ namespace MMF.Combat
             }
             else if (area is ConeAttack cone)
             {
+                float range = SkillChargeGeometry.Range(skill, cone, charge);
+                float angle = SkillChargeGeometry.Angle(skill, cone, charge);
                 var line = Line(34, true, Color.cyan); Point(line, 0, origin);
-                for (int i = 1; i < 34; i++) Point(line, i, ConeGeometry.ArcPoint(origin, direction, SkillChargeGeometry.Range(skill, cone, charge), cone.AngleDegrees, (i - 1f) / 32));
+                for (int i = 1; i < 34; i++) Point(line, i, ConeGeometry.ArcPoint(origin, direction, range, angle, (i - 1f) / 32));
             }
             else if (area is ProjectileAttack shot)
             {
-                Rectangle(origin, direction, shot.Range, shot.Size * 2, Color.cyan);
-                var line = Line(2, false, Color.cyan); Point(line, 0, origin); Point(line, 1, origin + direction * shot.Range);
+                var flight = SkillChargeGeometry.Ballistics(skill, shot, charge);
+                Rectangle(origin, direction, flight.range, flight.radius * 2, Color.cyan);
+                var line = Line(2, false, Color.cyan); Point(line, 0, origin); Point(line, 1, origin + direction * flight.range);
             }
             // The endpoint marks maximum mouse-targeted cast distance, independently of shape reach.
             Circle(SkillPositions.AreaEndpoint(skill, area, _controller, aim), .12f, Color.yellow);

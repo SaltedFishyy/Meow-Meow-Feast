@@ -1,0 +1,452 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80204c522a7d421a99bdcbce87c671e1, type: 3}
+  m_Name: Demo_Fork
+  m_EditorClassIdentifier: AbilityStudio.Model::AbilityStudio.Model.SkillDefinition
+  schemaVersion: 1
+  coreRemoved: 0
+  areaGraph: 1
+  attackMode: 1
+  normalKey: 0
+  specialKey: 1
+  id: demo_fork
+  displayName: "\u53C9\u5B50"
+  castOriginOffset: {x: 0, y: 0, z: 0}
+  cooldown: 1
+  baseDamage: 2
+  distance: 8
+  integratedAttacks: 0
+  weaponMode: 1
+  kind: 0
+  releases:
+  - rid: 498897237848358939
+  - rid: 498897237848358940
+  coreEndpointMigrated: 0
+  attack:
+    rid: 498897237848358941
+  additionalAttacks:
+  - rid: 498897237848358942
+  effects:
+  - rid: 498897237092597857
+  - rid: 498897237092597858
+  - rid: 498897237092597859
+  - rid: 498897237092597860
+  - rid: 498897237092597861
+  - rid: 498897237092597862
+  - rid: 498897237092597863
+  - rid: 498897237092597864
+  positions: []
+  responses:
+  - rid: 498897237848358943
+  - rid: 498897237848358944
+  - rid: 498897237092597865
+  - rid: 498897237092597866
+  - rid: 498897237092597867
+  - rid: 498897237092597868
+  - rid: 498897237092597869
+  - rid: 498897237092597870
+  - rid: 498897237092597871
+  - rid: 498897237092597872
+  - rid: 498897237092597873
+  - rid: 498897237092597874
+  bindings:
+  - sourceId: skill_core
+    targetId: 3e72c740f7474153831e8fbffe0d3cb6
+    input: trigger
+    sourcePort: normal
+  - sourceId: 3e72c740f7474153831e8fbffe0d3cb6
+    targetId: ade8bdb0b449485abfa5f42a130fb428
+    input: cast
+    sourcePort: 
+  - sourceId: skill_core
+    targetId: 0bd437dd996d4b778e404a3075717766
+    input: trigger
+    sourcePort: special
+  - sourceId: 0bd437dd996d4b778e404a3075717766
+    targetId: 9fffcb565cf84e94a62fcc814e920291
+    input: cast
+    sourcePort: 
+  - sourceId: ade8bdb0b449485abfa5f42a130fb428
+    targetId: 087fb7bc88c34381bd5be8f14dde1395
+    input: projectile
+    sourcePort: 
+  - sourceId: ade8bdb0b449485abfa5f42a130fb428
+    targetId: 03be4a394fd2412e9588ff5bed73bfa6
+    input: projectile
+    sourcePort: 
+  - sourceId: ade8bdb0b449485abfa5f42a130fb428
+    targetId: 7a1b95fd3c894d4d8fcd309433e3564f
+    input: projectile
+    sourcePort: 
+  - sourceId: ade8bdb0b449485abfa5f42a130fb428
+    targetId: b6dbd4ea0943471a9103b17a7bc9f338
+    input: projectile
+    sourcePort: 
+  - sourceId: ade8bdb0b449485abfa5f42a130fb428
+    targetId: 59823b3d9fe84bb382172fddb5995c34
+    input: projectile
+    sourcePort: 
+  - sourceId: ade8bdb0b449485abfa5f42a130fb428
+    targetId: 08b80e6b0cd3440a826694a01b328a1e
+    input: targets
+    sourcePort: 
+  - sourceId: ade8bdb0b449485abfa5f42a130fb428
+    targetId: ee95828eb9284ff68652b9a78d2bec36
+    input: targets
+    sourcePort: pierced
+  - sourceId: ade8bdb0b449485abfa5f42a130fb428
+    targetId: 84dc02e0777e47f99d970b4b5c4239a7
+    input: targets
+    sourcePort: terminal
+  - sourceId: 0bd437dd996d4b778e404a3075717766
+    targetId: 9fffcb565cf84e94a62fcc814e920291
+    input: charge
+    sourcePort: charge
+  - sourceId: 0bd437dd996d4b778e404a3075717766
+    targetId: bd077261612047e78498b0ec725bf57c
+    input: charge
+    sourcePort: charge
+  - sourceId: 9fffcb565cf84e94a62fcc814e920291
+    targetId: bd077261612047e78498b0ec725bf57c
+    input: projectile
+    sourcePort: 
+  - sourceId: 9fffcb565cf84e94a62fcc814e920291
+    targetId: 128a2ddf865243c391e1700eed3a68db
+    input: projectile
+    sourcePort: 
+  - sourceId: 9fffcb565cf84e94a62fcc814e920291
+    targetId: 4070a1f708674fe6b1c899dc2ea4c3ac
+    input: projectile
+    sourcePort: 
+  - sourceId: 9fffcb565cf84e94a62fcc814e920291
+    targetId: b1df32735243412eb8d6a7f08083bf11
+    input: projectile
+    sourcePort: 
+  - sourceId: 9fffcb565cf84e94a62fcc814e920291
+    targetId: 1aecf74445794313a66d9e242e509f95
+    input: projectile
+    sourcePort: 
+  - sourceId: 9fffcb565cf84e94a62fcc814e920291
+    targetId: c9c081cfd45a4387aeb4837afca4fa72
+    input: targets
+    sourcePort: 
+  - sourceId: 9fffcb565cf84e94a62fcc814e920291
+    targetId: f3a75b5f41b64f6dae417a8495986523
+    input: targets
+    sourcePort: pierced
+  - sourceId: 9fffcb565cf84e94a62fcc814e920291
+    targetId: c14954266ae44448a77007c169021e0e
+    input: targets
+    sourcePort: terminal
+  - sourceId: 9fffcb565cf84e94a62fcc814e920291
+    targetId: f127f1f5312f47c39949bd4f8c00320c
+    input: projectile
+    sourcePort: 
+  - sourceId: 9fffcb565cf84e94a62fcc814e920291
+    targetId: cca142d99fb649f899975cf02fc90956
+    input: projectile
+    sourcePort: 
+  - sourceId: 9fffcb565cf84e94a62fcc814e920291
+    targetId: 9cd16665ce004dd1a5da1cd80811f2c8
+    input: targets
+    sourcePort: fullFirst
+  - sourceId: 9fffcb565cf84e94a62fcc814e920291
+    targetId: c0e5c0836a3640f7b6032b909338bc8d
+    input: targets
+    sourcePort: fullFirst
+  boardLayout:
+  - moduleId: skill_core
+    position: {x: 0, y: 200}
+  - moduleId: 3e72c740f7474153831e8fbffe0d3cb6
+    position: {x: 390, y: 0}
+  - moduleId: ade8bdb0b449485abfa5f42a130fb428
+    position: {x: 780, y: 0}
+  - moduleId: 087fb7bc88c34381bd5be8f14dde1395
+    position: {x: 1210, y: 0}
+  - moduleId: 0bd437dd996d4b778e404a3075717766
+    position: {x: 390, y: 1270}
+  - moduleId: 9fffcb565cf84e94a62fcc814e920291
+    position: {x: 780, y: 1270}
+  - moduleId: bd077261612047e78498b0ec725bf57c
+    position: {x: 1210, y: 1270}
+  - moduleId: 03be4a394fd2412e9588ff5bed73bfa6
+    position: {x: 1210, y: 385}
+  - moduleId: 7a1b95fd3c894d4d8fcd309433e3564f
+    position: {x: 1210, y: 770}
+  - moduleId: b6dbd4ea0943471a9103b17a7bc9f338
+    position: {x: 1635, y: 0}
+  - moduleId: 59823b3d9fe84bb382172fddb5995c34
+    position: {x: 1635, y: 385}
+  - moduleId: 08b80e6b0cd3440a826694a01b328a1e
+    position: {x: 1635, y: 770}
+  - moduleId: ee95828eb9284ff68652b9a78d2bec36
+    position: {x: 2060, y: 0}
+  - moduleId: 84dc02e0777e47f99d970b4b5c4239a7
+    position: {x: 2060, y: 385}
+  - moduleId: 128a2ddf865243c391e1700eed3a68db
+    position: {x: 1210, y: 1655}
+  - moduleId: 4070a1f708674fe6b1c899dc2ea4c3ac
+    position: {x: 1210, y: 2040}
+  - moduleId: b1df32735243412eb8d6a7f08083bf11
+    position: {x: 1635, y: 1270}
+  - moduleId: 1aecf74445794313a66d9e242e509f95
+    position: {x: 1635, y: 1655}
+  - moduleId: c9c081cfd45a4387aeb4837afca4fa72
+    position: {x: 1635, y: 2040}
+  - moduleId: f3a75b5f41b64f6dae417a8495986523
+    position: {x: 2060, y: 1270}
+  - moduleId: c14954266ae44448a77007c169021e0e
+    position: {x: 2060, y: 1655}
+  - moduleId: f127f1f5312f47c39949bd4f8c00320c
+    position: {x: 1210, y: 2425}
+  - moduleId: cca142d99fb649f899975cf02fc90956
+    position: {x: 1635, y: 2425}
+  - moduleId: 9cd16665ce004dd1a5da1cd80811f2c8
+    position: {x: 2060, y: 2040}
+  - moduleId: c0e5c0836a3640f7b6032b909338bc8d
+    position: {x: 2060, y: 2425}
+  references:
+    version: 2
+    RefIds:
+    - rid: 498897237092597857
+      type: {class: ImpactFeedback, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 08b80e6b0cd3440a826694a01b328a1e
+        triggerMode: 0
+        minInterval: 0
+        duration: 0.1
+    - rid: 498897237092597858
+      type: {class: HitAudioFeedback, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: ee95828eb9284ff68652b9a78d2bec36
+        triggerMode: 0
+        minInterval: 0
+        clip: {fileID: 8300000, guid: 1d7ca66dda3314a45bba37d9858a3e56, type: 3}
+        volume: 0.48
+        pitch: 1
+    - rid: 498897237092597859
+      type: {class: HitAudioFeedback, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 84dc02e0777e47f99d970b4b5c4239a7
+        triggerMode: 0
+        minInterval: 0
+        clip: {fileID: 8300000, guid: 00014c4ec96c6e240a23cd69f422d46d, type: 3}
+        volume: 0.74
+        pitch: 1
+    - rid: 498897237092597860
+      type: {class: ImpactFeedback, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: c9c081cfd45a4387aeb4837afca4fa72
+        triggerMode: 0
+        minInterval: 0
+        duration: 0.1
+    - rid: 498897237092597861
+      type: {class: HitAudioFeedback, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: f3a75b5f41b64f6dae417a8495986523
+        triggerMode: 0
+        minInterval: 0
+        clip: {fileID: 8300000, guid: 1d7ca66dda3314a45bba37d9858a3e56, type: 3}
+        volume: 0.48
+        pitch: 1
+    - rid: 498897237092597862
+      type: {class: HitAudioFeedback, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: c14954266ae44448a77007c169021e0e
+        triggerMode: 0
+        minInterval: 0
+        clip: {fileID: 8300000, guid: 00014c4ec96c6e240a23cd69f422d46d, type: 3}
+        volume: 0.74
+        pitch: 1
+    - rid: 498897237092597863
+      type: {class: HitStopFeedback, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 9cd16665ce004dd1a5da1cd80811f2c8
+        triggerMode: 1
+        minInterval: 0
+        duration: 0.04
+    - rid: 498897237092597864
+      type: {class: CameraShakeFeedback, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: c0e5c0836a3640f7b6032b909338bc8d
+        triggerMode: 1
+        minInterval: 0
+        strength: 0.038
+        duration: 0.1
+        frequency: 12
+    - rid: 498897237092597865
+      type: {class: ProjectileLook, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 03be4a394fd2412e9588ff5bed73bfa6
+        sprite: {fileID: 0}
+        scale: 1
+        angle: 0
+        spin: 0
+    - rid: 498897237092597866
+      type: {class: ProjectileTrail, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 7a1b95fd3c894d4d8fcd309433e3564f
+        length: 1.35
+        width: 0.1
+        fade: 0.09
+        tint: {r: 1, g: 0.75, b: 0.32, a: 0.8}
+    - rid: 498897237092597867
+      type: {class: ProjectileLaunchSound, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: b6dbd4ea0943471a9103b17a7bc9f338
+        clip: {fileID: 8300000, guid: 462ecdc63f972224ca3f457332908317, type: 3}
+        volume: 0.6
+        pitch: 1.14
+    - rid: 498897237092597868
+      type: {class: ProjectileSkewer, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 59823b3d9fe84bb382172fddb5995c34
+        spacing: 0.32
+        distance: 0.85
+        duration: 0.19
+    - rid: 498897237092597869
+      type: {class: ProjectileLook, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 128a2ddf865243c391e1700eed3a68db
+        sprite: {fileID: 0}
+        scale: 1
+        angle: 0
+        spin: 0
+    - rid: 498897237092597870
+      type: {class: ProjectileTrail, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 4070a1f708674fe6b1c899dc2ea4c3ac
+        length: 2.2
+        width: 0.18
+        fade: 0.09
+        tint: {r: 1, g: 0.75, b: 0.32, a: 0.8}
+    - rid: 498897237092597871
+      type: {class: ProjectileLaunchSound, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: b1df32735243412eb8d6a7f08083bf11
+        clip: {fileID: 8300000, guid: 462ecdc63f972224ca3f457332908317, type: 3}
+        volume: 0.6
+        pitch: 0.86
+    - rid: 498897237092597872
+      type: {class: ProjectileSkewer, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 1aecf74445794313a66d9e242e509f95
+        spacing: 0.32
+        distance: 0.85
+        duration: 0.19
+    - rid: 498897237092597873
+      type: {class: ProjectileChargePose, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: f127f1f5312f47c39949bd4f8c00320c
+        pullback: 0.48
+        glow: 0.5
+    - rid: 498897237092597874
+      type: {class: ProjectileReady, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: cca142d99fb649f899975cf02fc90956
+        clip: {fileID: 8300000, guid: c747f29638c687e4ebf80c82db69a051, type: 3}
+        volume: 0.6
+        pitch: 1
+        duration: 0.16
+    - rid: 498897237848358939
+      type: {class: InstantRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 3e72c740f7474153831e8fbffe0d3cb6
+        baseDamage: 2
+        cooldown: 1
+        distance: 8
+    - rid: 498897237848358940
+      type: {class: ChargeRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 0bd437dd996d4b778e404a3075717766
+        baseDamage: 2
+        cooldown: 1
+        distance: 8
+        duration: 0.8
+    - rid: 498897237848358941
+      type: {class: ProjectileAttack, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: ade8bdb0b449485abfa5f42a130fb428
+        castOriginOffset: {x: 0, y: 0, z: 0}
+        windup: 0.08
+        activeTime: 0
+        recovery: 0.12
+        movePercent: 90
+        chargedDamagePercent: 100
+        maxTargets: 0
+        motion: 0
+        inputBuffer: 0.1
+        releaseMode: 0
+        settings:
+          rid: 498897237848358945
+        damageMode: 0
+        minSpeed: 10
+        minRange: 6
+        minSize: 0.25
+        aimMode: 1
+        targetMode: 1
+        speed: 16
+        range: 8
+        size: 0.3
+    - rid: 498897237848358942
+      type: {class: ProjectileAttack, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 9fffcb565cf84e94a62fcc814e920291
+        castOriginOffset: {x: 0, y: 0, z: 0}
+        windup: 0
+        activeTime: 0
+        recovery: 0
+        movePercent: 100
+        chargedDamagePercent: 208.33333
+        maxTargets: 0
+        motion: 0
+        inputBuffer: 0
+        releaseMode: 0
+        settings:
+          rid: 498897237848358946
+        damageMode: 0
+        minSpeed: 14
+        minRange: 8
+        minSize: 0.3
+        aimMode: 1
+        targetMode: 1
+        speed: 24
+        range: 12
+        size: 0.6
+    - rid: 498897237848358943
+      type: {class: PierceResponse, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 087fb7bc88c34381bd5be8f14dde1395
+        minCount: 0
+        count: 2
+    - rid: 498897237848358944
+      type: {class: PierceResponse, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: bd077261612047e78498b0ec725bf57c
+        minCount: 1
+        count: 5
+    - rid: 498897237848358945
+      type: {class: ChargeRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 37316c1069ac485d9223a04436843c2d
+        baseDamage: 12
+        cooldown: 0.4
+        distance: 8
+        duration: 2
+    - rid: 498897237848358946
+      type: {class: ChargeRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: fb8fb2588b944ede83f420f22159b9ce
+        baseDamage: 12
+        cooldown: 2.5
+        distance: 12
+        duration: 2

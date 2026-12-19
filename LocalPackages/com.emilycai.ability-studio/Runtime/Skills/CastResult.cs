@@ -14,7 +14,9 @@ namespace AbilityStudio.Runtime
         /// <summary>A held release has started; no attack or cooldown yet.</summary>
         Charging,
         /// <summary>Another attack is currently being charged.</summary>
-        Busy
+        Busy,
+        /// <summary>One instant press retained for the next legal cast.</summary>
+        Buffered
     }
 }
 

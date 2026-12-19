@@ -75,6 +75,7 @@ namespace AbilityStudio.Editor
                 case float number: property.floatValue = number; break;
                 case int number: property.intValue = number; break;
                 case string text: property.stringValue = text; break;
+                case Color color: property.colorValue = color; break;
                 case Vector3 vector: property.vector3Value = vector; break;
                 default: throw new System.ArgumentException("Unsupported parameter value");
             }

@@ -22,9 +22,9 @@ namespace MMF.Editor
         private const string Root = "Assets/_MMF";
         private const string ScenePath = Root + "/Scenes/Prototype.unity";
         private const string SpritePath = Root + "/Art/Placeholder/WhiteSquare.png";
+        private const string CirclePath = Root + "/Art/Placeholder/WhiteCircle.png";
         private const string InputPath = Root + "/Input/MMFControls.inputactions";
         private const int TextureSize = 16;
-        private const float CameraSize = 5f;
 
         /// <summary>Rebuilds, saves and opens the prototype scene; safe to invoke repeatedly.</summary>
         [MenuItem("MMF/Build Prototype Scene")]
@@ -43,7 +43,9 @@ namespace MMF.Editor
             EnsureFolder(Root + "/Art/Placeholder");
             // Load assets after replacing the scene so scene unloading cannot invalidate them.
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            Sprite sprite = LoadPlaceholder();
+            Sprite sprite = LoadPlaceholder(SpritePath);
+            LoadPlaceholder(CirclePath);
+            ConfigureTransparencySorting();
             InputActionAsset controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputPath);
             if (controls == null || controls.FindAction("Gameplay/Move") == null)
             {
@@ -63,7 +65,8 @@ namespace MMF.Editor
                 return;
             }
 
-            Camera camera = CreateCamera();
+            CameraTuning cameraTuning = LoadCameraTuning();
+            Camera camera = CreateCamera(cameraTuning);
             Light2D light = new GameObject("Global Light 2D").AddComponent<Light2D>();
             light.lightType = Light2D.LightType.Global;
             light.color = Color.white;
@@ -106,20 +109,9 @@ namespace MMF.Editor
             throwData.ApplyModifiedPropertiesWithoutUndo();
             PlayerAttack attack = backpack.gameObject.AddComponent<PlayerAttack>();
             SetReference(attack, "_truck", truck);
-            GameObject swingFlash = new GameObject("Swing Flash");
-            swingFlash.transform.SetParent(backpack.transform, false);
-            MeshFilter flashFilter = swingFlash.AddComponent<MeshFilter>();
-            MeshRenderer flashRenderer = swingFlash.AddComponent<MeshRenderer>();
-            flashRenderer.sharedMaterial = AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat");
-            flashRenderer.sortingOrder = 5;
-            flashRenderer.enabled = false;
-            SwingFlash flash = swingFlash.AddComponent<SwingFlash>();
-            SetReference(flash, "_attack", attack);
-            SetReference(flash, "_meshFilter", flashFilter);
-            SetReference(flash, "_meshRenderer", flashRenderer);
             CreateMonsters(sprite, truck, backpack, arena);
             FollowCamera follow = camera.gameObject.AddComponent<FollowCamera>();
-            SetReference(follow, "_tuning", LoadCameraTuning());
+            SetReference(follow, "_tuning", cameraTuning);
             SetReference(follow, "_target", backpack.transform);
             SetReference(follow, "_map", arena);
             SetReference(follow, "_truck", truck);
@@ -178,12 +170,14 @@ namespace MMF.Editor
             walls.arraySize = 6;
             for (int i = 0; i < walls.arraySize; i++)
             {
-                SpriteRenderer wall = CreateSprite("Truck Wall " + i, sprite, new Color(0.12f, 0.14f, 0.16f), 1);
-                wall.transform.SetParent(truck.transform, false);
-                wall.gameObject.AddComponent<BoxCollider2D>();
+                BoxCollider2D wall = CreateWall("Truck Wall " + i, truck.transform);
                 walls.GetArrayElementAtIndex(i).objectReferenceValue = wall.transform;
             }
             data.ApplyModifiedPropertiesWithoutUndo();
+            TruckVisual visual = truck.gameObject.AddComponent<TruckVisual>();
+            SetReference(visual, "_tuning", tuning);
+            SetReference(visual, "_player", Object.FindAnyObjectByType<PlayerBackpack>().transform);
+            SetReference(visual, "_shader", AssetDatabase.LoadAssetAtPath<Shader>(Root + "/Art/TruckUnlit.shader"));
             return truck;
         }
         private static void CreateMonsters(Sprite sprite, TruckArea truck, PlayerBackpack player, MapBounds arena)
@@ -238,6 +232,7 @@ namespace MMF.Editor
                 SetReference(dropsComponent, "_dropTable", drops);
                 SetReference(dropsComponent, "_tuning", backpackTuning);
                 SetReference(dropsComponent, "_sprite", sprite);
+                SetReference(dropsComponent, "_shadowSprite", AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
                 SerializedObject dropsData = new SerializedObject(dropsComponent);
                 dropsData.FindProperty("_size").floatValue = 0.4f;
                 dropsData.ApplyModifiedPropertiesWithoutUndo();
@@ -274,7 +269,7 @@ namespace MMF.Editor
             icon.renderMode = RenderMode.WorldSpace;
             icon.sortingOrder = 3;
             RectTransform iconRect = (RectTransform)icon.transform;
-            iconRect.SetParent(template.transform, false);
+            iconRect.SetParent(template.GetComponentInChildren<SpriteRenderer>(true).transform.parent, false);
             iconRect.localPosition = new Vector3(0f, 0.72f, 0f);
             iconRect.localScale = Vector3.one * 0.01f;
             iconRect.sizeDelta = new Vector2(40f, 40f);
@@ -284,7 +279,7 @@ namespace MMF.Editor
             {
                 label.enabled = false;
                 SpriteRenderer square = CreateSprite("Hunger Square", sprite, Color.white, 3);
-                square.transform.SetParent(template.transform, false);
+                square.transform.SetParent(iconRect.parent, false);
                 square.transform.localPosition = iconRect.localPosition;
                 square.transform.localScale = Vector3.one * 0.25f;
             }
@@ -320,30 +315,31 @@ namespace MMF.Editor
             Vector3 position, TruckArea truck, MapBounds arena, TruckHealth truckHealth,
             PlayerHealth playerHealth, Collider2D playerCollider)
         {
-            SpriteRenderer visual = CreateSprite(name, sprite, definition.Color, 2);
-            visual.transform.position = position;
-            visual.transform.localScale = Vector3.one * definition.Size;
-            Rigidbody2D body = visual.gameObject.AddComponent<Rigidbody2D>();
+            GameObject root = new GameObject(name);
+            root.transform.position = position;
+            root.transform.localScale = Vector3.one * definition.Size;
+            CreateUprightVisual(root.transform, "Visual", sprite, definition.Color);
+            Rigidbody2D body = root.AddComponent<Rigidbody2D>();
             body.bodyType = RigidbodyType2D.Kinematic;
             body.useFullKinematicContacts = true;
             body.constraints = RigidbodyConstraints2D.FreezeRotation;
             body.interpolation = RigidbodyInterpolation2D.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
-            visual.gameObject.AddComponent<BoxCollider2D>();
-            MonsterTargeting targeting = visual.gameObject.AddComponent<MonsterTargeting>();
+            root.AddComponent<BoxCollider2D>();
+            MonsterTargeting targeting = root.AddComponent<MonsterTargeting>();
             SetReference(targeting, "_definition", definition);
             SetReference(targeting, "_player", playerHealth.transform);
             SetReference(targeting, "_playerHealth", playerHealth);
             SetReference(targeting, "_truck", truck);
-            Monster monster = visual.gameObject.AddComponent<Monster>();
+            Monster monster = root.AddComponent<Monster>();
             SetReference(monster, "_definition", definition);
-            MonsterAttack attack = visual.gameObject.AddComponent<MonsterAttack>();
+            MonsterAttack attack = root.AddComponent<MonsterAttack>();
             SetReference(attack, "_definition", definition);
             SetReference(attack, "_player", playerHealth);
             SetReference(attack, "_playerCollider", playerCollider);
             SetReference(attack, "_truck", truck);
             SetReference(attack, "_truckHealth", truckHealth);
-            MonsterTruckRoutine truckRoutine = visual.gameObject.AddComponent<MonsterTruckRoutine>();
+            MonsterTruckRoutine truckRoutine = root.AddComponent<MonsterTruckRoutine>();
             SetReference(truckRoutine, "_definition", definition);
             SetReference(truckRoutine, "_truck", truck);
             SetReference(truckRoutine, "_map", arena);
@@ -396,19 +392,21 @@ namespace MMF.Editor
             data.FindProperty("_displayName").stringValue = displayName;
             data.FindProperty("_color").colorValue = color;
             data.FindProperty("_fryingResult").objectReferenceValue = fryingResult;
-            data.FindProperty("_weapon").objectReferenceValue = null;
             data.FindProperty("_neverExpiresOnGround").boolValue = false;
             data.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static Camera CreateCamera()
+        private static Camera CreateCamera(CameraTuning tuning)
         {
             GameObject cameraObject = new GameObject("Main Camera");
             cameraObject.tag = "MainCamera";
-            cameraObject.transform.position = new Vector3(0f, 0f, -10f);
+            Quaternion rotation = Quaternion.Euler(tuning.Pitch - 90f, 0f, 0f);
+            float distance = tuning.InsideSize * Mathf.Sin(tuning.Pitch * Mathf.Deg2Rad)
+                / Mathf.Tan(tuning.FieldOfView * 0.5f * Mathf.Deg2Rad);
+            cameraObject.transform.SetPositionAndRotation(rotation * Vector3.back * distance, rotation);
             Camera camera = cameraObject.AddComponent<Camera>();
-            camera.orthographic = true;
-            camera.orthographicSize = CameraSize;
+            camera.orthographic = false;
+            camera.fieldOfView = tuning.FieldOfView;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.22f, 0.32f, 0.29f);
             return camera;
@@ -417,9 +415,8 @@ namespace MMF.Editor
         private static PlayerBackpack CreatePlayer(Sprite sprite, InputActionAsset controls)
         {
             GameObject player = new GameObject("Player");
-            SpriteRenderer playerVisual = CreateSprite("Player Visual", sprite,
-                new Color(1f, 0.69f, 0.24f), 2);
-            playerVisual.transform.SetParent(player.transform, false);
+            SpriteRenderer playerVisual = CreateUprightVisual(player.transform, "Player Visual", sprite,
+                new Color(1f, 0.69f, 0.24f));
             Rigidbody2D body = player.AddComponent<Rigidbody2D>();
             body.gravityScale = 0f;
             body.constraints = RigidbodyConstraints2D.FreezeRotation;
@@ -448,11 +445,12 @@ namespace MMF.Editor
             PlayerBackpack backpack = player.AddComponent<PlayerBackpack>();
             SetReference(backpack, "_tuning", LoadBackpackTuning());
             SpriteRenderer icon = CreateSprite("Held Item", sprite, Color.white, 2);
-            icon.transform.SetParent(player.transform, false);
+            icon.transform.SetParent(playerVisual.transform.parent, false);
             icon.transform.localPosition = new Vector3(0f, 0.85f, 0f);
             icon.transform.localScale = Vector3.one * 0.25f;
             icon.enabled = false;
             SetReference(backpack, "_itemSprite", sprite);
+            SetReference(backpack, "_shadowSprite", AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
             SetReference(backpack, "_heldIcon", icon);
             SetReference(backpack, "_failureSprite", LoadMark(false));
             PlayerInteractor interactor = player.AddComponent<PlayerInteractor>();
@@ -479,7 +477,7 @@ namespace MMF.Editor
             SetReference(downed, "_tuning", healthTuning);
 
             TextMesh countdown = new GameObject("Revive Countdown").AddComponent<TextMesh>();
-            countdown.transform.SetParent(player.transform, false);
+            countdown.transform.SetParent(playerVisual.transform.parent, false);
             countdown.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             MeshRenderer countdownRenderer = countdown.GetComponent<MeshRenderer>();
             countdownRenderer.sharedMaterial = countdown.font.material;
@@ -594,17 +592,6 @@ namespace MMF.Editor
             return tuning;
         }
 
-        private static WeaponDefinition LoadFryingPanWeapon()
-        {
-            EnsureFolder(Root + "/Data/Weapons");
-            string path = Root + "/Data/Weapons/FryingPan.asset";
-            WeaponDefinition weapon = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(path);
-            if (weapon != null) return weapon;
-            weapon = ScriptableObject.CreateInstance<WeaponDefinition>();
-            AssetDatabase.CreateAsset(weapon, path);
-            return weapon;
-        }
-
         private static ItemDefinition LoadItem(string id, string displayName, Color color, bool feedsCustomer = false)
         {
             string path = Root + "/Data/Items/" + id + ".asset";
@@ -630,20 +617,6 @@ namespace MMF.Editor
         private static RectTransform CreateBackpackContent(Sprite sprite, PlayerBackpack backpack)
         {
             EnsureFolder(Root + "/Data/Items");
-            ItemDefinition fryingPan = LoadItem("FryingPan", "平底锅", new Color(0.55f, 0.55f, 0.55f));
-            SerializedObject panData = new SerializedObject(fryingPan);
-            panData.FindProperty("_id").stringValue = "FryingPan";
-            panData.FindProperty("_displayName").stringValue = "平底锅";
-            panData.FindProperty("_color").colorValue = new Color(0.55f, 0.55f, 0.55f);
-            panData.FindProperty("_fryingResult").objectReferenceValue = null;
-            panData.FindProperty("_weapon").objectReferenceValue = LoadFryingPanWeapon();
-            panData.FindProperty("_neverExpiresOnGround").boolValue = true;
-            panData.ApplyModifiedPropertiesWithoutUndo();
-            SerializedObject backpackData = new SerializedObject(backpack);
-            SerializedProperty startingItems = backpackData.FindProperty("_startingItems");
-            startingItems.arraySize = 1;
-            startingItems.GetArrayElementAtIndex(0).objectReferenceValue = fryingPan;
-            backpackData.ApplyModifiedPropertiesWithoutUndo();
             ItemDefinition mushroom = LoadItem("Mushroom", "蘑菇", new Color(0.85f, 0.75f, 0.55f));
             Vector2[] positions =
             {
@@ -652,10 +625,11 @@ namespace MMF.Editor
             };
             for (int i = 0; i < positions.Length; i++)
             {
-                SpriteRenderer renderer = CreateSprite(mushroom.name + " " + i, sprite, mushroom.Color, 1);
-                renderer.transform.position = (Vector3)positions[i];
-                renderer.transform.localScale = Vector3.one * 0.4f;
-                WorldItem world = renderer.gameObject.AddComponent<WorldItem>();
+                var root = new GameObject(mushroom.name + " " + i);
+                root.transform.position = (Vector3)positions[i];
+                root.transform.localScale = Vector3.one * 0.4f;
+                SpriteRenderer renderer = CreateUprightVisual(root.transform, "Visual", sprite, mushroom.Color);
+                WorldItem world = root.AddComponent<WorldItem>();
                 SetReference(world, "_item", mushroom);
                 SetReference(world, "_renderer", renderer);
             }
@@ -949,19 +923,39 @@ namespace MMF.Editor
             return wall.AddComponent<BoxCollider2D>();
         }
 
-        private static Sprite LoadPlaceholder()
+        private static void ConfigureTransparencySorting()
         {
-            if (!File.Exists(SpritePath))
+            var renderer = AssetDatabase.LoadAssetAtPath<ScriptableObject>("Assets/Settings/Renderer2D.asset");
+            var data = new SerializedObject(renderer);
+            data.FindProperty("m_TransparencySortMode").intValue = (int)TransparencySortMode.CustomAxis;
+            data.FindProperty("m_TransparencySortAxis").vector3Value = Vector3.up;
+            if (data.ApplyModifiedPropertiesWithoutUndo())
+                AssetDatabase.SaveAssetIfDirty(renderer);
+        }
+
+        private static SpriteRenderer CreateUprightVisual(Transform root, string name, Sprite sprite, Color color)
+        {
+            return UprightVisual.Create(root, name, sprite, color, AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
+        }
+
+        private static Sprite LoadPlaceholder(string path)
+        {
+            if (!File.Exists(path))
             {
                 Texture2D texture = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, false);
                 try
                 {
                     Color32[] pixels = new Color32[TextureSize * TextureSize];
                     for (int i = 0; i < pixels.Length; i++)
-                        pixels[i] = new Color32(255, 255, 255, 255);
+                    {
+                        float x = i % TextureSize + 0.5f - TextureSize * 0.5f;
+                        float y = i / TextureSize + 0.5f - TextureSize * 0.5f;
+                        if (path != CirclePath || x * x + y * y <= TextureSize * TextureSize * 0.25f)
+                            pixels[i] = new Color32(255, 255, 255, 255);
+                    }
                     texture.SetPixels32(pixels);
                     texture.Apply();
-                    File.WriteAllBytes(SpritePath, texture.EncodeToPNG());
+                    File.WriteAllBytes(path, texture.EncodeToPNG());
                 }
                 finally
                 {
@@ -969,8 +963,8 @@ namespace MMF.Editor
                 }
             }
 
-            AssetDatabase.ImportAsset(SpritePath, ImportAssetOptions.ForceSynchronousImport);
-            TextureImporter importer = (TextureImporter)AssetImporter.GetAtPath(SpritePath);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            TextureImporter importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
             importer.spritePixelsPerUnit = TextureSize;
@@ -978,7 +972,7 @@ namespace MMF.Editor
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.mipmapEnabled = false;
             importer.SaveAndReimport();
-            return AssetDatabase.LoadAssetAtPath<Sprite>(SpritePath);
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
         private static void EnsureFolder(string path)

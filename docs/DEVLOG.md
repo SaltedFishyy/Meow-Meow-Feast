@@ -4,6 +4,116 @@
 
 ---
 
+## 2026-12-18 · 合并队友 12-16 推到 main 的夹子改动
+
+**做了什么**（你决定"用队友的"）
+- 队友 12-16 直接往 `main` 推了 `2308729 Update weapon tool and weapons`，只改了夹子技能数据（`main` 上旧名字 `Tongs.asset`，`gameplay` 上已改名 `Skill_Tongs.asset`，同一个 GUID）：攻击方式 `attackMode` 1→0，去掉一段释放、一个额外攻击和 4 个效果。说明里的"武器工具"没有代码改动。
+- 把 `origin/main` 合并进 `gameplay`。夹子数据冲突，整份用队友版，只把文件内名字 `m_Name` 改回 `Skill_Tongs`（和文件名一致，避免 Unity 警告）。`gameplay` 上之前对夹子的改动被队友版盖掉。
+- 你本地调的夹子伤害 5 合并前存进了 stash（`user local Tongs damage 5 before merging teammate main 12-16`），没有丢；现在夹子伤害是队友版的 2。
+
+**检查**
+- Unity 重新导入夹子数据没有错误和警告；Play 里夹子左键打团子 10→8，没有报错。
+
+---
+
+## 2026-12-18 · T018 · 整理：删掉旧的"物品武器挥砍"代码
+
+**做了什么**（Codex 编写，Claude 审查，一次通过；整理任务，行为不变）
+- 删除：`Data/WeaponDefinition`、`Combat/WeaponArc`、`Combat/SwingFlash`、`Tests/EditMode/WeaponArcTests`（连同 .meta）。旧平底锅物品删掉后，项目里已经没有任何武器定义，这套代码永远不会执行。数值窗口里空的"武器"组也随之消失。
+- `PlayerAttack`：只留"把左键转给武器工坊"的部分（`HasWorkshopWeapon`、`PressWorkshopInput`、`ReleaseWorkshopInput`、`CancelWorkshop`、`TryAttack` → 有工坊武器才 `Press`，否则 false），`Truck` 引用保留给工坊判断"在车里不打怪"。
+- `ItemDefinition` 删 `_weapon` / `Weapon`；`PlayerInputReader` 删左键里永远走不到的 `else TryAttack`；生成器删 "Swing Flash" 物体和 `_weapon` 那一行；队友的 `WorkshopMainSceneTests` 只删用到 `Swung` 的两行。
+- 物品数据 `.asset` 里残留的 `_weapon: {fileID: 0}` 没删（Unity 会忽略，下次保存这些物品时自动消失）。
+
+**审查 / 实测**
+- 编译 0 错误 0 警告；场景生成 3 次，引用 239 个（少了 Swing Flash 的 3 个）、空 0 个，场景里没有 Missing Script；EditMode 76 个测试全部通过（少的 11 个是删掉的 WeaponArcTests）。
+- Play：车外拿夹子左键打团子，团子掉血（10→5，你本地把夹子伤害调成了 5）；车里左键不掉血；切到别的格子没有工坊武器、`TryAttack` 返回 false。没有报错。
+
+---
+
+## 2026-12-15 · T017c1 · 画面 2.5D ③a：餐车有墙高和车顶，进车前墙和车顶变透明
+
+**做了什么**（Codex 编写，Claude 审查，一次通过）
+- 新增 `Truck/TruckVisual`：`Awake` 时在 6 段墙下面各挂一个立方体（高 = 车墙高度，往 −Z 方向），在地板上挂一块薄车顶（在墙顶）。跟着 `TruckArea` 的布局走，车长 / 车宽 / 门宽变了也对。进车时下面两段墙（4、5）和车顶在淡出时间内变成设定的透明度，出车变回来；透明时不写深度。
+- 新增着色器 `Art/TruckUnlit.shader`（只在 2D 渲染器里画）：按面的朝向给不同亮度（顶面亮、左右侧面暗、前后中间），所以有立体感。
+- `TruckArea` 只加了两个只读入口（`Floor`、`Wall(i)`）。生成器：车墙不再有平铺图片（只留碰撞体），加 `TruckVisual` 并填引用。
+- `TruckTuning`（"餐车"组）加：车墙高度 1.5（下次 Play 生效）、进车时前墙和车顶透明度 0.15、前墙淡入淡出时间 0.3 秒（都是 🟡）。
+- Claude 事先验证过：2D 渲染器里不透明的立体方块会按深度挡住立起来的图片，所以没换渲染器。
+
+**审查 / 实测**
+- 编译 0 错误 0 警告；场景生成 3 次，引用 242 个、空 0 个；EditMode 87 个测试全部通过。
+- Play：车里能看到后墙和两侧墙的内侧面，前墙半透明；车外是带车顶的车厢，站在车后面的玩家被车挡住一半。没有报错。
+- Console 里偶尔有一条 `MissingReferenceException`（`AbilityStudio.Model.SkillDefinition` 已被销毁），跑完测试后出现，来自队友的武器工坊测试，和这次无关。
+
+---
+
+## 2026-12-15 · T017b2 · 画面 2.5D ②b：地上的物品、扔出去的东西立起来
+
+**做了什么**（Codex 编写，Claude 审查，一次通过）
+- `UprightVisual.Create(...)`：新的静态方法，建好"Upright（排序组 + UprightVisual）→ Visual Center → 图片"和脚下影子，返回图片。角色（生成器）和物品（运行时）共用这一个方法；生成器里的 `CreateCharacterVisual` 删掉，改成调用它。
+- `WorldItem`、`ThrownItem`：不再要求根物体有 `SpriteRenderer`，`Initialize` 时用 `UprightVisual.Create` 建立起来的图片（多了一个影子贴图参数）。扔出去的碰撞大小改成按贴图大小 × 物品大小算（不受镜头倾斜影响）。
+- `PlayerBackpack`、`MonsterDrops`：创建物品时不再加 `SpriteRenderer`，多一个 `_shadowSprite` 引用（生成器填 `WhiteCircle`）。场景里的测试蘑菇也改成立起来的。
+
+**审查 / 实测**
+- 编译 0 错误 0 警告；场景生成 3 次，引用 239 个、空 0 个；EditMode 87 个测试全部通过。
+- Play：地上的蘑菇、丢下的蘑菇和怪肉都立着、脚下有影子；扔出去的蘑菇滑一段后停下变回地上物品。没有报错。
+- 没逐个试：撞墙弹回、撞怪弹开、喂顾客、到时间消失（这次没改这些逻辑）。
+
+---
+
+## 2026-12-15 · T017b1 · 画面 2.5D ②a：玩家、团子、顾客立起来，脚下影子
+
+**做了什么**（Codex 编写，Claude 审查，一次通过）
+- 新增 `Core/UprightVisual`：放在角色的显示子物体上，每帧（镜头跟随之后）转成和镜头同一个朝向，图片下边缘踩在角色脚下的地面点。根物体（刚体、碰撞体）不动。
+- 生成器：玩家、团子、顾客都建成"根物体（物理）→ Upright（排序组 + UprightVisual）→ Visual Center → 图片"；脚下加一个平铺的半透明椭圆影子（新占位图 `Art/Placeholder/WhiteCircle.png`）。头顶物品图标、倒地倒计时、顾客的"饿"都挂在立起来的图片上，所以在头顶上方、面向镜头。
+- 团子、顾客的图片从根物体挪到子物体：`Monster`、`MonsterAttack`、`Customer` 改成 `GetComponentInChildren<SpriteRenderer>()`（`Awake` 里缓存）；`Monster` 去掉了 `RequireComponent(SpriteRenderer)`。
+- 前后遮挡：2D 渲染器 `Renderer2D.asset` 透明排序改成 Custom Axis (0, 1, 0)（由生成器设置）；角色用排序组，按脚底的 Y 排。
+
+**审查 / 实测**
+- 编译 0 错误 0 警告；场景生成 3 次，引用 229 个、空 0 个；EditMode 87 个测试全部通过。
+- Play：玩家、团子立在地上、面向镜头、脚下有影子；把两只团子放在玩家后面和前面：后面的被玩家挡住，前面的挡住玩家。进出 Play 没有报错。
+- 没逐个看：闪白 / 闪橙 / 净化变白 / 倒地压扁的样子、镜头俯角调到 90 时的样子（代码上都没改这些逻辑）。
+
+---
+
+## 2026-12-15 · T017a · 画面 2.5D ①：镜头斜 45° 透视，鼠标指到地面
+
+**做了什么**（Codex 编写，Claude 审查，一次通过）
+- `FollowCamera`：从正交镜头改成透视镜头，绕 X 轴斜着往下看。镜头始终看着地面上的一个焦点（车中间 / 地图中间 / 跟随玩家，规则和以前一样），放在焦点的斜后上方。"镜头大小"的意思保持不变：画面正中那一行看到的地面上下 ≈ 大小 × 2，拉近拉远从改正交大小变成改距离。地图边缘按透视后地面上实际看到的梯形来限制。
+- 新增 `Core/GroundPicker`：从镜头穿过屏幕点打射线，和地面 z = 0 求交点。`PlayerInputReader.TryGetMouseWorldPosition` 改用它，所以攻击、扔东西、举锅台的瞄准都指到地面上。
+- `CameraTuning`（"镜头"组）加：镜头俯角（度）45 🟡（范围 35～90，90 = 以前的正上方）、镜头视野角（度）30 🟡（范围 15～50），Play 中调了立刻生效。
+- 生成器：建透视镜头，给一个初始倾斜。
+
+**审查 / 实测**
+- 编译 0 错误；场景生成正常，空引用 0 个；EditMode 87 个测试全部通过。
+- Play：车里画面斜着看、有透视（车厢上窄下宽）；车外（固定在地图中间）画面四个角对到地面正好是地图边缘，不露出去。屏幕点 → 地面点来回换算，3 个测试点完全一致。没有报错。
+- 没有用真鼠标去点（是用代码换算验证的）。
+- 已知：图片现在还平铺在地上（T017b 立起来）；"头顶小锅"模式（数值开关关掉时）还用正交算法，T017b 处理。
+
+---
+
+## 2026-12-15 · 合并队友 weapon 分支第 2 次（工坊武器放进背包）
+
+**内容**（队友 EC：`10b1d41`、`69f48af`、`17378ec`）
+- 旧的"平底锅"物品和它的 `WeaponDefinition` 删掉了。开局背包里只放武器工坊装备的那把武器（现在是夹子），**选中那一格**时左键才用它攻击。
+- 右键变回扔东西，所以又能喂顾客了。
+- 可选：主场景里画出武器攻击范围（`WorkshopAttackPreview`，加载配置里的 `_showAttackPreview`）。
+- 工坊版平底锅技能 `Skill_FryingPan`（默认没装备）；夹子改名为 `Skill_Tongs`。
+- 咒化团子的血从 3 改成 10。
+- 用户决定（2026-12-15）：先按队友的做法当默认（🟡 暂定），以后再调细节。
+
+**Claude 合并时改的**（队友没有先合上次的 main，又冲突了）
+- `PlayerInputReader`：用队友简化后的右键（只扔东西），保留锅拖放优先、E 放进锅、左键给工坊武器；去掉已删除的 `Interact` / `Cancel` 动作。
+- `ItemDefinition`：两边新加的字段都保留（`_feedsCustomer` 和 `WorkshopWeapon`）。
+- 生成器：去掉旧平底锅的生成代码，但保留 `LoadItem` 的 `feedsCustomer` 参数。
+- 场景用生成器重新生成。
+
+**审查 / 实测**
+- Unity 没开，用后台模式：编译 0 错误，EditMode 87 个测试全部通过，生成器跑完没有报错，场景里的空引用和合并前一样（0 个）。**没进 Play 试玩。**
+- 用户本地的"卸下武器"改动先存进了 git stash（`user local loadout (unequipped) before weapon merge 2`），没有丢。
+- 遗留：旧平底锅的攻击代码（`WeaponDefinition`、`PlayerAttack` 里按物品武器挥锅那段、`WeaponArc` 和它的测试）现在没有物品用了，以后单独整理时删掉。
+
+---
+
 ## 2026-11-18 · 合并队友 weapon 分支（工坊武器进主游戏）
 
 **内容**（队友 EC 的 3 个提交：`b0230a8`、`af7937e`、`d04e823`）

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace MMF.Combat
 {
     /// <summary>A solid monster that walks straight toward its target and accepts weapon hits.</summary>
-    [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D), typeof(SpriteRenderer))]
+    [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
     public sealed class Monster : MonoBehaviour
     {
         [SerializeField] private MonsterDefinition _definition = null;
@@ -47,7 +47,7 @@ namespace MMF.Combat
             _targeting = GetComponent<MonsterTargeting>();
             _attack = GetComponent<MonsterAttack>();
             _collider = GetComponent<BoxCollider2D>();
-            _renderer = GetComponent<SpriteRenderer>();
+            _renderer = GetComponentInChildren<SpriteRenderer>();
             _filter = new ContactFilter2D { useTriggers = false };
             _skillTarget = GetComponent<MonsterSkillTarget>();
             if (_skillTarget == null) _skillTarget = gameObject.AddComponent<MonsterSkillTarget>();

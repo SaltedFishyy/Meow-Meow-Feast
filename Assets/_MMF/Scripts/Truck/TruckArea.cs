@@ -13,6 +13,11 @@ namespace MMF.Truck
         [SerializeField] private Transform[] _doorBlockers = new Transform[2];
         private Vector2 _size;
 
+        /// <summary>Layout anchors for the shell, scaled to their footprints.</summary>
+        public Transform Floor => _floor;
+        /// <summary>Returns a wall in layout order, with the near pair last.</summary>
+        public Transform Wall(int index) => _walls[index];
+
         /// <summary>Tests the position against the wall inner faces.</summary>
         public bool Contains(Vector2 position)
         {

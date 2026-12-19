@@ -11,12 +11,14 @@ namespace MMF.Player
         [SerializeField] private List<ItemDefinition> _startingItems = new List<ItemDefinition>();
         [SerializeField, Min(0.01f)] private float _worldItemSize = 0.4f;
         [SerializeField] private Sprite _itemSprite = null;
+        [SerializeField] private Sprite _shadowSprite = null;
         [SerializeField] private SpriteRenderer _heldIcon = null;
         [SerializeField] private bool _showHeldIcon = true;
         [SerializeField] private Vector3 _iconOffset = new Vector3(0f, 0.85f, 0f);
         [SerializeField, Min(0.01f)] private float _iconSize = 0.25f;
         [SerializeField] private Sprite _failureSprite = null;
         private float _failureUntil;
+        private ItemDefinition _initialWorkshopItem;
         private readonly Dictionary<string, ItemDefinition> _definitions = new Dictionary<string, ItemDefinition>();
         public BackpackModel Model { get; private set; }
         public event Action ContentsChanged;
@@ -25,8 +27,18 @@ namespace MMF.Player
         {
             Model = new BackpackModel(_tuning.SlotCount, _tuning.StackLimit);
             Model.ContentsChanged += OnContentsChanged; Model.SelectionChanged += OnSelectionChanged;
+            var loadout = Resources.Load<WorkshopLoadout>(WorkshopLoadout.ResourceName);
+            if (loadout != null && loadout.PlayerOne != null)
+            {
+                _initialWorkshopItem = ItemDefinition.CreateWorkshopWeapon(loadout.PlayerOne);
+                TryAdd(_initialWorkshopItem);
+            }
             foreach (ItemDefinition item in _startingItems) TryAdd(item);
             RefreshIcon();
+        }
+        private void OnDestroy()
+        {
+            if (_initialWorkshopItem != null) Destroy(_initialWorkshopItem);
         }
         public ItemDefinition ItemAt(int slot)
         {
@@ -77,15 +89,14 @@ namespace MMF.Player
         {
             GameObject drop = new GameObject("Dropped " + item.name);
             drop.transform.position = position;
-            drop.AddComponent<SpriteRenderer>().sortingOrder = 1;
             if (throwTuning != null)
             {
-                drop.AddComponent<ThrownItem>().Initialize(item, _itemSprite, _worldItemSize,
+                drop.AddComponent<ThrownItem>().Initialize(item, _itemSprite, _shadowSprite, _worldItemSize,
                     this, throwTuning, velocity, walls, airTime);
                 return;
             }
             float lifetime = item.NeverExpiresOnGround ? float.PositiveInfinity : _tuning.WorldLifetime;
-            drop.AddComponent<WorldItem>().Initialize(item, _itemSprite, _tuning.DropPickupDelay, lifetime, _worldItemSize);
+            drop.AddComponent<WorldItem>().Initialize(item, _itemSprite, _shadowSprite, _tuning.DropPickupDelay, lifetime, _worldItemSize);
         }
         private void OnContentsChanged() { RefreshIcon(); ContentsChanged?.Invoke(); }
         private void OnSelectionChanged() { RefreshIcon(); SelectionChanged?.Invoke(); }

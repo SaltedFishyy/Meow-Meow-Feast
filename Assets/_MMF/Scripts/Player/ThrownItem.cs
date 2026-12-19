@@ -1,11 +1,11 @@
 using MMF.Combat;
+using MMF.Core;
 using MMF.Data;
 using UnityEngine;
 
 namespace MMF.Player
 {
     /// <summary>Glides and slides against the supplied walls and active monsters, then creates a normal drop.</summary>
-    [RequireComponent(typeof(SpriteRenderer))]
     public sealed class ThrownItem : MonoBehaviour
     {
         private const float StopSpeed = 0.05f;
@@ -26,7 +26,7 @@ namespace MMF.Player
         private bool IsGliding => _glideElapsed < _glideTime;
 
         /// <summary>Configures the same appearance as a ground item without registering it for pickup.</summary>
-        public void Initialize(ItemDefinition item, Sprite sprite, float size, PlayerBackpack backpack,
+        public void Initialize(ItemDefinition item, Sprite sprite, Sprite circle, float size, PlayerBackpack backpack,
             ThrowTuning tuning, Vector2 velocity, BoxCollider2D[] walls, float airTime = 0f)
         {
             _item = item;
@@ -46,11 +46,9 @@ namespace MMF.Player
             _direction = velocity.normalized;
             _glideTime = Mathf.Max(0f, airTime);
             _glideElapsed = 0f;
-            SpriteRenderer renderer = GetComponent<SpriteRenderer>();
-            renderer.sprite = sprite;
-            renderer.color = item.Color;
-            transform.localScale = new Vector3(size, size, 1f);
-            _halfSize = renderer.bounds.extents;
+            UprightVisual.Create(transform, "Visual", sprite, item.Color, circle);
+            transform.localScale = Vector3.one * size;
+            _halfSize = sprite.bounds.extents * size;
         }
 
         private void Update()

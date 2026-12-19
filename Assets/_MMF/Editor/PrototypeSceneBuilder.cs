@@ -110,6 +110,7 @@ namespace MMF.Editor
             PlayerAttack attack = backpack.gameObject.AddComponent<PlayerAttack>();
             SetReference(attack, "_truck", truck);
             var workshop = backpack.gameObject.AddComponent<WorkshopWeaponController>();
+            LoadRunTuning();
             SetReference(workshop, "_visualTuning", LoadVisualTuning());
             SetReference(workshop, "_shadowSprite", AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
             PurifyGoal goal = CreateMonsters(sprite, truck, backpack, arena);
@@ -508,6 +509,19 @@ namespace MMF.Editor
             SerializedObject data = new SerializedObject(target);
             data.FindProperty(property).objectReferenceValue = value;
             data.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static RunTuning LoadRunTuning()
+        {
+            EnsureFolder(Root + "/Data/Tuning");
+            string path = Root + "/Data/Tuning/RunTuning.asset";
+            RunTuning tuning = AssetDatabase.LoadAssetAtPath<RunTuning>(path);
+            if (tuning != null) return tuning;
+            if (System.IO.File.Exists(path))
+                throw new System.InvalidOperationException("Cannot load existing tuning asset: " + path);
+            tuning = ScriptableObject.CreateInstance<RunTuning>();
+            AssetDatabase.CreateAsset(tuning, path);
+            return tuning;
         }
 
         private static VisualTuning LoadVisualTuning()

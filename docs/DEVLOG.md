@@ -4,6 +4,24 @@
 
 ---
 
+## 2026-12-19 · T024a 路线图的数据和规则
+
+**用户决定**：一局 3 站 + 路线图（参考《同舟共济》），只有战斗站，过站全部带走，第一版没有奖励；默认数值 Claude 先填（GDD §5.12）。
+
+**做了什么**
+- 新增 `Scripts/Run/RouteMap.cs`：随机生成路线图（列、普通 / 难、连线不交叉、每点都有进有出）、当前站点、`CanMoveTo` / `MoveTo`。只用传进来的 `System.Random`。
+- 新增 `Scripts/Data/RunTuning.cs` + `RunTuning.asset`："路线"数值组 7 个值（站数 3、中间列 3 点、最后一列 2 点、难站几率 0.4、普通净化 5、难净化 6、难站团子复活 ×0.5，都是 🟡 暂定）。
+- 生成器：没有 `RunTuning.asset` 就创建，有就不动。
+- 新增 `RouteMapTests`（11 组配置 × 多种子）。
+- 审查中修正规则：起点 1 个点要连第 2 列 3 个点，原来写的"最多连 2 条"做不到 → 下一列点多时可以连更多（GDD 已改）。
+
+**审查 / 实测**
+- 编译 0 错误 0 警告；场景生成 3 次；改过的"难站几率"重新生成后没被改回；默认图样例：`普通→0,1,2 | 难→0 难→1 普通→1 | 难 普通`。
+- EditMode 207 个测试：204 过，3 个失败都是队友的叉子测试（`ForkPiercesBeyondFirstTarget(NormalAttack,3,12)`、`ForkSkewersOnlyLethalHitsAndClearsPreview(NormalAttack)`、`WallStopsPiercingForkAndItsSkewersInOneFrame`），和 T024a 无关（T024a 只加新文件），是合并队友 12-19/20 那批以后就有的，待查。
+- 游戏里还看不到变化。
+
+---
+
 ## 2026-12-19 · 合并队友 weapon（4 个提交）+ resource&drop（1 个提交）
 
 **内容**（队友写，Claude 审查）

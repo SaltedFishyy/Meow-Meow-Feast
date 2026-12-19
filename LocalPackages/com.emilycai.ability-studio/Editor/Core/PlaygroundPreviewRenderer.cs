@@ -46,7 +46,8 @@ namespace AbilityStudio.Editor
                 _yellow = Material(Color.yellow); _red = Material(new Color(.9f, .15f, .2f)); _purple = Material(new Color(.65f, .4f, 1));
                 _white = Material(Color.white);
                 _shadow = Material(new Color(.036f, .052f, .067f));
-                Body("Floor", PrimitiveType.Quad, new Vector3(0, 0, .04f), new Vector3(28, 22, 1), Material(new Color(.065f, .1f, .13f)));
+                var floor = Playground.PlaygroundArena.FloorRect;
+                Body("Floor", PrimitiveType.Quad, new Vector3(0, 0, .04f), new Vector3(floor.width, floor.height, 1), Material(new Color(.065f, .1f, .13f)));
                 for (int x = -14; x <= 14; x += 2) Body("Grid", PrimitiveType.Quad, new Vector3(x, 0, .02f), new Vector3(.025f, 22, 1), _gray);
                 for (int y = -11; y <= 11; y += 2) Body("Grid", PrimitiveType.Quad, new Vector3(0, y, .02f), new Vector3(28, .025f, 1), _gray);
                 _player = Body("Player", PrimitiveType.Quad, Vector3.zero, Vector3.one, _cyan);
@@ -102,22 +103,22 @@ namespace AbilityStudio.Editor
             Object.DestroyImmediate(go.GetComponent<Collider>());
             go.transform.position = position; go.transform.localScale = scale; go.GetComponent<Renderer>().sharedMaterial = material; return go;
         }
-        private static Vector3[] Circle(Vector3 p, float radius)
+        private Vector3[] Circle(Vector3 p, float radius)
         {
             var points = new Vector3[65];
-            for (int i = 0; i < points.Length; i++) { float angle = i * Mathf.PI * 2 / 64; points[i] = p + new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, -.08f); }
+            for (int i = 0; i < points.Length; i++) { float angle = i * Mathf.PI * 2 / 64; points[i] = Simulation.Executor.Walls.Clip(p, p + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0) * radius) + Vector3.back * .08f; }
             return points;
         }
-        private static Vector3[] Rectangle(Vector3 p, Vector3 d, float length, float width)
+        private Vector3[] Rectangle(Vector3 p, Vector3 d, float length, float width, float start = 0)
         {
-            var points = new Vector3[5];
-            for (int i = 0; i < points.Length; i++) points[i] = RectangleGeometry.Corner(p, d, length, width, i % 4) + Vector3.back * .08f;
+            var points = new Vector3[RectangleGeometry.OutlineSamples + 1];
+            for (int i = 0; i < points.Length; i++) points[i] = RectangleGeometry.OutlinePoint(Simulation.Executor.Walls, p, d, length, width, i, start) + Vector3.back * .08f;
             return points;
         }
-        private static Vector3[] Cone(Vector3 p, Vector3 d, float range, float angle)
+        private Vector3[] Cone(Vector3 p, Vector3 d, float range, float angle)
         {
             var points = new Vector3[35]; points[0] = points[34] = p + Vector3.back * .08f;
-            for (int i = 0; i <= 32; i++) points[i + 1] = ConeGeometry.ArcPoint(p, d, range, angle, i / 32f) + Vector3.back * .08f;
+            for (int i = 0; i <= 32; i++) points[i + 1] = Simulation.Executor.Walls.Clip(p, ConeGeometry.ArcPoint(p, d, range, angle, i / 32f)) + Vector3.back * .08f;
             return points;
         }
         private void Flash(Vector3[] points) => _flashes.Add((points, Simulation.Time + .3));
@@ -157,8 +158,9 @@ namespace AbilityStudio.Editor
                 var shot = world.Executor.Projectiles[i]; _shots[i].transform.position = shot.Position + Vector3.back * .2f;
                 _shots[i].transform.localScale = Vector3.one * shot.Radius * 2;
             }
+            var walls = world.Executor.Walls;
             int count = 0;
-            Line(count++, new[] { world.Position + Vector3.back * .1f, world.Position + world.Rotation * Vector3.right * 1.5f + Vector3.back * .1f }, _cyan);
+            Line(count++, new[] { world.Position + Vector3.back * .1f, walls.Clip(world.Position, world.Position + world.Rotation * Vector3.right * 1.5f) + Vector3.back * .1f }, _cyan);
             if (world.Skill != null && !SkillValidator.HasErrors(world.Skill))
             {
                 var direction = SkillPositions.Direction(world.Skill, world, world.Aim);
@@ -166,29 +168,35 @@ namespace AbilityStudio.Editor
                 {
                     var p = SkillPositions.AttackPosition(world.Skill, attack, world, world.Aim);
                     direction = SkillPositions.AreaDirection(world.Skill, attack, world, world.Aim);
-                    if (world.Skill.AreaGraph) Line(count++, Circle(SkillPositions.AreaEndpoint(world.Skill, attack, world, world.Aim), .18f), _cyan);
+                    if (walls.Blocked(world.Position, p)) continue;
+                    float clearance = 0;
                     if (attack is CircleAttack c) Line(count++, Circle(p, SkillChargeGeometry.Radius(world.Skill, c, world.ChargeRatio)), _blue);
                     else if (attack is LineThrustAttack r) Line(count++, Rectangle(p, direction, SkillChargeGeometry.Length(world.Skill, r, world.ChargeRatio), r.Width), _blue);
                     else if (attack is ConeAttack cone) Line(count++, Cone(p, direction, SkillChargeGeometry.Range(world.Skill, cone, world.ChargeRatio), SkillChargeGeometry.Angle(world.Skill, cone, world.ChargeRatio)), _blue);
                     else if (attack is ProjectileAttack shot)
                     {
                         var flight = SkillChargeGeometry.Ballistics(world.Skill, shot, world.IsCharging ? world.ChargeRatio : 1);
-                        if (shot.AimMode == 1) Line(count++, Rectangle(p, direction, flight.range, flight.radius * 2), _blue);
-                        Line(count++, new[] { p + Vector3.back * .08f, p + direction * flight.range + Vector3.back * .08f }, _blue);
+                        clearance = flight.radius;
+                        float range = Mathf.Min(flight.range, walls.Distance(p, direction, clearance));
+                        if (shot.AimMode == 1) Line(count++, Rectangle(p, direction, range, clearance * 2), _blue);
+                        Line(count++, new[] { p + Vector3.back * .08f, p + direction * range + Vector3.back * .08f }, _blue);
                     }
+                    if (world.Skill.AreaGraph)
+                        Line(count++, Circle(walls.Clip(p, SkillPositions.AreaEndpoint(world.Skill, attack, world, world.Aim), clearance), .18f), _cyan);
                 }
                 var release = world.Skill.ReleaseFor(world.PreviewSlot);
                 var endpoint = world.Skill.WeaponMode && release != null
                     ? SkillPositions.BranchEndpoint(world.Skill, release, world, world.Aim)
                     : SkillPositions.Endpoint(world.Skill, world, world.Aim);
-                if (!world.Skill.AreaGraph) Line(count++, Circle(endpoint, .18f), _cyan);
+                if (!world.Skill.AreaGraph) Line(count++, Circle(walls.Clip(world.Position, endpoint), .18f), _cyan);
                 foreach (var rectangle in world.Skill.AttacksFor(world.PreviewSlot).OfType<LineThrustAttack>())
                 {
                     float length = SkillChargeGeometry.Length(world.Skill, rectangle, world.ChargeRatio);
                     float tip = Mathf.Min(length, rectangle.TipLength);
                     var origin = SkillPositions.AttackPosition(world.Skill, rectangle, world, world.Aim);
                     direction = SkillPositions.AreaDirection(world.Skill, rectangle, world, world.Aim);
-                    if (tip > 0) Line(count++, Rectangle(SkillChargeGeometry.TipOrigin(origin, direction, length, tip), direction, tip, rectangle.Width), _yellow);
+                    if (tip > 0 && !walls.Blocked(world.Position, origin))
+                        Line(count++, Rectangle(origin, direction, tip, rectangle.Width, length - tip), _yellow);
                 }
             }
             _flashes.RemoveAll(f => f.until < world.Time);

@@ -30,6 +30,8 @@ namespace AbilityStudio.Runtime
         public float Radius { get; internal set; }
         /// <summary>Whether the shot has expired or hit.</summary>
         public bool Finished { get; internal set; }
+        /// <summary>Stopped by solid cover, without an impact on another target or a return leg.</summary>
+        public bool HitWall { get; internal set; }
     }
 }
 

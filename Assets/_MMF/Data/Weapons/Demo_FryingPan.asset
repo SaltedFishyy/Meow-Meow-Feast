@@ -49,6 +49,7 @@ MonoBehaviour:
   - rid: 498897237092597883
   - rid: 498897237092597884
   - rid: 498897237092597885
+  - rid: 498897237092597893
   positions: []
   responses:
   - rid: 498897237092597886
@@ -187,6 +188,10 @@ MonoBehaviour:
     targetId: 940ba52e27fa43cf89ebe3a54fb3a13b
     input: charge
     sourcePort: charge
+  - sourceId: 9a534847437b44ea8b362da0d0feee36
+    targetId: 7c0dcc1bc2c34e72846eeb8f81621fee
+    input: targets
+    sourcePort: 
   boardLayout:
   - moduleId: skill_core
     position: {x: 0, y: 200}
@@ -238,6 +243,8 @@ MonoBehaviour:
     position: {x: 2535, y: 1270}
   - moduleId: 940ba52e27fa43cf89ebe3a54fb3a13b
     position: {x: 2110, y: 2440}
+  - moduleId: 7c0dcc1bc2c34e72846eeb8f81621fee
+    position: {x: 1240, y: 820}
   references:
     version: 2
     RefIds:
@@ -352,7 +359,7 @@ MonoBehaviour:
         triggerMode: 1
         minInterval: 0
         minStrength: 0
-        strength: 0.05
+        strength: 0.1
         duration: 0.12
         frequency: 11
     - rid: 498897237092597886
@@ -410,6 +417,16 @@ MonoBehaviour:
         clip: {fileID: 8300000, guid: 94b2ee3d1c6c4d84d8bfa6812c215819, type: 3}
         volume: 0.6
         pitch: 1
+    - rid: 498897237092597893
+      type: {class: CameraShakeFeedback, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 7c0dcc1bc2c34e72846eeb8f81621fee
+        triggerMode: 1
+        minInterval: 0
+        minStrength: 0
+        strength: 0.05
+        duration: 0.2
+        frequency: 25
     - rid: 498897237848358917
       type: {class: InstantRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
       data:

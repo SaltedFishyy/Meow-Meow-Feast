@@ -98,7 +98,14 @@ namespace AbilityStudio.Playground
             float radius = Mathf.Lerp(_style.MinRadius, _style.Radius, ratio);
             float size = radius * 2 * (_style.Look?.Scale ?? 1);
             float pull = (_style.Pose?.Pullback ?? .4f) * ratio;
-            var center = caster.Position + camera.up * (.64f + .12f * ratio) + dir * (.35f - pull);
+            float offset = .35f - pull;
+            float halfLength = size * .5f * _held.sprite.bounds.size.x / _held.sprite.bounds.size.y;
+            float front = _executor.Walls.Distance(caster.Position, dir);
+            float back = _executor.Walls.Distance(caster.Position, -dir);
+            float fit = Mathf.Min(1, front / Mathf.Max(.001f, halfLength + offset));
+            fit = Mathf.Min(fit, back / Mathf.Max(.001f, halfLength - offset));
+            size *= fit;
+            var center = caster.Position + camera.up * (.64f + .12f * ratio) + dir * (offset * fit);
             var rotation = Facing(camera, dir, _style.Look?.Angle ?? 0);
             center = AboveFloor(center, camera, size * .5f * _held.sprite.bounds.size.magnitude / _held.sprite.bounds.size.y);
             _held.enabled = _charge == null || _style.Pose != null;
@@ -165,6 +172,7 @@ namespace AbilityStudio.Playground
                 var shot = f.Shot;
                 var style = shot.Style;
                 bool skewered = f.Bodies.Count > 0;
+                if (shot.HitWall && !skewered) { End(i); continue; }
                 if (shot.Finished && f.Finish < 0) f.Finish = Math.Max(now, f.HoldEnd);
                 float elapsed = f.Finish < 0 ? 0 : Mathf.Max(0, (float)(now - f.Finish));
                 float duration = skewered ? style.Skewer.Duration : 0;
@@ -175,9 +183,13 @@ namespace AbilityStudio.Playground
                 float alpha = shot.Finished && now >= f.HoldEnd ? (skewered ? 1 - t*t : 0) : 1;
                 var dir = shot.Direction;
                 var point = now < f.HoldEnd ? f.Contact : shot.Position;
-                if (skewered) point += dir * (style.Skewer.Distance * t * (2 - t));
+                if (skewered && !shot.HitWall && t > 0)
+                    point += _executor.Walls.Limit(shot.Position, dir * style.Skewer.Distance, shot.Radius) * (t * (2 - t));
                 float size = shot.Radius * 2 * (style.Look?.Scale ?? 1);
-                float scale = size / f.Model.sprite.bounds.size.y;
+                // The fork tip follows its hit disc. Keep its shaft on this side when firing away from a wall.
+                float available = _executor.Walls.Distance(point, -dir) + shot.Radius;
+                float scale = Mathf.Min(size / f.Model.sprite.bounds.size.y, available / f.Model.sprite.bounds.size.x);
+                size = scale * f.Model.sprite.bounds.size.y;
                 float length = f.Model.sprite.bounds.size.x * scale;
                 float angle = style.Look == null ? 0 : style.Look.Angle + style.Look.Spin * (float)(now - f.Start);
                 var rotation = Facing(camera, dir, angle);
@@ -194,7 +206,7 @@ namespace AbilityStudio.Playground
                     tint.a *= 1 - Mathf.Clamp01(elapsed / style.Trail.Fade);
                     f.Trail.startColor = tint; f.Trail.endColor = Color.clear;
                     f.Trail.SetPosition(0, center);
-                    f.Trail.SetPosition(1, center - dir * Mathf.Min((point - f.Origin).magnitude, style.Trail.Length));
+                    f.Trail.SetPosition(1, center + _executor.Walls.Limit(point, -dir * Mathf.Min((point - f.Origin).magnitude, style.Trail.Length)));
                 }
                 if (!skewered) continue;
                 float gap = Mathf.Min(style.Skewer.Spacing, .73f * length / Mathf.Max(1, f.Bodies.Count - 1));

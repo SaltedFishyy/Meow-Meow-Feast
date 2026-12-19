@@ -41,7 +41,7 @@ namespace AbilityStudio.Playground
 
         internal void Clear() { _view.enabled = false; _caster = null; }
 
-        internal void Draw(double now, Transform camera)
+        internal void Draw(double now, Transform camera, CombatWalls walls)
         {
             if (!_view.enabled) return;
             float lift = _windup > 0 ? Mathf.Clamp01((float)(now - _start) / _windup) : 1;
@@ -55,7 +55,11 @@ namespace AbilityStudio.Playground
             float reach = _push ? .35f + 1.25f * swing : .5f + .32f * swing;
             float raise = Mathf.Sin(lift * Mathf.PI);
             float height = _push ? .7f : 1.2f * (1 - swing) + .88f * raise + .26f * rebound + .1f;
-            Vector3 position = _caster.Position + _direction * (reach * (1 - retract)) + camera.up * height;
+            float scale = (1 - retract) * (1 + .18f * swing);
+            float distance = reach * (1 - retract);
+            float extent = distance + _view.sprite.bounds.extents.magnitude * scale;
+            float fit = extent > 0 ? Mathf.Min(1, walls.Distance(_caster.Position, _direction) / extent) : 1;
+            Vector3 position = _caster.Position + _direction * (distance * fit) + camera.up * height;
             Quaternion rotation;
             if (_push)
             {
@@ -71,7 +75,7 @@ namespace AbilityStudio.Playground
                 rotation = Quaternion.Slerp(raised, Quaternion.identity, swing * (1 - rebound * .3f));
             }
             _view.transform.SetPositionAndRotation(position + Vector3.back * .06f, rotation);
-            _view.transform.localScale = Vector3.one * ((1 - retract) * (1 + .18f * swing));
+            _view.transform.localScale = Vector3.one * (scale * fit);
         }
     }
 }

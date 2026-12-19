@@ -25,6 +25,8 @@ namespace MMF.Core
                 return new Rect((Vector2)transform.position - size * 0.5f, size);
             }
         }
+        /// <summary>Playable space inside the four edge colliders.</summary>
+        public Rect PlayableRect { get; private set; }
         /// <summary>Screen-height fraction below the top of the backpack row.</summary>
         public float BackpackScreenFraction { get; private set; }
         private void Start() { RefreshLayout(); }
@@ -39,6 +41,8 @@ namespace MMF.Core
             _backpackRow.GetWorldCorners(_corners);
             float screenTop = RectTransformUtility.WorldToScreenPoint(null, _corners[1]).y;
             BackpackScreenFraction = Mathf.Clamp01((screenTop - _camera.pixelRect.yMin) / Mathf.Max(1f, _camera.pixelHeight));
+            // Since T022c all four walls sit on the map edge, so the whole map is playable.
+            PlayableRect = rect;
             float half = _wallThickness * 0.5f;
             SetWall(_left, new Vector2(rect.xMin - half, rect.center.y), new Vector2(_wallThickness, rect.height + 2f * _wallThickness));
             SetWall(_right, new Vector2(rect.xMax + half, rect.center.y), new Vector2(_wallThickness, rect.height + 2f * _wallThickness));

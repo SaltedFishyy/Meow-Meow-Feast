@@ -40,6 +40,10 @@ namespace MMF.Combat
                 }
             }
             var origin = SkillPositions.AttackPosition(skill, area, _controller, aim);
+            var walls = _controller.Walls;
+            if (walls.Blocked(_controller.Position, origin)) return;
+            var endpoint = SkillPositions.AreaEndpoint(skill, area, _controller, aim);
+            float clearance = 0;
             var direction = SkillPositions.AreaDirection(skill, area, _controller, aim);
             if (area is CircleAttack circle) Circle(origin, SkillChargeGeometry.Radius(skill, circle, charge), Color.cyan);
             else if (area is LineThrustAttack rectangle)
@@ -47,23 +51,25 @@ namespace MMF.Combat
                 float length = SkillChargeGeometry.Length(skill, rectangle, charge);
                 Rectangle(origin, direction, length, rectangle.Width, Color.cyan);
                 float tip = Mathf.Min(length, rectangle.TipLength);
-                if (tip > 0) Rectangle(SkillChargeGeometry.TipOrigin(origin, direction, length, tip), direction, tip, rectangle.Width, Color.yellow);
+                if (tip > 0) Rectangle(origin, direction, tip, rectangle.Width, Color.yellow, length - tip);
             }
             else if (area is ConeAttack cone)
             {
                 float range = SkillChargeGeometry.Range(skill, cone, charge);
                 float angle = SkillChargeGeometry.Angle(skill, cone, charge);
                 var line = Line(34, true, Color.cyan); Point(line, 0, origin);
-                for (int i = 1; i < 34; i++) Point(line, i, ConeGeometry.ArcPoint(origin, direction, range, angle, (i - 1f) / 32));
+                for (int i = 1; i < 34; i++) Point(line, i, walls.Clip(origin, ConeGeometry.ArcPoint(origin, direction, range, angle, (i - 1f) / 32)));
             }
             else if (area is ProjectileAttack shot)
             {
                 var flight = SkillChargeGeometry.Ballistics(skill, shot, charge);
-                Rectangle(origin, direction, flight.range, flight.radius * 2, Color.cyan);
-                var line = Line(2, false, Color.cyan); Point(line, 0, origin); Point(line, 1, origin + direction * flight.range);
+                clearance = flight.radius;
+                float range = Mathf.Min(flight.range, walls.Distance(origin, direction, clearance));
+                Rectangle(origin, direction, range, clearance * 2, Color.cyan);
+                var line = Line(2, false, Color.cyan); Point(line, 0, origin); Point(line, 1, origin + direction * range);
             }
             // The endpoint marks maximum mouse-targeted cast distance, independently of shape reach.
-            Circle(SkillPositions.AreaEndpoint(skill, area, _controller, aim), .12f, Color.yellow);
+            Circle(walls.Clip(origin, endpoint, clearance), .12f, Color.yellow);
         }
         private LineRenderer Line(int count, bool loop, Color color)
         {
@@ -80,12 +86,13 @@ namespace MMF.Combat
         private void Circle(Vector3 center, float radius, Color color)
         {
             var line = Line(48, true, color);
-            for (int i = 0; i < 48; i++) { float a = i * Mathf.PI * 2 / 48; Point(line, i, center + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * radius); }
+            for (int i = 0; i < 48; i++) { float a = i * Mathf.PI * 2 / 48; Point(line, i, _controller.Walls.Clip(center, center + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * radius)); }
         }
-        private void Rectangle(Vector3 origin, Vector3 direction, float length, float width, Color color)
+        private void Rectangle(Vector3 origin, Vector3 direction, float length, float width, Color color, float start = 0)
         {
-            var line = Line(4, true, color);
-            for (int i = 0; i < 4; i++) Point(line, i, RectangleGeometry.Corner(origin, direction, length, width, i));
+            var line = Line(RectangleGeometry.OutlineSamples, true, color);
+            for (int i = 0; i < line.positionCount; i++)
+                Point(line, i, RectangleGeometry.OutlinePoint(_controller.Walls, origin, direction, length, width, i, start));
         }
         private void OnDisable() { foreach (var line in _lines) if (line != null) line.enabled = false; }
         private void OnDestroy() { if (_material != null) Destroy(_material); }

@@ -75,19 +75,20 @@ namespace MMF.Combat
         {
             var points = new Vector3[48];
             for (int i = 0; i < points.Length; i++)
-            { float angle = i * Mathf.PI * 2 / points.Length; points[i] = center + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0) * radius; }
+            { float angle = i * Mathf.PI * 2 / points.Length; points[i] = _executor.Walls.Clip(center, center + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0) * radius); }
             Outline(points);
         }
         private void Rectangle(Vector3 origin, Vector3 direction, float length, float width)
         {
-            var points = new Vector3[4];
-            for (int i = 0; i < 4; i++) points[i] = RectangleGeometry.Corner(origin, direction, length, width, i);
+            var points = new Vector3[RectangleGeometry.OutlineSamples];
+            for (int i = 0; i < points.Length; i++)
+                points[i] = RectangleGeometry.OutlinePoint(_executor.Walls, origin, direction, length, width, i);
             Outline(points);
         }
         private void Cone(Vector3 origin, Vector3 direction, float range, float angle)
         {
             var points = new Vector3[34]; points[0] = origin;
-            for (int i = 1; i < points.Length; i++) points[i] = ConeGeometry.ArcPoint(origin, direction, range, angle, (i - 1f) / (points.Length - 2));
+            for (int i = 1; i < points.Length; i++) points[i] = _executor.Walls.Clip(origin, ConeGeometry.ArcPoint(origin, direction, range, angle, (i - 1f) / (points.Length - 2)));
             Outline(points);
         }
         private void Clear()

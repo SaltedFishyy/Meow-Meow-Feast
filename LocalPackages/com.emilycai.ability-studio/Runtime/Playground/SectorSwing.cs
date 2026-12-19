@@ -87,7 +87,11 @@ namespace AbilityStudio.Playground
             float angle = _side * ((.5f - sweep) * arc + pull - 7 * Mathf.Sin(recover * Mathf.PI * 2));
             var arm = Quaternion.AngleAxis(angle, Vector3.forward) * direction;
             var hand = caster.Position + camera.up * .58f;
-            var face = hand + arm * (reach * (s.Motion?.Reach ?? 1) * Mathf.Lerp(.62f, 1, windup));
+            float extension = reach * (s.Motion?.Reach ?? 1) * Mathf.Lerp(.62f, 1, windup);
+            // The sprite extends past the impact point. Fit the far rim to the wall.
+            float widthScale = 1.63f * (s.Motion?.Scale ?? 1);
+            float limit = _executor.Walls.Distance(caster.Position, arm);
+            var face = hand + arm * Mathf.Min(extension, limit / Mathf.Max(1, widthScale));
             if (s.Motion != null)
             {
                 var local = camera.InverseTransformDirection(face - hand);
@@ -98,7 +102,7 @@ namespace AbilityStudio.Playground
                 var ray = camera.position - hand;
                 float depth = ray.z < -.001f ? Mathf.Clamp((length * 1.75f + hand.z) / -ray.z, 0, .28f) : 0;
                 var origin = hand + ray * depth;
-                float width = length * 1.63f * (1 - depth) * retract * s.Motion.Scale;
+                float width = length * widthScale * (1 - depth) * retract;
                 _weapon.enabled = retract > 0;
                 _weapon.transform.SetPositionAndRotation(origin + rotation * Vector3.right * (width * (_weapon.sprite.pivot.x / _weapon.sprite.rect.width - .08f)), rotation);
                 _weapon.transform.localScale = Vector3.one * (width / _weapon.sprite.bounds.size.x);
@@ -124,7 +128,8 @@ namespace AbilityStudio.Playground
             for (int i = 0; i < _trail.positionCount; ++i)
             {
                 float u = sweep * i / (_trail.positionCount - 1);
-                _trail.SetPosition(i, ConeGeometry.ArcPoint(hand, direction, s.Range, s.Angle, _side > 0 ? u : 1 - u));
+                var point = ConeGeometry.ArcPoint(caster.Position, direction, s.Range, s.Angle, _side > 0 ? u : 1 - u);
+                _trail.SetPosition(i, _executor.Walls.Clip(caster.Position, point) + camera.up * .58f);
             }
         }
 

@@ -66,7 +66,6 @@ namespace MMF.Player
                 if (_attack != null && TryGetMouseWorldPosition(out Vector2 worldPosition))
                 {
                     if (_attack.HasWorkshopWeapon) _attack.PressWorkshopInput(SkillInputKey.MouseLeft, worldPosition);
-                    else _attack.TryAttack(worldPosition);
                 }
             };
             _gameplay.FindAction("Lift", true).canceled += context =>

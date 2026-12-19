@@ -11,7 +11,6 @@ namespace MMF.Data
         [SerializeField] private Color _color = Color.white;
         [SerializeField] private ItemDefinition _fryingResult = null;
         [SerializeField] private bool _neverExpiresOnGround = false;
-        [SerializeField] private WeaponDefinition _weapon = null;
         [SerializeField] private bool _feedsCustomer = false;
 
         /// <summary>Whether this item can be fed to a customer.</summary>
@@ -29,7 +28,6 @@ namespace MMF.Data
             item._neverExpiresOnGround = true; item._workshopWeapon = skill;
             return item;
         }
-        public WeaponDefinition Weapon => _weapon;
         public bool NeverExpiresOnGround => _neverExpiresOnGround;
         public ItemDefinition FryingResult => _fryingResult;
         public string Id => _id;

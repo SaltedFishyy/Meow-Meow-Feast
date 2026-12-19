@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-18 · T018 · 整理：删掉旧的"物品武器挥砍"代码
+
+**做了什么**（Codex 编写，Claude 审查，一次通过；整理任务，行为不变）
+- 删除：`Data/WeaponDefinition`、`Combat/WeaponArc`、`Combat/SwingFlash`、`Tests/EditMode/WeaponArcTests`（连同 .meta）。旧平底锅物品删掉后，项目里已经没有任何武器定义，这套代码永远不会执行。数值窗口里空的"武器"组也随之消失。
+- `PlayerAttack`：只留"把左键转给武器工坊"的部分（`HasWorkshopWeapon`、`PressWorkshopInput`、`ReleaseWorkshopInput`、`CancelWorkshop`、`TryAttack` → 有工坊武器才 `Press`，否则 false），`Truck` 引用保留给工坊判断"在车里不打怪"。
+- `ItemDefinition` 删 `_weapon` / `Weapon`；`PlayerInputReader` 删左键里永远走不到的 `else TryAttack`；生成器删 "Swing Flash" 物体和 `_weapon` 那一行；队友的 `WorkshopMainSceneTests` 只删用到 `Swung` 的两行。
+- 物品数据 `.asset` 里残留的 `_weapon: {fileID: 0}` 没删（Unity 会忽略，下次保存这些物品时自动消失）。
+
+**审查 / 实测**
+- 编译 0 错误 0 警告；场景生成 3 次，引用 239 个（少了 Swing Flash 的 3 个）、空 0 个，场景里没有 Missing Script；EditMode 76 个测试全部通过（少的 11 个是删掉的 WeaponArcTests）。
+- Play：车外拿夹子左键打团子，团子掉血（10→5，你本地把夹子伤害调成了 5）；车里左键不掉血；切到别的格子没有工坊武器、`TryAttack` 返回 false。没有报错。
+
+---
+
 ## 2026-12-15 · T017c1 · 画面 2.5D ③a：餐车有墙高和车顶，进车前墙和车顶变透明
 
 **做了什么**（Codex 编写，Claude 审查，一次通过）

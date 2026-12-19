@@ -109,17 +109,6 @@ namespace MMF.Editor
             throwData.ApplyModifiedPropertiesWithoutUndo();
             PlayerAttack attack = backpack.gameObject.AddComponent<PlayerAttack>();
             SetReference(attack, "_truck", truck);
-            GameObject swingFlash = new GameObject("Swing Flash");
-            swingFlash.transform.SetParent(backpack.transform, false);
-            MeshFilter flashFilter = swingFlash.AddComponent<MeshFilter>();
-            MeshRenderer flashRenderer = swingFlash.AddComponent<MeshRenderer>();
-            flashRenderer.sharedMaterial = AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat");
-            flashRenderer.sortingOrder = 5;
-            flashRenderer.enabled = false;
-            SwingFlash flash = swingFlash.AddComponent<SwingFlash>();
-            SetReference(flash, "_attack", attack);
-            SetReference(flash, "_meshFilter", flashFilter);
-            SetReference(flash, "_meshRenderer", flashRenderer);
             CreateMonsters(sprite, truck, backpack, arena);
             FollowCamera follow = camera.gameObject.AddComponent<FollowCamera>();
             SetReference(follow, "_tuning", cameraTuning);
@@ -403,7 +392,6 @@ namespace MMF.Editor
             data.FindProperty("_displayName").stringValue = displayName;
             data.FindProperty("_color").colorValue = color;
             data.FindProperty("_fryingResult").objectReferenceValue = fryingResult;
-            data.FindProperty("_weapon").objectReferenceValue = null;
             data.FindProperty("_neverExpiresOnGround").boolValue = false;
             data.ApplyModifiedPropertiesWithoutUndo();
         }

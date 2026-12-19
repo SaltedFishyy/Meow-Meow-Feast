@@ -96,10 +96,8 @@ namespace MMF.Tests.Workshop
                 Assert.That(controller.HasWeapon, Is.True);
                 loadout.EquipPlayerOne(null);
                 Assert.That(controller.HasWeapon, Is.False);
-                int swings = 0; player.Swung += (weapon, aim) => swings++;
                 // No default frying pan remains after unequipping the workshop weapon.
                 Assert.That(player.TryAttack((Vector2)player.transform.position + Vector2.right), Is.False);
-                Assert.That(swings, Is.Zero);
             }
             finally
             {

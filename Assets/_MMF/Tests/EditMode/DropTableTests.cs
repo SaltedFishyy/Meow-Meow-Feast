@@ -70,6 +70,23 @@ namespace MMF.Tests
         }
 
         [TestCase(0f)]
+        [TestCase(1f)]
+        public void GuaranteedAndDisabledEntriesRespectBothEndpoints(float roll)
+        {
+            using var data = new SerializedObject(_table);
+            var entries = data.FindProperty("_entries");
+            entries.GetArrayElementAtIndex(0).FindPropertyRelative("_chance").floatValue = 1f;
+            entries.GetArrayElementAtIndex(1).FindPropertyRelative("_chance").floatValue = 0f;
+            entries.GetArrayElementAtIndex(2).FindPropertyRelative("_item").objectReferenceValue = _items[0];
+            data.ApplyModifiedPropertiesWithoutUndo();
+
+            int draws = 0;
+            _table.Roll(() => { draws++; return roll; }, _results);
+            Assert.That(draws, Is.EqualTo(3));
+            CollectionAssert.AreEqual(roll == 0f ? new[] { _items[0], _items[0] } : new[] { _items[0] }, _results);
+        }
+
+        [TestCase(0f)]
         [TestCase(0.99f)]
         public void DrawsExactlyOncePerEntry(float roll)
         {

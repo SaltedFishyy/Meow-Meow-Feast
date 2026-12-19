@@ -2205,7 +2205,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 979790f611608904db9156d03cec9b03, type: 3}
   m_Name: 
   m_EditorClassIdentifier: MMF.Runtime::MMF.Combat.MonsterDrops
-  _dropTable: {fileID: 11400000, guid: 9c7093435f2c99a428913964701abecb, type: 2}
+  _dropTable: {fileID: 11400000, guid: 2ef227fb55626214e85f7cd8b06ed60a, type: 2}
   _sprite: {fileID: 21300000, guid: 6b6f74c1185da3247b2dda10f83ad4ae, type: 3}
   _shadowSprite: {fileID: 21300000, guid: be4289d97360be14ba5791cf56566db0, type: 3}
   _tuning: {fileID: 11400000, guid: 9eb834686f204fa45959094d62e3d06f, type: 2}
@@ -3297,7 +3297,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 72
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -3979,6 +3979,7 @@ GameObject:
   - component: {fileID: 824266895}
   - component: {fileID: 824266894}
   - component: {fileID: 824266893}
+  - component: {fileID: 824266896}
   m_Layer: 0
   m_Name: Backpack Canvas
   m_TagString: Untagged
@@ -4095,6 +4096,19 @@ MonoBehaviour:
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
   m_PresetInfoIsWorld: 0
+--- !u!114 &824266896
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 824266890}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e92a6e62504a7540b13b9039d560d89, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MMF.Runtime::MMF.UI.HarvestPrompt
+  _player: {fileID: 1740051606}
 --- !u!1 &842818688
 GameObject:
   m_ObjectHideFlags: 0
@@ -5409,7 +5423,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 979790f611608904db9156d03cec9b03, type: 3}
   m_Name: 
   m_EditorClassIdentifier: MMF.Runtime::MMF.Combat.MonsterDrops
-  _dropTable: {fileID: 11400000, guid: e3a3e1a2da3d23040b3f68b4894f1ec3, type: 2}
+  _dropTable: {fileID: 11400000, guid: 959654c4fcf328c4f886f4c7f7885094, type: 2}
   _sprite: {fileID: 21300000, guid: 6b6f74c1185da3247b2dda10f83ad4ae, type: 3}
   _shadowSprite: {fileID: 21300000, guid: be4289d97360be14ba5791cf56566db0, type: 3}
   _tuning: {fileID: 11400000, guid: 9eb834686f204fa45959094d62e3d06f, type: 2}
@@ -5962,7 +5976,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 979790f611608904db9156d03cec9b03, type: 3}
   m_Name: 
   m_EditorClassIdentifier: MMF.Runtime::MMF.Combat.MonsterDrops
-  _dropTable: {fileID: 11400000, guid: e84d8eff3ee55c34bac9482ff79d1dc4, type: 2}
+  _dropTable: {fileID: 11400000, guid: 9e4e0788ab53a8e4e95ad8a0b8b5b942, type: 2}
   _sprite: {fileID: 21300000, guid: 6b6f74c1185da3247b2dda10f83ad4ae, type: 3}
   _shadowSprite: {fileID: 21300000, guid: be4289d97360be14ba5791cf56566db0, type: 3}
   _tuning: {fileID: 11400000, guid: 9eb834686f204fa45959094d62e3d06f, type: 2}
@@ -8127,6 +8141,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1597654059}
   - component: {fileID: 1597654058}
+  - component: {fileID: 1597654060}
   m_Layer: 0
   m_Name: Bounds
   m_TagString: Untagged
@@ -8174,6 +8189,32 @@ Transform:
   - {fileID: 132344464}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1597654060
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1597654057}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9076fbc02df8ab84f8623bdb79e2b8cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MMF.Runtime::MMF.Cooking.HarvestField
+  _tuning: {fileID: 11400000, guid: 00ffe9228454f4344880e92043c17e8d, type: 2}
+  _map: {fileID: 1597654058}
+  _truck: {fileID: 1715104634}
+  _spawnPoints:
+  - {fileID: 398965618}
+  - {fileID: 2067296692}
+  - {fileID: 393404357}
+  - {fileID: 955854511}
+  - {fileID: 1793121892}
+  - {fileID: 697417530}
+  - {fileID: 1641686438}
+  _square: {fileID: 21300000, guid: 6b6f74c1185da3247b2dda10f83ad4ae, type: 3}
+  _circle: {fileID: 21300000, guid: be4289d97360be14ba5791cf56566db0, type: 3}
+  _ground: {fileID: 11400000, guid: 9eb834686f204fa45959094d62e3d06f, type: 2}
 --- !u!1 &1603232478
 GameObject:
   m_ObjectHideFlags: 0
@@ -9023,6 +9064,7 @@ GameObject:
   - component: {fileID: 1740051599}
   - component: {fileID: 1740051598}
   - component: {fileID: 1740051597}
+  - component: {fileID: 1740051606}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -9348,6 +9390,19 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 1
   m_Constraints: 4
+--- !u!114 &1740051606
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1740051589}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 727f97e9dedff954ca7d1aa9c059884a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MMF.Runtime::MMF.Player.PlayerHarvest
+  _field: {fileID: 1597654060}
 --- !u!1 &1751172116
 GameObject:
   m_ObjectHideFlags: 0

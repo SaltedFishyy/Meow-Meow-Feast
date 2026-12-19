@@ -20,6 +20,7 @@ namespace MMF.Player
         private PlayerMovement _movement;
         private PlayerBackpack _backpack;
         private PlayerInteractor _interactor;
+        private PlayerHarvest _harvest;
         private PlayerAttack _attack;
         private WorkshopWeaponController _weapon;
         private float _attackSpeed = 1f;
@@ -33,6 +34,7 @@ namespace MMF.Player
             _movement = GetComponent<PlayerMovement>();
             _backpack = GetComponent<PlayerBackpack>();
             _interactor = GetComponent<PlayerInteractor>();
+            _harvest = GetComponent<PlayerHarvest>();
             _attack = GetComponent<PlayerAttack>();
             _throw = GetComponent<PlayerThrow>();
             _camera = Camera.main;
@@ -55,7 +57,12 @@ namespace MMF.Player
             _gameplay.FindAction("ScrollSlot", true).performed += context => _backpack?.ScrollSlot(context.ReadValue<float>());
             _gameplay.FindAction("Dash", true).performed += context =>
                 _movement.TryDash(_moveAction.ReadValue<Vector2>());
-            _gameplay.FindAction("PlaceInPan", true).performed += context => _panDrag?.TryPlaceSelected();
+            var interact = _gameplay.FindAction("PlaceInPan", true);
+            interact.performed += context =>
+            {
+                if (_harvest == null || !_harvest.TryBegin()) _panDrag?.TryPlaceSelected();
+            };
+            interact.canceled += context => _harvest?.Cancel();
             _gameplay.FindAction("Drop", true).performed += context => { if (_interactor == null || _interactor.CanDrop) _backpack?.Drop(); };
             _gameplay.FindAction("Throw", true).performed += context =>
             {
@@ -144,6 +151,7 @@ namespace MMF.Player
 
         private void OnDisable()
         {
+            _harvest?.Cancel();
             CancelSlotInput();
             _attackSpeed = 1f;
             _gameplay?.Disable();

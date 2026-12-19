@@ -13,6 +13,7 @@ namespace AbilityStudio.Runtime
         internal Vector3 Direction, Origin;
         internal KnockbackEffect Knockback;
         internal float Radius;
+        internal readonly HashSet<EffectModule> ComboScaled = new();
         internal readonly HashSet<HitFeedbackEffect> FiredFeedback = new HashSet<HitFeedbackEffect>();
         internal readonly List<EffectModule> Modules = new List<EffectModule>();
         internal readonly Dictionary<EffectModule, Vector3> Destinations = new Dictionary<EffectModule, Vector3>();

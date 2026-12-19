@@ -13,6 +13,55 @@ namespace AbilityStudio.Runtime
         private int _generation;
         private SkillKind _kind;
         private bool _weaponMode;
+        private SkillDefinition _repeat;
+        private ISkillCaster _repeatCaster;
+        private Vector3 _repeatAim;
+        private int _repeatGeneration;
+        private double _repeatAt;
+        /// <summary>Whether the normal button is held for automatic attacks.</summary>
+        public bool Repeating => _repeat != null && _repeatGeneration == _executor.Generation;
+
+        /// <summary>Starts a physical button press. Programmatic Press remains a single attack.</summary>
+        public CastResult PressHeld(SkillDefinition skill, ISkillCaster caster, Vector3 aim, SkillKind slot)
+        {
+            bool continuous = skill != null && slot == SkillKind.NormalAttack &&
+                skill.ReleaseFor(slot) is InstantRelease instant && instant.Repeat == 1;
+            if (slot == SkillKind.SpecialAttack && Repeating && Buffered && _kind == SkillKind.NormalAttack)
+                _queued = null;
+            var result = Press(skill, caster, aim, slot);
+            if (continuous && !IsCharging && result != CastResult.Invalid && result != CastResult.Stunned)
+            {
+                _repeat = skill; _repeatCaster = caster; _repeatAim = aim - caster.Position;
+                _repeatGeneration = _executor.Generation;
+                ScheduleRepeat();
+            }
+            return result;
+        }
+
+        /// <summary>Releasing the button must not cancel a queued special attack.</summary>
+        public void StopRepeat()
+        {
+            // A buffered physical tap is independent of the held-button repeat.
+            _repeat = null;
+            _repeatCaster = null;
+        }
+
+        private void ScheduleRepeat() => _repeatAt = _executor.Time +
+            _executor.CooldownRemaining(_repeat, _repeatCaster, SkillKind.NormalAttack);
+
+        private void RepeatNormal()
+        {
+            if (!Repeating || _executor.Time + 1e-6 < _repeatAt || _executor.Busy(_repeatCaster)) return;
+            if (_repeatCaster is Object obj && obj == null || _repeatCaster is ISkillTarget actor && !actor.IsAlive ||
+                _repeatCaster is IStatusReceiver status && status.IsStunned ||
+                !(_repeat.ReleaseFor(SkillKind.NormalAttack) is InstantRelease release) || release.Repeat != 1)
+            { StopRepeat(); return; }
+            var aim = _repeatCaster.Position + _repeatAim;
+            if (_repeatCaster is ILaunchAim pointer) aim = pointer.LaunchAim(aim);
+            _executor.TryCast(_repeat, _repeatCaster, aim, 0, SkillKind.NormalAttack);
+            if (Repeating) ScheduleRepeat();
+        }
+
         private SkillDefinition _queued;
         private Vector3 _queuedAim;
         private double _readyAt;
@@ -59,7 +108,8 @@ namespace AbilityStudio.Runtime
                 }
                 return busy ? CastResult.Busy : CastResult.OnCooldown;
             }
-            Cancel();
+            if (selectedRelease is ChargeRelease || selectedSlot != SkillKind.SpecialAttack || !Repeating) Cancel();
+            else _queued = null;
             _caster = caster;
             if (!(selectedRelease is ChargeRelease charge)) return _executor.TryCast(skill, caster, aim, 0, selectedSlot);
             _chargeSpeed = skill.AreaGraph ? skill.AttacksFor(selectedSlot).Min(a => a.MovePercent) / 100f : 1f;
@@ -86,7 +136,7 @@ namespace AbilityStudio.Runtime
                     _executor.TryCast(queued, _caster, _caster.Position + _queuedAim, 0, _kind);
                 return;
             }
-            if (!IsCharging) return;
+            if (!IsCharging) { RepeatNormal(); return; }
             if (!Valid) { Cancel(); return; }
             bool wasFull = _elapsed >= _duration;
             if (float.IsFinite(deltaTime) && deltaTime > 0) _elapsed = Mathf.Min(_duration, _elapsed + deltaTime);
@@ -100,6 +150,6 @@ namespace AbilityStudio.Runtime
             var slot = _kind; Cancel(); return _executor.TryCast(skill, caster, aim, ratio, slot);
         }
         /// <summary>Cancels without damage or spending cooldown.</summary>
-        public void Cancel() { _queued = null; _skill = null; _elapsed = 0; }
+        public void Cancel() { StopRepeat(); _queued = null; _skill = null; _elapsed = 0; }
     }
 }

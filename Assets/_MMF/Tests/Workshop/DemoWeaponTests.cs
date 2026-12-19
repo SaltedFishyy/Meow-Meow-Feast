@@ -342,6 +342,8 @@ namespace MMF.Tests.Workshop
                 Lifecycle(monster, "Awake"); Lifecycle(monster, "OnEnable");
                 target = monster.GetComponent<MMF.Combat.MonsterSkillTarget>();
                 Lifecycle(target, "Awake"); Lifecycle(target, "OnEnable");
+                // Exercise the lethal route independently of the current enemy health tuning.
+                if (target.CurrentHp > 10) target.ApplyDamage(target.CurrentHp - 10, this);
                 int deaths = 0;
                 monster.Died += _ => deaths++;
                 var center = truck.transform.position;
@@ -555,6 +557,259 @@ namespace MMF.Tests.Workshop
                 Assert.That(_targets[i].CurrentHp, Is.EqualTo(i < hits ? 100 - damage : 100).Within(.001f));
         }
 
+        [InitializeOnLoadMethod]
+        private static void StartKnifeChecks()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || SessionState.GetBool("MMF.KnifeQA.3", false)) return;
+            SessionState.SetBool("MMF.KnifeQA.3", true);
+            EditorApplication.delayCall += CheckKnife;
+        }
+        private static void CheckKnife()
+        {
+            const string log = "Temp/MMF-KnifeQA3.txt";
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            System.IO.File.WriteAllText(log, "Start\n");
+            try { MMF.Editor.WeaponWorkshop.DemoWeaponBuilder.UpgradeKnife(); }
+            catch (Exception e) { System.IO.File.AppendAllText(log, e.ToString()); return; }
+            int count = 0, failed = 0;
+            foreach (var method in typeof(DemoWeaponTests).GetMethods())
+            {
+                var cases = method.GetCustomAttributes(typeof(TestCaseAttribute), false).Cast<TestCaseAttribute>().Select(a => a.Arguments).ToList();
+                if (method.IsDefined(typeof(TestAttribute), false)) cases.Add(Array.Empty<object>());
+                foreach (var args in cases)
+                {
+                    var test = new DemoWeaponTests();
+                    test.SetUp();
+                    try { method.Invoke(test, args); count++; }
+                    catch (Exception error)
+                    {
+                        Debug.LogError(method.Name + " " + string.Join(", ", args) + " " + (error.InnerException ?? error));
+                        System.IO.File.AppendAllText(log, method.Name + " " + string.Join(", ", args) + " " + (error.InnerException ?? error) + "\n");
+                        failed++;
+                    }
+                }
+            }
+            System.IO.File.AppendAllText(log, "Passed " + count + " Failed " + failed);
+            Debug.Log("工坊武器与菜刀测试通过 " + count + " 项，失败 " + failed + " 项。");
+        }
+
+        [TestCase(0, 12)]
+        [TestCase(1, 13)]
+        [TestCase(2, 14)]
+        [TestCase(3, 16)]
+        [TestCase(4, 18)]
+        [TestCase(5, 20)]
+        public void KnifeFinisherConsumesOnceAndScalesEveryTarget(int layers, int damage)
+        {
+            var skill = Load("Knife");
+            var target = Add(1);
+            int ready = 0;
+            _executor.SwingSound += sound => { if (sound.Clip.name == "KnifeReady") ready++; };
+            for (int i = 0; i < layers; ++i)
+            {
+                Assert.That(_session.Press(skill, this, _aim), Is.EqualTo(CastResult.Success));
+                Tick(.031f); Tick(.17f);
+                Assert.That(target.CurrentHp, Is.EqualTo(100 - (i + 1) * 6));
+            }
+            Assert.That(ready, Is.EqualTo(layers == 5 ? 1 : 0));
+            var other = Add(1.8f);
+            var feedback = new List<HitFeedbackRequest>();
+            _executor.FeedbackRequested += feedback.Add;
+            Assert.That(_session.Press(skill, this, _aim, SkillKind.SpecialAttack), Is.EqualTo(CastResult.Success));
+            var swing = _executor.PendingSwing(this);
+            Assert.That(swing.Range, Is.EqualTo(2 + .1f * layers).Within(.001f));
+            Assert.That(swing.Angle, Is.EqualTo(150 + 6 * layers).Within(.001f));
+            Tick(.11f);
+            Assert.That(_executor.ComboHits(this, skill), Is.EqualTo(layers));
+            Assert.That(feedback, Is.Empty);
+            Tick(.011f);
+            Assert.That(_executor.ComboHits(this, skill), Is.Zero);
+            Assert.That(target.CurrentHp, Is.EqualTo(100 - layers * 6 - damage));
+            Assert.That(other.CurrentHp, Is.EqualTo(100 - damage));
+            Assert.That(other.Position.x, Is.EqualTo(2.1f + .06f * layers).Within(.001f));
+            Assert.That(feedback.Count(h => h.Effect is CameraShakeFeedback), Is.EqualTo(layers == 5 ? 1 : 0));
+            Assert.That(feedback.Count(h => h.Effect is HitStopFeedback), Is.EqualTo(1));
+            Assert.That(feedback.Count(h => h.Effect is HitAudioFeedback), Is.EqualTo(1));
+            Assert.That(other.IsStunned, Is.False);
+        }
+
+        [Test]
+        public void KnifeReaimsEachCutAcrossTargetsAndStopsOnRelease()
+        {
+            using var world = new AbilityStudio.Editor.PlaygroundSimulation();
+            var skill = Load("Knife");
+            world.Bind(skill);
+            world.SetPracticeHealth(50);
+            var a = world.AddDummy(world.Position + Vector3.right * 1.5f);
+            var b = world.AddDummy(world.Position + Vector3.left * 1.5f);
+            Assert.That(a.Radius, Is.EqualTo(.4f).Within(.001f));
+            world.SetAim(b.Position);
+            world.Press(SkillKind.NormalAttack);
+            world.SetAim(a.Position);
+            world.Tick(.031f);
+            Assert.That(a.CurrentHp, Is.EqualTo(44));
+            Assert.That(a.FlashRemaining, Is.Positive);
+            world.Tick(.17f);
+            world.SetAim(b.Position);
+            world.Tick(.031f);
+            Assert.That(b.CurrentHp, Is.EqualTo(44));
+            Assert.That(world.Executor.ComboHits(world, skill), Is.EqualTo(2));
+            world.StopRepeat();
+            world.Tick(.21f); world.Tick(.1f);
+            Assert.That(b.CurrentHp, Is.EqualTo(44));
+            Assert.That(a.Position.x, Is.EqualTo(1.55f).Within(.001f));
+            world.Tick(1);
+            Assert.That(world.Executor.ComboHits(world, skill), Is.Zero);
+        }
+
+        [Test]
+        public void KnifePrefersAimAndDoesNotBuildThroughCoverOrAfterUnequip()
+        {
+            var skill = Load("Knife");
+            var side = Add(1); side.Position += Vector3.up * .45f;
+            var aimed = Add(1.6f);
+            _session.Press(skill, this, _aim);
+            Tick(.04f);
+            Assert.That(side.CurrentHp, Is.EqualTo(100));
+            Assert.That(aimed.CurrentHp, Is.EqualTo(94));
+            Tick(.17f);
+            _executor.Walls.Solids = new[] { new Rect(.5f, -1, .1f, 2) };
+            _session.Press(skill, this, _aim);
+            Tick(.21f);
+            Assert.That(_executor.ComboHits(this, skill), Is.EqualTo(1));
+            _session.Press(skill, this, _aim, SkillKind.SpecialAttack);
+            Tick(.18f);
+            Assert.That(_executor.ComboHits(this, skill), Is.Zero);
+            _executor.Walls.Solids = Array.Empty<Rect>();
+            _session.Press(skill, this, _aim);
+            _executor.ClearCombo(this);
+            Tick(.04f);
+            Assert.That(_executor.ComboHits(this, skill), Is.Zero);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void KnifePreviewSlicesIntoTwoComplementaryHalves(bool finisher)
+        {
+            using var renderer = new AbilityStudio.Editor.PlaygroundPreviewRenderer();
+            var world = renderer.Simulation;
+            var skill = Load("Knife");
+            world.Bind(skill);
+            world.SetPracticeHealth(finisher ? 50 : 6);
+            var enemy = world.AddDummy(world.Position + Vector3.right * 1.3f + Vector3.up * .3f);
+            world.SetAim(enemy.Position);
+            var sounds = new List<string>();
+            world.Executor.FeedbackRequested += hit => { if (hit.Effect is HitAudioFeedback audio) sounds.Add(audio.Clip.name); };
+            world.Press(SkillKind.NormalAttack);
+            world.Tick(.031f);
+            renderer.Feedback.DrawWeapons();
+            if (finisher)
+            {
+                for (int i = 1; i < 5; ++i)
+                {
+                    world.Tick(.17f); world.Tick(.031f);
+                    renderer.Feedback.DrawWeapons();
+                }
+                Assert.That(enemy.CurrentHp, Is.EqualTo(20));
+                Assert.That(sounds.Distinct().Count(), Is.EqualTo(3));
+                Assert.That(world.Press(SkillKind.SpecialAttack), Is.EqualTo(CastResult.Buffered));
+                world.Tick(.071f);
+                world.Tick(.121f);
+                Assert.That(sounds.Last(), Is.EqualTo("KnifeFinish"));
+                Assert.That(world.Executor.ComboHits(world, skill), Is.Zero);
+            }
+            world.StopRepeat();
+            Assert.That(enemy.IsAlive, Is.False);
+            world.Tick(.04f); renderer.Feedback.DrawWeapons();
+            MeshFilter[] Halves() => world.Scene.GetRootGameObjects().SelectMany(go =>
+                go.GetComponentsInChildren<MeshFilter>()).Where(s => s.name == "致死切片").ToArray();
+            var pieces = Halves();
+            Assert.That(pieces.Length, Is.EqualTo(2));
+            Assert.That(Vector3.Distance(pieces[0].transform.position, pieces[1].transform.position), Is.GreaterThan(.05f));
+            foreach (var piece in pieces)
+            {
+                var vertices = piece.sharedMesh.vertices;
+                var indices = piece.sharedMesh.triangles;
+                float area = 0;
+                for (int i = 0; i < indices.Length; i += 3)
+                {
+                    var a = vertices[indices[i]];
+                    area += Mathf.Abs(Vector3.Cross(vertices[indices[i + 1]] - a, vertices[indices[i + 2]] - a).z) * .5f;
+                }
+                Assert.That(area, Is.EqualTo(.5f).Within(.01f), string.Join(", ", vertices) + " / " + string.Join(", ", indices));
+            }
+            world.Tick(.3f); renderer.Feedback.DrawWeapons();
+            Assert.That(Halves(), Is.Empty);
+        }
+
+        [Test]
+        public void KnifeComboKillsOneRealDumplingAndClearsOnReset()
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene("Assets/_MMF/Scenes/Prototype.unity");
+            MMF.Combat.Monster monster = null;
+            MMF.Combat.MonsterSkillTarget target = null;
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            void Lifecycle(Component component, string method) => component.GetType().GetMethod(method, flags).Invoke(component, null);
+            try
+            {
+                monster = scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<MMF.Combat.Monster>(true))
+                    .First(m => m.name.StartsWith("Cursed Dumpling", StringComparison.Ordinal));
+                monster.gameObject.SetActive(true);
+                Lifecycle(monster, "Awake"); Lifecycle(monster, "OnEnable");
+                target = monster.GetComponent<MMF.Combat.MonsterSkillTarget>();
+                Lifecycle(target, "Awake"); Lifecycle(target, "OnEnable");
+                monster.transform.position = Vector3.right * 1.4f;
+                var roster = new ListTargetProvider();
+                roster.Add(target);
+                _executor = new SkillExecutor(this, roster);
+                _session = new SkillReleaseSession(_executor);
+                var skill = Load("Knife");
+                int deaths = 0, slices = 0;
+                monster.Died += _ => deaths++;
+                _executor.FeedbackRequested += hit => { if (hit.Effect is SliceFeedback) slices++; };
+                Assert.That(target.CurrentHp, Is.EqualTo(50));
+                _session.PressHeld(skill, this, _aim, SkillKind.NormalAttack);
+                for (int i = 0; i < 5; ++i)
+                {
+                    if (i > 0) Tick(.17f);
+                    Tick(.031f);
+                }
+                Assert.That(target.CurrentHp, Is.EqualTo(20));
+                Assert.That(_session.PressHeld(skill, this, _aim, SkillKind.SpecialAttack), Is.EqualTo(CastResult.Buffered));
+                Tick(.071f); Tick(.121f);
+                Assert.That((deaths, slices), Is.EqualTo((1, 1)));
+                Assert.That(target.IsAlive, Is.False);
+                _executor.Reset();
+                Tick(.5f);
+                Assert.That(_session.Repeating, Is.False);
+                Assert.That(_executor.ComboHits(this, skill), Is.Zero);
+                Assert.That(_executor.PendingSwing(this), Is.Null);
+            }
+            finally
+            {
+                if (target != null) Lifecycle(target, "OnDisable");
+                if (monster != null) Lifecycle(monster, "OnDisable");
+                UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        [Test]
+        public void KnifeRejectsCrossBranchFeedbackAndInvalidMeter()
+        {
+            var skill = UnityEngine.Object.Instantiate(Load("Knife"));
+            try
+            {
+                var meter = skill.Responses.OfType<ComboCounter>().Single();
+                meter.Timeout = 0;
+                Assert.That(SkillValidator.HasErrors(skill), Is.True);
+                meter.Timeout = 1.2f;
+                var shake = skill.Effects.OfType<CameraShakeFeedback>().Single();
+                skill.SetBinding(meter.ModuleId, shake.ModuleId, BindingRules.Combo, BindingRules.Combo);
+                Assert.That(SkillValidator.HasErrors(skill), Is.True);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(skill); }
+        }
+
         [Test]
         public void KnifeSingleHitSurvivesLongFrame()
         {
@@ -741,6 +996,8 @@ namespace MMF.Tests.Workshop
                 Lifecycle(target, "Awake"); Lifecycle(target, "OnEnable");
                 var point = new Vector3(2, 1, 0);
                 monster.transform.position = point;
+                // Exercise the lethal route independently of the current enemy health tuning.
+                if (target.CurrentHp > 10) target.ApplyDamage(target.CurrentHp - 10, this);
                 int deaths = 0;
                 monster.Died += _ => deaths++;
                 var roster = new ListTargetProvider();

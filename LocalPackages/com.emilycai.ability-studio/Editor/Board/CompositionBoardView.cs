@@ -264,6 +264,7 @@ namespace AbilityStudio.Editor.Board.GraphView
                         Input(BindingRules.Charge, "距离比例", "固定攻击距离", typeof(float));
                         Input(BindingRules.AngleCharge, "角度比例", "固定扇形角度", typeof(float));
                     }
+                    Input(BindingRules.Spend, "收割强化", "不消耗连击，使用基础参数", typeof(ComboFinisher));
                     Output("挥击表现", typeof(SwingModule), ":" + BindingRules.Swing);
                 }
                 if (!_skill.IntegratedAttacks && BindingRules.ScalesWithCharge(module))
@@ -290,8 +291,17 @@ namespace AbilityStudio.Editor.Board.GraphView
                     Output("满蓄首次命中", typeof(EffectModule), ":" + BindingRules.FullFirst);
                 }
                 if (!_skill.IntegratedAttacks && module is PierceResponse) Input(BindingRules.Charge, "穿透比例", "固定穿透次数", typeof(float));
-                if (module is SwingModule) Input(BindingRules.Swing, "扇形挥击", "不播放此表现", typeof(SwingModule));
+                if (module is ComboCounter || module is ComboFinisher)
+                    Output("连击比例", typeof(ComboCounter), ":combo");
+                if (module is ComboFinisher)
+                {
+                    Input(BindingRules.Combo, "连击计数", "不消耗连击", typeof(ComboCounter));
+                    Output("收割强化", typeof(ComboFinisher), ":spend");
+                }
+                else if (module is SwingModule) Input(BindingRules.Swing, "扇形挥击", "不播放此表现", typeof(SwingModule));
                 else if (module is HitResponseModule) Input(BindingRules.Projectile, "投射物", "未连接时不生效", typeof(HitResponseModule));
+                if (BindingRules.ScalesWithCharge(module) && !(module is LaunchFeedback))
+                    Input(BindingRules.Combo, module is CameraShakeFeedback ? "仅满层" : "连击比例", "使用常规数值", typeof(ComboCounter));
                 if (module is EffectModule)
                     Input(BindingRules.Targets, "目标", "未连接，不生效", typeof(EffectModule));
                 if (module is PullEffect)

@@ -151,7 +151,14 @@ namespace MMF.Combat
 
         private void LateUpdate()
         {
-            if (!_windingUp || _monster.IsHitFlashing)
+            // Preserve the wind-up signal even during repeated short flashes.
+            if (_windingUp && _monster.IsHitFlashing)
+            {
+                _renderer.color = Color.Lerp(_warningColor, Color.white, .45f);
+                _warningApplied = true;
+                return;
+            }
+            if (!_windingUp)
             {
                 ClearWarning();
                 return;
@@ -165,7 +172,7 @@ namespace MMF.Combat
         private void ClearWarning()
         {
             if (!_warningApplied) return;
-            if (!_monster.IsHitFlashing) _renderer.color = _definition.Color;
+            _renderer.color = _monster.IsHitFlashing ? Color.white : _definition.Color;
             _warningApplied = false;
         }
     }

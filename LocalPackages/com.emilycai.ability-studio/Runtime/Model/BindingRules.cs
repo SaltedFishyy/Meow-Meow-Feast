@@ -7,6 +7,7 @@ namespace AbilityStudio.Model
         public const string Trigger = "trigger", Normal = "normal", Special = "special", Cast = "cast", Endpoint = "endpoint";
         public const string Release = "release";
         public const string Charge = "charge";
+        public const string Combo = "combo", Spend = "spend";
         public const string AngleCharge = "angleCharge", Swing = "swing";
         /// <summary>Effects with a separate charge input for their own parameters.</summary>
         public static bool ScalesWithCharge(SkillModule module) => module is KnockbackEffect || module is LaunchFeedback ||
@@ -50,13 +51,19 @@ namespace AbilityStudio.Model
             if (input == Cast) return skill.WeaponMode && !skill.IntegratedAttacks && source is ReleaseModule && target is AttackModule && sourcePort == "";
             if ((source is ReleaseModule || (skill.IntegratedAttacks && source is AttackModule)) && sourcePort == Endpoint) return skill.WeaponMode && ((input == Position && target is AttackModule) || (input == Destination && target is PullEffect));
             if (input == Release) return !skill.WeaponMode && source is ReleaseModule && targetId == SkillDefinition.CoreLayoutId && sourcePort == "";
+            if (input == Spend) return sourcePort == Spend && source is ComboFinisher && target is ConeAttack;
+            if (input == Combo && sourcePort == Combo)
+                return source is ComboCounter && target is ComboFinisher ||
+                    (source is ComboCounter || source is ComboFinisher) && ScalesWithCharge(target) && !(target is LaunchFeedback);
+            if (input == Targets && (target is CutFeedback || target is SliceFeedback))
+                return source is ConeAttack && sourcePort == "";
             if (input == Swing) return source is ConeAttack && target is SwingModule && sourcePort == Swing;
             if (input == AngleCharge) return !skill.IntegratedAttacks && source is ChargeRelease && target is ConeAttack && sourcePort == Charge;
             if (input == Charge) return !skill.IntegratedAttacks && source is ChargeRelease && (target is LineThrustAttack || target is CircleAttack || target is ConeAttack || target is ProjectileAttack || target is PierceResponse || ScalesWithCharge(target)) && sourcePort == Charge;
             if (source is ProjectileAttack && input == Targets && (sourcePort == Pierced || sourcePort == Terminal || sourcePort == FullFirst))
                 return target is HitFeedbackEffect;
             if (sourcePort != "" && !(source is LineThrustAttack && input == Targets && (sourcePort == BodyTargets || sourcePort == TipTargets))) return false;
-            if (input == Projectile) return source is ProjectileAttack && target is HitResponseModule && !(target is SwingModule);
+            if (input == Projectile) return source is ProjectileAttack && target is HitResponseModule && !(target is SwingModule) && !(target is ComboFinisher);
             bool isPosition = source is PositionModule || sourceId == SkillDefinition.CoreLayoutId;
             if (input == Origin) return isPosition && target is AttackModule;
             if (input == Position) return isPosition && target is AttackModule;

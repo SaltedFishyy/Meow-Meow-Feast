@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AbilityStudio.Model;
 using AbilityStudio.Runtime;
 using AbilityStudio.Playground;
@@ -24,6 +25,7 @@ namespace AbilityStudio.Editor
         private ToolbarToggle _move;
         private readonly List<Label> _labels = new List<Label>();
         private readonly HashSet<KeyCode> _keys = new HashSet<KeyCode>();
+        private int _repeatMouse = -1;
         private int _heldMouse = -1;
         private KeyCode _heldKeyboard;
         private bool _spaceHeld, _visible = true, _transitioning, _failed;
@@ -118,17 +120,25 @@ namespace AbilityStudio.Editor
                 var slot = _skill != null && _skill.AreaGraph ? _skill.SlotForKey(authored.Value).Value : evt.button == 1 ? SkillKind.SpecialAttack : SkillKind.NormalAttack;
                 if (_skill != null && !_skill.WeaponMode && slot != _skill.Kind) return;
                 var result = _preview.Simulation.Press(slot); ShowResult(result);
+                if (slot == SkillKind.NormalAttack && _preview.Simulation.Repeating)
+                { _repeatMouse = evt.button; _viewport.CaptureMouse(); }
                 if (result == CastResult.Charging) { _heldMouse = evt.button; _viewport.CaptureMouse(); }
                 evt.StopPropagation();
             });
             _viewport.RegisterCallback<MouseUpEvent>(evt =>
             {
+                if (_repeatMouse == evt.button)
+                {
+                    _repeatMouse = -1; _preview?.Simulation.StopRepeat();
+                    if (_heldMouse < 0) _viewport.ReleaseMouse();
+                    evt.StopPropagation(); return;
+                }
                 if (_heldMouse != evt.button) return;
                 Aim(evt.localMousePosition); _heldMouse = -1;
                 if (_preview != null && !_paused) ShowResult(_preview.Simulation.Release());
                 _viewport.ReleaseMouse(); evt.StopPropagation();
             });
-            _viewport.RegisterCallback<MouseCaptureOutEvent>(_ => { if (_heldMouse >= 0) ClearInput(); });
+            _viewport.RegisterCallback<MouseCaptureOutEvent>(_ => { if (_heldMouse >= 0 || _repeatMouse >= 0) ClearInput(); });
             _viewport.RegisterCallback<KeyDownEvent>(evt =>
             {
                 if (evt.keyCode == KeyCode.Escape) { ClearInput(); evt.StopPropagation(); return; }
@@ -146,6 +156,7 @@ namespace AbilityStudio.Editor
             {
                 if (!IsInputKey(evt.keyCode)) return;
                 _keys.Remove(evt.keyCode);
+                if (evt.keyCode == _heldKeyboard && _repeatMouse < 0) _preview?.Simulation.StopRepeat();
                 if (evt.keyCode == _heldKeyboard && _spaceHeld)
                 { _spaceHeld = false; if (_preview != null && !_paused) ShowResult(_preview.Simulation.Release()); }
                 evt.StopPropagation();
@@ -170,7 +181,7 @@ namespace AbilityStudio.Editor
         }
         private void ClearInput()
         {
-            _keys.Clear(); _heldMouse = -1; _spaceHeld = false;
+            _keys.Clear(); _heldMouse = _repeatMouse = -1; _spaceHeld = false;
             _preview?.Simulation.Cancel();
             if (_viewport != null && _viewport.HasMouseCapture()) _viewport.ReleaseMouse();
         }
@@ -203,6 +214,8 @@ namespace AbilityStudio.Editor
                 _status.text = errors.Count > 0 ? string.Join("\n", errors) : (_paused ? "预览已暂停" : "独立运行") +
                     " · 普通冷却 " + world.Executor.CooldownRemaining(_skill, world, SkillKind.NormalAttack).ToString("0.0") +
                     "s" + (_skill != null && _skill.DualAttack ? " · 特殊冷却 " + world.Executor.CooldownRemaining(_skill, world, SkillKind.SpecialAttack).ToString("0.0") + "s" : "") + (world.IsCharging ? " · 蓄力 " + (world.ChargeRatio * 100).ToString("0") + "%" : "");
+                if (_skill != null && _skill.Responses.OfType<ComboCounter>().FirstOrDefault() is ComboCounter meter)
+                    _status.text += " · 连击 " + world.Executor.ComboHits(world, _skill) + "/" + meter.Limit;
                 _feedback.text = string.IsNullOrEmpty(_preview.Feedback.LastMessage)
                     ? "命中音效使用技能节点设置的音量和音调。" : _preview.Feedback.LastMessage;
                 while (_labels.Count < world.Targets.Count)

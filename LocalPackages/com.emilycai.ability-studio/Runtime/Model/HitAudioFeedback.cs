@@ -12,6 +12,10 @@ namespace AbilityStudio.Model
         [SerializeField] private AudioClip fullClip;
         /// <summary>Optional impact clip at maximum charge.</summary>
         public AudioClip FullClip { get => fullClip; set => fullClip = value; }
+        [SerializeField] private AudioClip alternate, third;
+        /// <summary>Optional second and third variants rotated on real contacts.</summary>
+        public AudioClip Alternate { get => alternate; set => alternate = value; }
+        public AudioClip Third { get => third; set => third = value; }
         [SerializeField] private AudioClip clip;
         [SerializeField] private float volume = 1;
         [SerializeField] private float pitch = 1;

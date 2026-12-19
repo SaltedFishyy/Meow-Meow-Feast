@@ -23,6 +23,7 @@ namespace AbilityStudio.Playground
         private readonly Material _ink;
         private readonly BoardSwing _swing;
         private readonly SectorSwing _sector;
+        private readonly BladeCuts _cuts;
         private readonly ProjectilePresentation _projectiles;
         private readonly bool _editor;
 
@@ -40,6 +41,7 @@ namespace AbilityStudio.Playground
             _square.hideFlags = HideFlags.HideAndDontSave;
             _ink = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.HideAndDontSave };
             _swing = new BoardSwing(SpriteView("砧板", _board, 24));
+            _cuts = new BladeCuts(SpriteView, Remove, _square, executor.Walls, Child, _ink);
             _sector = new SectorSwing(executor, clock, _ink, SpriteView, Remove);
             _projectiles = new ProjectilePresentation(executor, clock, _ink, _square, SpriteView, Remove, appearance);
             executor.AttackStarted += Begin;
@@ -75,6 +77,12 @@ namespace AbilityStudio.Playground
                     else if (hit.Swing != null) _sector.Stop(hit.Swing, stop.Duration);
                     else _swing.StopAtContact(_clock.Time, stop.Duration);
                     break;
+                case CutFeedback _:
+                case SliceFeedback _:
+                    var victim = _appearance(hit.Target);
+                    float height = victim.body == null ? hit.Target.Radius * 2 : victim.body.lossyScale.y;
+                    _cuts.Show(hit, _camera == null ? null : _camera.transform, _clock.Time, victim.sprite, victim.tint, height, _sector.Side);
+                    break;
                 case LaunchFeedback _:
                     var look = _appearance(hit.Target);
                     var copy = SpriteView("致死击飞", look.sprite != null ? look.sprite : _square, 23);
@@ -106,7 +114,8 @@ namespace AbilityStudio.Playground
             double now = _clock.Time;
             var camera = _camera.transform;
             _swing.Draw(now, camera, _executor.Walls);
-            _sector.Draw(now, camera);
+            _sector.Draw(now, camera, _camera.orthographic);
+            _cuts.Draw(now, camera);
             _projectiles.Draw(now, camera);
             for (int i = _poses.Count - 1; i >= 0; --i)
             {
@@ -207,6 +216,7 @@ namespace AbilityStudio.Playground
         private void Clear()
         {
             _sector.Clear();
+            _cuts.Clear();
             _projectiles.Clear();
             while (_poses.Count > 0) Restore(_poses.Count-1);
             if (_root != null)

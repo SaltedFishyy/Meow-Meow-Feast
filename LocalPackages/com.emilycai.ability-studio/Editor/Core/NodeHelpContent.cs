@@ -9,6 +9,11 @@ namespace AbilityStudio.Editor
         /// <summary>Explains a node and its ports. Null represents Skill Core.</summary>
         public static string For(Type type, bool integrated = false)
         {
+            if (type == typeof(ComboCounter)) return "接普通扇形的挥击表现。每刀首次命中敌人才加一层，换目标保留。满层播一次提示音，超时清空。";
+            if (type == typeof(ComboFinisher)) return "输入接连击计数，收割强化接另一扇形。按下时锁定加成，出手时清空，挥空也消耗。连击比例可驱动该扇形的击退与反馈。";
+            if (type == typeof(CutFeedback)) return "扇形真实命中时沿挥刀方向显示刀痕，存活目标使用此节点的闪白时间。";
+            if (type == typeof(SliceFeedback)) return "只在扇形致死时沿切线分离两片残影，不延迟死亡、掉落和下一次攻击。";
+            if (type == typeof(InstantRelease)) return "普通攻击可以按住重复释放，特殊攻击优先。松开停止续刀。";
             if (type != null && typeof(SwingModule).IsAssignableFrom(type))
             {
                 string tip = type == typeof(SwingMotion) ? "图片柄朝左。接触位置是相对攻击距离，交替挥动只改变动作。收势不延长攻击锁定。" :

@@ -6,6 +6,9 @@ namespace AbilityStudio.Model
     [Serializable, SkillModule("Attacks/Cone", DisplayName = "扇形")]
     public sealed class ConeAttack : AttackModule
     {
+        [SerializeField] private int priority;
+        /// <summary>0 nearest, 1 closest to the aim direction, breaking ties by distance.</summary>
+        public int Priority { get => priority; set => priority = value; }
         [SerializeField] private int aimMode;
         /// <summary>0 locks on press, 1 at the first contact sample.</summary>
         public int AimMode { get => aimMode; set => aimMode = value; }

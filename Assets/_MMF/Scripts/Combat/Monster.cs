@@ -238,13 +238,18 @@ namespace MMF.Combat
             _shoved = true;
         }
 
+        internal void Flash(float seconds)
+        {
+            _flashRemaining = seconds;
+            _renderer.color = seconds > 0 ? Color.white : _definition.Color;
+        }
+
         /// <summary>Applies positive damage and pushes along the supplied attack direction.</summary>
         public void TakeHit(int damage, Vector2 direction)
         {
             if (_health <= 0 || damage <= 0 || !isActiveAndEnabled) return;
             _health = damage >= _health ? 0 : _health - damage;
-            _flashRemaining = _definition.FlashDuration;
-            _renderer.color = _flashRemaining > 0f ? Color.white : _definition.Color;
+            Flash(_definition.FlashDuration);
             _knockback = direction.normalized * _definition.KnockbackDistance;
             if (_health > 0) return;
             gameObject.SetActive(false);

@@ -129,6 +129,38 @@ namespace MMF.Editor.WeaponWorkshop
             Branch(skill, BindingRules.Normal, cut, cut.Range, 6, .1f);
             var sweep = new ConeAttack { Range = 2, AngleDegrees = 180, Windup = .2f };
             Branch(skill, BindingRules.Special, sweep, sweep.Range, 12, 1.5f);
+            KnifePreset.Configure(skill);
+        }
+
+        /// <summary>Only upgrade the original two-cut demo. Keep the current loadout and designer edits.</summary>
+        [MenuItem("MMF/菜刀/应用方案 B")]
+        public static void UpgradeKnife()
+        {
+            var skill = AssetDatabase.LoadAssetAtPath<SkillDefinition>(Folder + "Demo_Knife.asset");
+            if (skill == null) { Create("Knife", "菜刀", Knife); return; }
+            if (skill.Responses.Any(r => r is ComboCounter))
+            { Debug.Log("菜刀已有连击节点，保留当前设置。"); return; }
+            if (skill.Id != "demo_knife" || !skill.AreaGraph || skill.IntegratedAttacks ||
+                !(skill.ReleaseFor(SkillKind.NormalAttack) is InstantRelease) ||
+                !(skill.ReleaseFor(SkillKind.SpecialAttack) is InstantRelease) || skill.Bindings.Count != 4 ||
+                skill.AttacksFor(SkillKind.NormalAttack).Count() != 1 || skill.AttacksFor(SkillKind.SpecialAttack).Count() != 1 ||
+                skill.Attacks.Count() != 2 || skill.Attacks.Any(a => !(a is ConeAttack)) ||
+                skill.Effects.Count != 0 || skill.Responses.Count != 0)
+                throw new InvalidOperationException("菜刀原有连线已修改，未覆盖。");
+            var draft = UnityEngine.Object.Instantiate(skill);
+            try
+            {
+                draft.name = skill.name;
+                KnifePreset.Configure(draft);
+                var errors = SkillValidator.Validate(draft);
+                if (errors.Count > 0) throw new InvalidOperationException(string.Join(" / ", errors));
+                Undo.RegisterCompleteObjectUndo(skill, "菜刀方案 B");
+                EditorUtility.CopySerialized(draft, skill);
+                EditorUtility.SetDirty(skill);
+                AssetDatabase.SaveAssetIfDirty(skill);
+                Debug.Log("已应用菜刀方案 B，装备保持不变。");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(draft); }
         }
 
         private static void Fork(SkillDefinition skill)

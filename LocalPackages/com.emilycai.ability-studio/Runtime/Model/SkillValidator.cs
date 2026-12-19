@@ -28,6 +28,9 @@ namespace AbilityStudio.Model
             {
                 if (!skill.AreaGraph && skill.WeaponMode && release != null && (!NonNegative(release.BaseDamage) || !NonNegative(release.Cooldown) || !Positive(release.Distance))) errors.Add("释放节点的伤害、冷却须为非负数，施法距离须为正数。");
                 if (release is ChargeRelease charge) { if (!Positive(charge.Duration)) errors.Add("最长蓄力时间必须是有限正数。"); }
+                else if (release is InstantRelease instant && (instant.Repeat < 0 || instant.Repeat > 1 ||
+                    instant.Repeat == 1 && skill.BindingOutput(instant.ModuleId, BindingRules.Trigger) == BindingRules.Special))
+                    errors.Add("按住连续释放仅支持普通攻击。");
                 else if (!(release is InstantRelease)) errors.Add("不支持的释放方式。");
             }
             foreach (var attack in skill.Attacks)
@@ -67,6 +70,14 @@ namespace AbilityStudio.Model
                 }
                 else if (attack is ConeAttack cone)
                 {
+                    if (cone.Priority < 0 || cone.Priority > 1) errors.Add("扇形目标优先级无效。");
+                    if (skill.FindModule(skill.BindingSource(cone.ModuleId, BindingRules.Spend)) is ComboFinisher finisher)
+                    {
+                        if (cone.AngleDegrees + finisher.AngleBonus > 360 || !Finite(cone.Range + finisher.RangeBonus) ||
+                            !Finite(cone.Settings.BaseDamage + finisher.Five)) errors.Add("收割角度不得超过 360°，距离和伤害不能溢出。");
+                        if (skill.Responses.Any(r => r is ComboCounter && skill.BindingSource(r.ModuleId, BindingRules.Swing) == cone.ModuleId))
+                            errors.Add("同一个扇形不能同时积累和消耗连击。");
+                    }
                     if (cone.AimMode < 0 || cone.AimMode > 1) errors.Add("扇形瞄准时点无效。");
                     var cast = (skill.WeaponMode ? skill.ReleaseForAttack(cone) : skill.ActiveRelease)?.ModuleId;
                     if (skill.BindingSource(cone.ModuleId, BindingRules.AngleCharge) is string angleSource)
@@ -107,11 +118,19 @@ namespace AbilityStudio.Model
                             errors.Add("穿透比例须来自对应投射物的蓄力释放。");
                     }
                 }
+                else if (response is ComboFinisher finish)
+                {
+                    if (!NonNegative(finish.RangeBonus) || !NonNegative(finish.AngleBonus) || !NonNegative(finish.One) ||
+                        !NonNegative(finish.Two) || !NonNegative(finish.Three) || !NonNegative(finish.Four) || !NonNegative(finish.Five))
+                        errors.Add("收割的额外距离、角度与各档伤害必须为有限非负值。");
+                }
                 else if (response is SwingModule swing)
                 {
                     var owner = skill.BindingSource(swing.ModuleId, BindingRules.Swing);
                     if (owner != null && !visuals.Add((owner, swing.GetType()))) errors.Add("同一扇形的同类挥击表现只能连接一次。");
-                    if (swing is SwingMotion motion && (!Positive(motion.Scale) || !Positive(motion.Reach) || motion.Reach > 1 ||
+                    if (swing is ComboCounter counter && (counter.Limit < 1 || !Positive(counter.Timeout)))
+                        errors.Add("连击上限和保留时间必须为正数。");
+                    if (swing is SwingMotion motion && (motion.Shape < 0 || motion.Shape > 1 || !Positive(motion.Scale) || !Positive(motion.Reach) || motion.Reach > 1 ||
                         !Positive(motion.Settle) || motion.Alternate < 0 || motion.Alternate > 1))
                         errors.Add("挥击倍率和收势时间须为正数，接触位置须在 0 到 1 之间。");
                     if (swing is SwingTrail arc && (!Positive(arc.Width) || !Positive(arc.Duration))) errors.Add("挥击拖尾宽度与时间须为正数。");
@@ -143,10 +162,18 @@ namespace AbilityStudio.Model
             foreach (var effect in skill.Effects)
             {
                 if (effect == null) { errors.Add("请删除空的效果模块。"); continue; }
-                if (skill.BindingSource(effect.ModuleId, BindingRules.Charge) is string chargeId)
+                string comboId = skill.BindingSource(effect.ModuleId, BindingRules.Combo);
+                if (comboId != null || skill.BindingSource(effect.ModuleId, BindingRules.Charge) != null)
                 {
                     var owner = skill.FindModule(skill.BindingSource(effect.ModuleId, BindingRules.Targets)) as AttackModule;
-                    if (owner == null || chargeId != (skill.WeaponMode ? skill.ReleaseForAttack(owner) : skill.ActiveRelease)?.ModuleId)
+                    string chargeId = skill.BindingSource(effect.ModuleId, BindingRules.Charge);
+                    if (comboId != null)
+                    {
+                        if (chargeId != null || !(owner is ConeAttack) ||
+                            (skill.BindingSource(comboId, BindingRules.Swing) != owner.ModuleId && skill.BindingSource(owner.ModuleId, BindingRules.Spend) != comboId))
+                            errors.Add("连击比例与命中目标须属于同一扇形，且不能同时接蓄力比例。");
+                    }
+                    else if (owner == null || chargeId != (skill.WeaponMode ? skill.ReleaseForAttack(owner) : skill.ActiveRelease)?.ModuleId)
                         errors.Add("效果的目标与蓄力比例须直接来自同一攻击分支。");
                     if (effect is KnockbackEffect push && (!Positive(push.MinDistance) || push.MinDistance > push.Distance) ||
                         effect is HitStopFeedback stop && (!Positive(stop.MinDuration) || stop.MinDuration > stop.Duration) ||
@@ -162,7 +189,11 @@ namespace AbilityStudio.Model
                 if (effect is HitFeedbackEffect feedback)
                 {
                     if (feedback.TriggerMode < 0 || feedback.TriggerMode > 1 || !NonNegative(feedback.MinInterval)) errors.Add("命中反馈触发方式无效，最短间隔须为有限非负数。");
-                    if (feedback is RecoilFeedback recoil)
+                    if (feedback is CutFeedback cut)
+                    { if (!NonNegative(cut.Flash) || !Positive(cut.Width) || !Positive(cut.Duration)) errors.Add("请检查刀痕宽度、持续时间与闪白时间。"); }
+                    else if (feedback is SliceFeedback slice)
+                    { if (!Positive(slice.Duration) || !NonNegative(slice.Distance) || !NonNegative(slice.Height) || !Finite(slice.Spin)) errors.Add("请检查切片分离距离、旋转、弹起高度与消散时间。"); }
+                    else if (feedback is RecoilFeedback recoil)
                     { if (!NonNegative(recoil.Angle) || recoil.Angle > 60 || !Positive(recoil.LeanDuration) || !Positive(recoil.RecoveryDuration)) errors.Add("后仰角度须为 0–60 度，后仰与回正时间须为有限正数。"); }
                     else if (feedback is LaunchFeedback launch)
                     {

@@ -25,6 +25,8 @@ namespace AbilityStudio.Editor
         private readonly Material _shadow, _white;
         /// <summary>Host camera pitch and vertical FOV in degrees. The preview remains scene-independent.</summary>
         public static Func<Vector2> CameraSettings { get; set; }
+        /// <summary>Opt in to the host's fixed orthographic projection for a practice asset.</summary>
+        public static Func<SkillDefinition, bool> OrthographicPreview { get; set; }
         private bool _disposed;
         private readonly PlaygroundPreviewFeedback _feedback;
         /// <summary>Preview-only feedback presenter.</summary>
@@ -64,13 +66,16 @@ namespace AbilityStudio.Editor
         private void SetProjection(float aspect)
         {
             Vector2 angles = CameraSettings?.Invoke() ?? new Vector2(45, 30);
+            Camera.orthographic = OrthographicPreview?.Invoke(Simulation.Skill) == true;
             Camera.aspect = aspect;
             Camera.fieldOfView = angles.y;
             var rotation = Quaternion.Euler(angles.x - 90, 0, 0);
             // Fit the two near corners of the entire practice floor at every docked aspect.
             float pitch = angles.x * Mathf.Deg2Rad;
             float vertical = Mathf.Tan(angles.y * Mathf.Deg2Rad * .5f);
-            float distance = 11 * Mathf.Cos(pitch) + Mathf.Max(11.5f * Mathf.Sin(pitch), 14.5f / aspect) / vertical;
+            float halfHeight = Mathf.Max(11.5f * Mathf.Sin(pitch), 14.5f / aspect);
+            if (Camera.orthographic) Camera.orthographicSize = halfHeight;
+            float distance = 11 * Mathf.Cos(pitch) + halfHeight / vertical;
             Camera.farClipPlane = distance + 40;
             Camera.transform.SetPositionAndRotation(rotation * Vector3.back * distance + _feedback.CameraOffset, rotation);
         }
@@ -164,7 +169,9 @@ namespace AbilityStudio.Editor
             if (world.Skill != null && !SkillValidator.HasErrors(world.Skill))
             {
                 var direction = SkillPositions.Direction(world.Skill, world, world.Aim);
-                foreach (var attack in world.Skill.AttacksFor(world.PreviewSlot))
+                var pending = world.Executor.PendingSwing(world);
+                var slot = pending?.Finishing == true ? SkillKind.SpecialAttack : world.PreviewSlot;
+                foreach (var attack in world.Skill.AttacksFor(slot))
                 {
                     var p = SkillPositions.AttackPosition(world.Skill, attack, world, world.Aim);
                     direction = SkillPositions.AreaDirection(world.Skill, attack, world, world.Aim);
@@ -172,7 +179,7 @@ namespace AbilityStudio.Editor
                     float clearance = 0;
                     if (attack is CircleAttack c) Line(count++, Circle(p, SkillChargeGeometry.Radius(world.Skill, c, world.ChargeRatio)), _blue);
                     else if (attack is LineThrustAttack r) Line(count++, Rectangle(p, direction, SkillChargeGeometry.Length(world.Skill, r, world.ChargeRatio), r.Width), _blue);
-                    else if (attack is ConeAttack cone) Line(count++, Cone(p, direction, SkillChargeGeometry.Range(world.Skill, cone, world.ChargeRatio), SkillChargeGeometry.Angle(world.Skill, cone, world.ChargeRatio)), _blue);
+                    else if (attack is ConeAttack cone) Line(count++, Cone(p, direction, pending?.Range ?? SkillChargeGeometry.Range(world.Skill, cone, world.ChargeRatio), pending?.Angle ?? SkillChargeGeometry.Angle(world.Skill, cone, world.ChargeRatio)), _blue);
                     else if (attack is ProjectileAttack shot)
                     {
                         var flight = SkillChargeGeometry.Ballistics(world.Skill, shot, world.IsCharging ? world.ChargeRatio : 1);
@@ -182,7 +189,7 @@ namespace AbilityStudio.Editor
                         Line(count++, new[] { p + Vector3.back * .08f, p + direction * range + Vector3.back * .08f }, _blue);
                     }
                     if (world.Skill.AreaGraph)
-                        Line(count++, Circle(walls.Clip(p, SkillPositions.AreaEndpoint(world.Skill, attack, world, world.Aim), clearance), .18f), _cyan);
+                        Line(count++, Circle(walls.Clip(p, pending != null && attack is ConeAttack ? p + Vector3.ClampMagnitude(world.Aim - p, pending.Range) : SkillPositions.AreaEndpoint(world.Skill, attack, world, world.Aim), clearance), .18f), _cyan);
                 }
                 var release = world.Skill.ReleaseFor(world.PreviewSlot);
                 var endpoint = world.Skill.WeaponMode && release != null

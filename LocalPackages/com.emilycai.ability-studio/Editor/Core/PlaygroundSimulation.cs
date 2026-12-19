@@ -40,6 +40,8 @@ namespace AbilityStudio.Editor
         public bool IsCharging => _release.IsCharging;
         /// <summary>Charge used by both execution and outlines.</summary>
         public float ChargeRatio => _release.ChargeRatio;
+        public bool Repeating => _release.Repeating;
+        public void StopRepeat() => _release.StopRepeat();
         /// <summary>Preview-only scene; never made the active editor scene.</summary>
         public Scene Scene { get; }
         /// <summary>Root owned by this simulation.</summary>
@@ -121,7 +123,7 @@ namespace AbilityStudio.Editor
         {
             if (IsCharging) return CastResult.Busy;
             PreviewSlot = Skill != null && !Skill.WeaponMode ? Skill.Kind : slot;
-            var result = _release.Press(Skill, this, Aim, PreviewSlot);
+            var result = _release.PressHeld(Skill, this, Aim, PreviewSlot);
             if (result != CastResult.Charging) RestoreGuide();
             return result;
         }

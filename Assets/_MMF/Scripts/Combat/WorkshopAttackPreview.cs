@@ -55,8 +55,10 @@ namespace MMF.Combat
             }
             else if (area is ConeAttack cone)
             {
-                float range = SkillChargeGeometry.Range(skill, cone, charge);
-                float angle = SkillChargeGeometry.Angle(skill, cone, charge);
+                var swing = _controller.PendingSwing;
+                float range = swing?.Range ?? SkillChargeGeometry.Range(skill, cone, charge);
+                float angle = swing?.Angle ?? SkillChargeGeometry.Angle(skill, cone, charge);
+                if (swing != null) endpoint = origin + Vector3.ClampMagnitude(aim - origin, range);
                 var line = Line(34, true, Color.cyan); Point(line, 0, origin);
                 for (int i = 1; i < 34; i++) Point(line, i, walls.Clip(origin, ConeGeometry.ArcPoint(origin, direction, range, angle, (i - 1f) / 32)));
             }

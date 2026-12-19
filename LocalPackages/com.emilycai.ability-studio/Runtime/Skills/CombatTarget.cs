@@ -3,7 +3,7 @@ using UnityEngine;
 namespace AbilityStudio.Runtime
 {
     /// <summary>Default health and smooth displacement adapter, independent of any skill.</summary>
-    public sealed class CombatTarget : MonoBehaviour, ISkillTarget, IDamageable, IHealable, ITrackedDisplaceable, IStatusReceiver, IBleedReceiver, ISlowReceiver, IBurstDisplaceable
+    public sealed class CombatTarget : MonoBehaviour, ISkillTarget, IDamageable, IHealable, ITrackedDisplaceable, IStatusReceiver, IBleedReceiver, ISlowReceiver, IBurstDisplaceable, IHitFlash
     {
         [SerializeField] private int _team = 1;
         [SerializeField] private float _maxHp = 10;
@@ -83,6 +83,7 @@ namespace AbilityStudio.Runtime
         private float _pendingDamage;
         /// <summary>Optional host hit response, independent of the designer's practice health budget.</summary>
         public void SetPracticeSettings((float radius, float push, float flash)? settings) => _practice = settings;
+        public void Flash(float seconds) => FlashRemaining = seconds;
         public float FlashRemaining { get; private set; }
         /// <inheritdoc/>
         public int Team => _team;

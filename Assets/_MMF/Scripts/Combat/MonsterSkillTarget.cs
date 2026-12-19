@@ -7,7 +7,7 @@ namespace MMF.Combat
     /// <summary>Adapts workshop effects to the monster's existing health and collision-limited movement.</summary>
     [DefaultExecutionOrder(-50)]
     [DisallowMultipleComponent]
-    public sealed class MonsterSkillTarget : MonoBehaviour, ISkillTarget, IDamageable, ITrackedDisplaceable, IStatusReceiver, IBleedReceiver, ISlowReceiver, IBurstDisplaceable
+    public sealed class MonsterSkillTarget : MonoBehaviour, ISkillTarget, IDamageable, ITrackedDisplaceable, IStatusReceiver, IBleedReceiver, ISlowReceiver, IBurstDisplaceable, IHitFlash
     {
         internal static readonly HashSet<MonsterSkillTarget> Active = new();
         private Monster _monster;
@@ -48,6 +48,7 @@ namespace MMF.Combat
             int points = Mathf.FloorToInt(_pendingDamage); _pendingDamage -= points;
             _monster.TakeHit(points, source == null ? Vector2.zero : (Vector2)(Position - source.Position));
         }
+        public void Flash(float seconds) => _monster.Flash(seconds);
         public void ApplyStun(float duration) { if (float.IsFinite(duration) && duration > 0) StunRemaining = duration; }
         public void ApplySlow(float reductionPercent, float duration)
         {

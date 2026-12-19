@@ -9,6 +9,58 @@ namespace AbilityStudio.Runtime
     /// <summary>Shared cast pipeline for gameplay, preview and deterministic tests.</summary>
     public sealed class SkillExecutor
     {
+        private readonly Dictionary<ISkillCaster, ComboMeter> _meters = new();
+        private readonly Dictionary<(ISkillCaster, SkillDefinition, string), int> _soundVariants = new();
+
+        /// <summary>Discard unspent hits without resetting projectiles or cooldowns.</summary>
+        public void ClearCombo(ISkillCaster caster)
+        {
+            if (_meters.TryGetValue(caster, out var meter)) meter.Detached = true;
+            _meters.Remove(caster);
+        }
+
+        /// <summary>Current unexpired hits on the equipped weapon.</summary>
+        public int ComboHits(ISkillCaster caster, SkillDefinition skill) =>
+            _meters.TryGetValue(caster, out var meter) && meter.Skill == skill ? meter.Hits(Time) : 0;
+
+        private void BindCombo(SkillDefinition skill, ConeAttack cone, ISkillCaster caster, SwingStyle swing)
+        {
+            var counter = swing.Counter;
+            if (skill.FindModule(skill.BindingSource(cone.ModuleId, BindingRules.Spend)) is ComboFinisher finish &&
+                skill.FindModule(skill.BindingSource(finish.ModuleId, BindingRules.Combo)) is ComboCounter source)
+            { counter = source; swing.Finisher = finish; }
+            if (counter == null) return;
+            if (!_meters.TryGetValue(caster, out var meter) || meter.Skill != skill || meter.Counter != counter)
+            {
+                ClearCombo(caster);
+                _meters[caster] = meter = new ComboMeter(skill, counter);
+            }
+            swing.Meter = meter;
+            swing.ComboRatio = meter.Ratio(Time);
+            if (!swing.Finishing) return;
+            swing.Range += swing.Finisher.RangeBonus * swing.ComboRatio;
+            swing.Angle += swing.Finisher.AngleBonus * swing.ComboRatio;
+        }
+
+        /// <summary>Use the committed sector during windup, including a pending finisher.</summary>
+        public SwingStyle PendingSwing(ISkillCaster caster)
+        {
+            foreach (var action in _actions)
+                if (action.Caster == caster && !action.Started && action.Effects.Swing?.Meter != null)
+                    return action.Effects.Swing;
+            return null;
+        }
+
+        private void CreditHit(SwingStyle swing)
+        {
+            if (swing?.Counter == null || swing.Credited || swing.Meter.Detached) return;
+            swing.Credited = true;
+            bool full = swing.Meter.Credit(Time);
+            swing.ComboRatio = swing.Meter.Ratio(Time);
+            if (full && swing.Counter.Ready != null)
+                SwingSound?.Invoke(new HitAudioFeedback { Clip = swing.Counter.Ready });
+        }
+
         private readonly ISkillClock _clock;
         private readonly ITargetProvider _targets;
         private readonly IEffectOrderPolicy _order;
@@ -118,7 +170,7 @@ namespace AbilityStudio.Runtime
             internal int Limit;
             internal bool Started, Follow;
             internal readonly HashSet<ISkillTarget> Struck = new();
-            internal readonly List<(ISkillTarget target, bool tip, float distance)> Candidates = new();
+            internal readonly List<(ISkillTarget target, bool tip, float distance, float alignment)> Candidates = new();
             internal Vector3 Position, Direction;
             internal CastEffects Effects, BodyEffects, TipEffects, Pierced, Terminal;
             internal DamageMode DamageMode;
@@ -128,7 +180,7 @@ namespace AbilityStudio.Runtime
             internal int Pierces, Chains;
             internal float ChainDistance, ReturnMultiplier;
         }
-        private static AttackSnapshot SnapshotAttack(SkillDefinition skill, AttackModule attack, ISkillCaster caster, Vector3 aim, float chargeRatio)
+        private AttackSnapshot SnapshotAttack(SkillDefinition skill, AttackModule attack, ISkillCaster caster, Vector3 aim, float chargeRatio)
         {
             bool explicitDamage = attack.DamageMode == DamageMode.ConnectedDamage;
             float baseDamage = skill.AreaGraph ? attack.Settings.BaseDamage : skill.WeaponMode ? skill.ReleaseForAttack(attack).BaseDamage : skill.BaseDamage;
@@ -160,7 +212,14 @@ namespace AbilityStudio.Runtime
             if (attack is ConeAttack cone)
             {
                 var swing = new SwingStyle(skill, cone, caster, aim, chargeRatio);
+                BindCombo(skill, cone, caster, swing);
                 snapshot.Effects.Swing = swing;
+                if (swing.Finishing) snapshot.Effects.BaseDamage += swing.Finisher.Bonus(swing.ComboRatio);
+                foreach (var module in snapshot.Effects.Modules)
+                {
+                    if (!snapshot.Effects.ComboScaled.Contains(module)) continue;
+                    if (module is KnockbackEffect) SkillChargeGeometry.ScaleEffect(module, swing.ComboRatio);
+                }
                 var copy = (ConeAttack)snapshot.Module;
                 copy.Range = swing.Range;
                 copy.AngleDegrees = swing.Angle;
@@ -196,7 +255,7 @@ namespace AbilityStudio.Runtime
                 case ProjectileAttack p: return new ProjectileAttack { TargetMode = p.TargetMode };
                 case CircleAttack c: return new CircleAttack { Radius = c.Radius };
                 case LineThrustAttack r: return new LineThrustAttack { Length = r.Length, Width = r.Width, MinLength = r.MinLength, TipLength = r.TipLength };
-                case ConeAttack c: return new ConeAttack { Range = c.Range, AngleDegrees = c.AngleDegrees };
+                case ConeAttack c: return new ConeAttack { Range = c.Range, AngleDegrees = c.AngleDegrees, Priority = c.Priority };
                 default: throw new ArgumentException("Unsupported attack");
             }
         }
@@ -210,6 +269,7 @@ namespace AbilityStudio.Runtime
                 if (source != attackId || skill.BindingOutput(original.ModuleId, BindingRules.Targets) != sourcePort) continue;
                 if (original is DamageEffect && !explicitDamage) continue;
                 var clone = CloneEffect(original);
+                if (skill.BindingSource(original.ModuleId, BindingRules.Combo) != null) result.ComboScaled.Add(clone);
                 if (skill.BindingSource(original.ModuleId, BindingRules.Charge) != null) SkillChargeGeometry.ScaleEffect(clone, chargeRatio);
                 result.Modules.Add(clone);
                 if (clone is KnockbackEffect knockback) result.Knockback = knockback;
@@ -333,6 +393,7 @@ namespace AbilityStudio.Runtime
                 }
                 swing.Direction = direction;
                 swing.ContactTime = _clock.Time;
+                if (swing.Finishing) swing.Meter.Spend();
             }
             // Explicit origins (including mouse and endpoint bindings) cannot bypass cover.
             if (Walls.Blocked(caster.Position, position)) return;
@@ -390,15 +451,20 @@ namespace AbilityStudio.Runtime
                     (position != caster.Position && Walls.Blocked(caster.Position, target.Position))) continue;
                 bool tip = attack is LineThrustAttack rect &&
                     SkillChargeGeometry.IsTip(position, direction, rect.Length, rect.Width, rect.TipLength, target);
-                candidates.Add((target, tip, GroundDelta(position, target.Position).sqrMagnitude));
+                var delta = GroundDelta(position, target.Position);
+                float alignment = attack is ConeAttack sector && sector.Priority == 1 ?
+                    Vector3.Dot(direction, delta.normalized) : 0;
+                candidates.Add((target, tip, delta.sqrMagnitude, alignment));
             }
-            if (snapshot.Limit > 0) candidates.Sort((a, b) => a.distance.CompareTo(b.distance));
+            if (snapshot.Limit > 0) candidates.Sort((a, b) => a.alignment == b.alignment
+                ? a.distance.CompareTo(b.distance) : b.alignment.CompareTo(a.alignment));
             foreach (var hit in candidates)
             {
                 if (snapshot.Limit > 0 && snapshot.Struck.Count >= snapshot.Limit) break;
                 var target = hit.target;
                 if (!snapshot.Struck.Add(target)) continue;
                 float radius = target.Radius;
+                if (target.Team != caster.Team) CreditHit(effects.Swing);
                 ApplyHit(caster, target, target.Position, aimPoint, automaticDamage, effects, radius);
                 if (attack is LineThrustAttack) ApplyEffects(caster, target, target.Position, aimPoint, hit.tip ? snapshot.TipEffects : snapshot.BodyEffects, radius);
             }
@@ -429,12 +495,29 @@ namespace AbilityStudio.Runtime
                 if (effect is HealEffect ? !friendly : friendly && (!(effect is HitFeedbackEffect) || !HasHealing(effects))) continue;
                 if (effect is HitFeedbackEffect feedback)
                 {
-                    if (feedback is LaunchFeedback && target.IsAlive) continue;
+                    if ((feedback is LaunchFeedback || feedback is SliceFeedback) && target.IsAlive) continue;
+                    if (effects.ComboScaled.Contains(feedback) && effects.Swing is SwingStyle style)
+                    {
+                        if (feedback is CameraShakeFeedback && style.ComboRatio < 1) continue;
+                        feedback = feedback.Snapshot();
+                        float ratio = style.ComboRatio;
+                        if (!style.Finishing && ratio < 1) ratio = ratio >= .5f ? .32f : 0;
+                        SkillChargeGeometry.ScaleEffect(feedback, ratio);
+                    }
                     if (feedback is CameraShakeFeedback shake && shake.Strength <= 0) continue;
-                    if (feedback.TriggerMode == 1 && !effects.FiredFeedback.Add(feedback)) continue;
+                    if (feedback.TriggerMode == 1 && !effects.FiredFeedback.Add((HitFeedbackEffect)effect)) continue;
                     var key = (caster, effects.Skill, feedback.ModuleId);
                     if (_feedbackReady.TryGetValue(key, out var ready) && _clock.Time < ready) continue;
                     if (feedback.MinInterval > 0) _feedbackReady[key] = _clock.Time + feedback.MinInterval;
+                    if (feedback is CutFeedback cut && target.IsAlive && target is IHitFlash receiver) receiver.Flash(cut.Flash);
+                    if (feedback is HitAudioFeedback audio && audio.Alternate != null && audio.Clip != audio.FullClip)
+                    {
+                        _soundVariants.TryGetValue(key, out int index);
+                        _soundVariants[key] = (index + 1) % (audio.Third == null ? 2 : 3);
+                        var variant = (HitAudioFeedback)audio.Snapshot();
+                        variant.Clip = index == 0 ? audio.Clip : index == 1 ? audio.Alternate : audio.Third;
+                        feedback = variant;
+                    }
                     var displacement = effects.Knockback == null ? Vector3.zero :
                         KnockbackEffectHandler.Delta(effects.Knockback, caster, point, effects.Direction);
                     if (feedback is LaunchFeedback launch && (effects.Knockback == null || launch.DistanceMode == 1))
@@ -591,7 +674,7 @@ namespace AbilityStudio.Runtime
             AdvanceActions();
         }
         /// <summary>Clears projectiles and cooldowns for a fresh test.</summary>
-        public void Reset() { _generation++; _actions.Clear(); foreach (var shot in _projectiles) shot.Finished = true; _projectiles.Clear(); _ready.Clear(); _areaReady.Clear(); _feedbackReady.Clear(); ResetPerformed?.Invoke(); }
+        public void Reset() { _meters.Clear(); _soundVariants.Clear(); _generation++; _actions.Clear(); foreach (var shot in _projectiles) shot.Finished = true; _projectiles.Clear(); _ready.Clear(); _areaReady.Clear(); _feedbackReady.Clear(); ResetPerformed?.Invoke(); }
     }
 }
 

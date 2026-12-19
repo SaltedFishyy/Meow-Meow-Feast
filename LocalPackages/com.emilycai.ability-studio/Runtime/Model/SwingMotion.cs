@@ -7,6 +7,9 @@ namespace AbilityStudio.Model
     [Serializable, SkillModule("Feedback/SwingMotion", DisplayName = "扇形挥击动作")]
     public sealed class SwingMotion : SwingModule
     {
+        [SerializeField] private int shape;
+        /// <summary>Fallback silhouette, pan or cleaver.</summary>
+        public int Shape { get => shape; set => shape = value; }
         [SerializeField] private Sprite sprite;
         /// <summary>Optional weapon pointing right, handle at left.</summary>
         public Sprite Sprite { get => sprite; set => sprite = value; }

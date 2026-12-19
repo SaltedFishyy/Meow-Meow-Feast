@@ -409,12 +409,11 @@ namespace MMF.Editor
             GameObject cameraObject = new GameObject("Main Camera");
             cameraObject.tag = "MainCamera";
             Quaternion rotation = Quaternion.Euler(tuning.Pitch - 90f, 0f, 0f);
-            float distance = tuning.InsideSize * Mathf.Sin(tuning.Pitch * Mathf.Deg2Rad)
-                / Mathf.Tan(tuning.FieldOfView * 0.5f * Mathf.Deg2Rad);
-            cameraObject.transform.SetPositionAndRotation(rotation * Vector3.back * distance, rotation);
+            cameraObject.transform.SetPositionAndRotation(rotation * Vector3.back * FollowCamera.CameraDistance, rotation);
             Camera camera = cameraObject.AddComponent<Camera>();
-            camera.orthographic = false;
-            camera.fieldOfView = tuning.FieldOfView;
+            camera.orthographic = true;
+            camera.orthographicSize = tuning.InsideSize * Mathf.Sin(tuning.Pitch * Mathf.Deg2Rad);
+            camera.farClipPlane = FollowCamera.CameraDistance * 2f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.22f, 0.32f, 0.29f);
             return camera;

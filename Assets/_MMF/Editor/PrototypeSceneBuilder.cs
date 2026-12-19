@@ -123,6 +123,7 @@ namespace MMF.Editor
             CreatePlayerHealthBar(row.parent, backpack.GetComponent<PlayerHealth>());
             CreateTruckHealthBar(row.parent, truck.GetComponent<TruckHealth>(), goal);
             CreateFrying(sprite, backpack, truck, row, camera);
+            CreateRouteMap(row.parent);
             CreateGameOverScreen(row.parent, truck.GetComponent<TruckHealth>(),
                 backpack.GetComponent<PlayerInputReader>(), controls, goal);
             SetReference(arena, "_backpackRow", row);
@@ -739,6 +740,31 @@ namespace MMF.Editor
             PurifyProgressLabel display = progress.gameObject.AddComponent<PurifyProgressLabel>();
             SetReference(display, "_goal", goal);
             SetReference(display, "_healthLabel", label);
+        }
+
+        private static void CreateRouteMap(Transform canvas)
+        {
+            RectTransform overlay = UiRect("Route Map Overlay", canvas, Vector2.zero, Vector2.zero);
+            overlay.anchorMin = Vector2.zero;
+            overlay.anchorMax = Vector2.one;
+            Image background = overlay.gameObject.AddComponent<Image>();
+            background.color = new Color(0.035f, 0.065f, 0.12f, 0.92f);
+            background.raycastTarget = false;
+
+            Text title = UiText("Title", overlay, new Vector2(480f, 64f), new Vector2(0f, -54f), 44);
+            title.rectTransform.anchorMin = title.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            title.text = "选择下一站";
+            Text progress = UiText("Station Count", overlay, new Vector2(480f, 40f), new Vector2(0f, -106f), 24);
+            progress.rectTransform.anchorMin = progress.rectTransform.anchorMax = title.rectTransform.anchorMin;
+            RectTransform graph = UiRect("Route", overlay, new Vector2(0f, -144f), new Vector2(0f, -60f));
+            graph.anchorMin = new Vector2(0.06f, 0f);
+            graph.anchorMax = new Vector2(0.94f, 1f);
+            overlay.gameObject.SetActive(false);
+
+            RouteMapView view = canvas.gameObject.AddComponent<RouteMapView>();
+            SetReference(view, "_overlay", overlay.gameObject);
+            SetReference(view, "_progress", progress);
+            SetReference(view, "_graph", graph);
         }
 
         private static void CreateGameOverScreen(Transform canvas, TruckHealth health,

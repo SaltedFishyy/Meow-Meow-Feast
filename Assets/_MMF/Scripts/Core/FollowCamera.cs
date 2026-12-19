@@ -24,8 +24,6 @@ namespace MMF.Core
         private bool _inside;
         private float _zoomStart;
         private float _zoomElapsed;
-        /// <summary>Outdoor half-height used for UI clearance.</summary>
-        public float OutsideSize => _tuning.OutsideSize;
         private void Awake() { _camera = GetComponent<Camera>(); }
         private void Start()
         {
@@ -110,7 +108,10 @@ namespace MMF.Core
         {
             Rect rect = _map.WorldRect;
             position.x = Mathf.Clamp(position.x, rect.xMin + _halfWidth, rect.xMax - _halfWidth);
-            position.y = Mathf.Clamp(position.y, rect.yMin + _size, rect.yMax - _size);
+            float minY = rect.yMin + _size;
+            if (!_inside && !_tuning.FixedOutside)
+                minY -= 2f * _size * _map.BackpackScreenFraction;
+            position.y = Mathf.Clamp(position.y, minY, rect.yMax - _size);
             position.z = 0f;
             _focus = position;
             Quaternion rotation = Quaternion.Euler(_tuning.Pitch - 90f, 0f, 0f);

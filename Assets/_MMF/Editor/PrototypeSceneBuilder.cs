@@ -124,7 +124,6 @@ namespace MMF.Editor
             CreateFrying(sprite, backpack, truck, row, camera);
             CreateGameOverScreen(row.parent, truck.GetComponent<TruckHealth>(),
                 backpack.GetComponent<PlayerInputReader>(), controls, goal);
-            SetReference(arena, "_follow", follow);
             SetReference(arena, "_backpackRow", row);
             Canvas.ForceUpdateCanvases();
             arena.RefreshLayout();

@@ -7,7 +7,7 @@
 
 ## 2026-12-18（周五）
 
-- 装了 **Unity Recorder**（官方，录 Play 视频 / GIF，菜单 Window → General → Recorder）。DOTween 要从 Asset Store 用你的 Unity 账号领取后导入，等你操作。
+- 装了 **Unity Recorder**（官方，录 Play 视频 / GIF，菜单 Window → General → Recorder）。DOTween 先不装（你决定，12-18）。
 
 **制作人备注**
 

@@ -62,6 +62,7 @@ namespace AbilityStudio.Runtime
             if (Repeating) ScheduleRepeat();
         }
 
+        private GripCast _queuedGrip;
         private SkillDefinition _queued;
         private Vector3 _queuedAim;
         private double _readyAt;
@@ -71,6 +72,7 @@ namespace AbilityStudio.Runtime
         public SkillKind Slot => _kind;
         /// <summary>Movement scale shared by the game and both previews.</summary>
         public float MovementScale => IsCharging ? _chargeSpeed : _executor.MovementScale(_caster);
+        public bool ChargingGrip { get; private set; }
         private float _chargeSpeed;
         private float _elapsed, _duration;
         /// <summary>Creates one input session for one caster.</summary>
@@ -98,8 +100,11 @@ namespace AbilityStudio.Runtime
                     var area = skill.AttacksFor(selectedSlot).FirstOrDefault();
                     double now = _executor.Time;
                     double ready = System.Math.Max(_executor.UnlockTime(caster), now + cooldown);
-                    if (area != null && area.InputBuffer > 0 && ready - now <= area.InputBuffer + 1e-6)
+                    var grip = selectedSlot == SkillKind.NormalAttack ? _executor.Returning(caster) : null;
+                    float window = grip?.Pull.Buffer ?? area?.InputBuffer ?? 0;
+                    if (window > 0 && ready - now <= window + 1e-6)
                     {
+                        _queuedGrip = grip;
                         _queued = skill; _queuedAim = aim - caster.Position; _readyAt = ready;
                         _kind = selectedSlot; _caster = caster; _generation = _executor.Generation;
                         _releaseId = selectedRelease.ModuleId;
@@ -108,13 +113,17 @@ namespace AbilityStudio.Runtime
                 }
                 return busy ? CastResult.Busy : CastResult.OnCooldown;
             }
-            if (selectedRelease is ChargeRelease || selectedSlot != SkillKind.SpecialAttack || !Repeating) Cancel();
-            else _queued = null;
+            bool gripCharge = selectedRelease is ChargeRelease &&
+                skill.AttacksFor(selectedSlot).Any(a => a is LineThrustAttack { Priority: 1 });
+            if (selectedSlot != SkillKind.SpecialAttack || !Repeating || selectedRelease is ChargeRelease && !gripCharge)
+                Cancel();
+            else { _queued = null; _queuedGrip = null; }
             _caster = caster;
             if (!(selectedRelease is ChargeRelease charge)) return _executor.TryCast(skill, caster, aim, 0, selectedSlot);
             _chargeSpeed = skill.AreaGraph ? skill.AttacksFor(selectedSlot).Min(a => a.MovePercent) / 100f : 1f;
             _skill = skill; _releaseId = charge.ModuleId; _duration = charge.Duration;
             _elapsed = 0; _generation = _executor.Generation; _kind = selectedSlot; _weaponMode = skill.WeaponMode;
+            ChargingGrip = gripCharge;
             _executor.BeginCharge(skill, selectedSlot, caster, aim, this);
             return CastResult.Charging;
         }
@@ -126,14 +135,18 @@ namespace AbilityStudio.Runtime
         {
             if (_queued != null)
             {
-                if (!Buffered || (_caster is Object obj && obj == null) || (_caster is ISkillTarget target && !target.IsAlive) ||
+                if (_queuedGrip?.Failed == true || !Buffered || (_caster is Object obj && obj == null) || (_caster is ISkillTarget target && !target.IsAlive) ||
                     (_caster is IStatusReceiver status && status.IsStunned)) { Cancel(); return; }
                 if (_executor.Time + 1e-6 < _readyAt || _executor.Busy(_caster)) return;
+                if (_queuedGrip?.Failed == true) { Cancel(); return; }
                 if (_executor.CooldownRemaining(_queued, _caster, _kind) > 0) return;
                 var queued = _queued;
+                var grip = _queuedGrip;
+                _queuedGrip = null;
                 _queued = null;
+                if (grip != null && grip.Marked) _queuedAim = grip.Target.Position - _caster.Position;
                 if (queued.ReleaseFor(_kind) is InstantRelease release && release.ModuleId == _releaseId)
-                    _executor.TryCast(queued, _caster, _caster.Position + _queuedAim, 0, _kind);
+                    _executor.CastBuffered(queued, _caster, _caster.Position + _queuedAim, _kind, grip);
                 return;
             }
             if (!IsCharging) { RepeatNormal(); return; }
@@ -147,9 +160,12 @@ namespace AbilityStudio.Runtime
         {
             if (!Valid) { Cancel(); return CastResult.Invalid; }
             var skill = _skill; var caster = _caster; float ratio = ChargeRatio;
-            var slot = _kind; Cancel(); return _executor.TryCast(skill, caster, aim, ratio, slot);
+            var slot = _kind;
+            if (ChargingGrip && Repeating) { ChargingGrip = false; _skill = null; _elapsed = 0; }
+            else Cancel();
+            return _executor.TryCast(skill, caster, aim, ratio, slot);
         }
         /// <summary>Cancels without damage or spending cooldown.</summary>
-        public void Cancel() { StopRepeat(); _queued = null; _skill = null; _elapsed = 0; }
+        public void Cancel() { StopRepeat(); ChargingGrip = false; _queuedGrip = null; _queued = null; _skill = null; _elapsed = 0; }
     }
 }

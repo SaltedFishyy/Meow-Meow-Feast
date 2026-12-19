@@ -51,7 +51,22 @@ namespace AbilityStudio.Editor
                 {
                     Choice(root, skill, prefix + ".triggerMode", "触发方式", "每次命中", "每次攻击首次命中");
                     Number(root, skill, prefix + ".minInterval", "最短触发间隔（秒）");
-                    if (module is CutFeedback)
+                    if (module is PinchFeedback)
+                    {
+                        Number(root, skill, prefix + ".amount", "夹紧比例");
+                        Number(root, skill, prefix + ".duration", "回弹时间（秒）");
+                        Number(root, skill, prefix + ".deathTime", "消散时间（秒）");
+                        Number(root, skill, prefix + ".distance", "弹开距离（米）");
+                        Number(root, skill, prefix + ".height", "弹起高度（米）");
+                        Number(root, skill, prefix + ".bodyStop", "夹柄顿帧（秒）");
+                        Number(root, skill, prefix + ".stop", "夹头顿帧（秒）");
+                        Number(root, skill, prefix + ".boostStop", "强化顿帧（秒）");
+                        Number(root, skill, prefix + ".shake", "强化震幅（米）");
+                        Asset(root, skill, prefix + ".body", "夹柄音", typeof(AudioClip));
+                        Asset(root, skill, prefix + ".hit", "咬合音", typeof(AudioClip));
+                        Asset(root, skill, prefix + ".crush", "强化音", typeof(AudioClip));
+                    }
+                    else if (module is CutFeedback)
                     {
                         Number(root, skill, prefix + ".flash", "受击闪白（秒）");
                         Number(root, skill, prefix + ".duration", "刀痕时间（秒）");
@@ -161,6 +176,23 @@ namespace AbilityStudio.Editor
                     if (!skill.IntegratedAttacks) Integer(root, skill, prefix + ".minCount", "起始穿透次数（接比例）");
                     root.Add(new Label("命中上限为穿透次数加一"));
                 }
+                else if (module is GripMotion)
+                {
+                    Number(root, skill, prefix + ".openWidth", "张开宽度倍率");
+                    Number(root, skill, prefix + ".settle", "收势时间（秒）");
+                    Asset(root, skill, prefix + ".open", "张开音", typeof(AudioClip));
+                    Asset(root, skill, prefix + ".extend", "伸出音", typeof(AudioClip));
+                    Asset(root, skill, prefix + ".ready", "蓄满提示", typeof(AudioClip));
+                    Asset(root, skill, prefix + ".miss", "空夹音", typeof(AudioClip));
+                    Asset(root, skill, prefix + ".reel", "回拉音", typeof(AudioClip));
+                }
+                else if (module is GripMark) Number(root, skill, prefix + ".duration", "标记时间（秒）");
+                else if (module is CrushEffect)
+                {
+                    Number(root, skill, prefix + ".tipDamage", "前端总伤害");
+                    Number(root, skill, prefix + ".minDamage", "起始强化总伤害");
+                    Number(root, skill, prefix + ".fullDamage", "满蓄强化总伤害");
+                }
                 else if (module is SwingMotion)
                 {
                     Choice(root, skill, prefix + ".shape", "内置外观", "平底锅", "菜刀");
@@ -254,6 +286,9 @@ namespace AbilityStudio.Editor
                 {
                     Number(root, skill, prefix + ".length", inline ? (charging ? "蓄满长度（米）" : "长度（米）") : "固定／最长长度（米）");
                     if (!inline || charging) Number(root, skill, prefix + ".minLength", inline ? "起始长度（米）" : "蓄力最短长度（米）", !inline);
+                    Choice(root, skill, prefix + ".aimMode", "瞄准时机", "释放时", "首次判定时");
+                    Choice(root, skill, prefix + ".priority", "目标优先级", "距离最近", "瞄准线优先，前排阻挡");
+                    if (!inline) Number(root, skill, prefix + ".minWidth", "起始宽度（米）", true, BindingRules.WidthCharge);
                     Number(root, skill, prefix + ".tipLength", "前端区域长度（米）");
                     Number(root, skill, prefix + ".width", "宽度（米）");
                 }
@@ -273,7 +308,10 @@ namespace AbilityStudio.Editor
                     Number(root, skill, prefix + ".duration", "流血时间（秒）");
                 }
                 else if (module is StunEffect)
+                {
+                    Number(root, skill, prefix + ".minDuration", "起始眩晕（秒）", true);
                     Number(root, skill, prefix + ".duration", "眩晕时间（秒）");
+                }
                 else if (module is KnockbackEffect)
                 {
                     Number(root, skill, prefix + ".minDistance", "起始击退距离（米）", true);
@@ -284,6 +322,8 @@ namespace AbilityStudio.Editor
                 }
                 else if (module is PullEffect)
                 {
+                    Choice(root, skill, prefix + ".grip", "拉拽方式", "普通", "沿出手方向夹回");
+                    Number(root, skill, prefix + ".buffer", "夹回末段缓存（秒）");
                     Number(root, skill, prefix + ".stopDistance", "目的地间距（米）");
                     Number(root, skill, prefix + ".duration", "拉拽时间（秒）");
                 }

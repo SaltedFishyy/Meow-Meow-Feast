@@ -7,7 +7,7 @@ namespace MMF.Combat
     /// <summary>Adapts workshop effects to the monster's existing health and collision-limited movement.</summary>
     [DefaultExecutionOrder(-50)]
     [DisallowMultipleComponent]
-    public sealed class MonsterSkillTarget : MonoBehaviour, ISkillTarget, IDamageable, ITrackedDisplaceable, IStatusReceiver, IBleedReceiver, ISlowReceiver, IBurstDisplaceable, IHitFlash
+    public sealed class MonsterSkillTarget : MonoBehaviour, ISkillTarget, IDamageable, IGripTarget, IStatusReceiver, IBleedReceiver, ISlowReceiver, IBurstDisplaceable, IHitFlash
     {
         internal static readonly HashSet<MonsterSkillTarget> Active = new();
         private Monster _monster;
@@ -20,6 +20,20 @@ namespace MMF.Combat
         internal SpriteRenderer Body => _monster.Body;
         internal Color BaseColor => _monster.BaseColor;
         private Action _completed;
+        public int Life { get; private set; }
+        public GripCast HeldBy { get; private set; }
+        public Vector3 GripPosition => _collider.attachedRigidbody != null ? (Vector3)_collider.attachedRigidbody.position : Position;
+        public void BeginGrip(GripCast grip, Vector3 delta, float duration, Action completed)
+        {
+            DisplaceTracked(delta, duration, completed);
+            HeldBy = grip;
+            _moveStart = GripPosition;
+            _monster.BeginGrip();
+        }
+        public void ReleaseGrip()
+        {
+            HeldBy = null; _moveDuration = 0; _completed = null;
+        }
         public Vector3 Position => transform.position;
         public float Radius => Mathf.Max(_collider.bounds.extents.x, _collider.bounds.extents.y);
         public int Team => 1;
@@ -38,6 +52,7 @@ namespace MMF.Combat
         private void OnEnable() { _pendingDamage = 0; Active.Add(this); }
         private void OnDisable()
         {
+            Life++; HeldBy = null;
             Active.Remove(this); StunRemaining = SlowRemaining = BleedRemaining = 0;
             _bleedProgress = _bleedPending = _moveDuration = 0; _completed = null; _bleedSource = null;
         }
@@ -64,6 +79,7 @@ namespace MMF.Combat
         public void Displace(Vector3 delta, float duration) => DisplaceTracked(delta, duration, null);
         public void DisplaceTracked(Vector3 delta, float duration, Action completed)
         {
+            if (HeldBy != null) ReleaseGrip();
             _burst = false;
             _moveStart = Position; _moveEnd = Position + new Vector3(delta.x, delta.y, 0);
             _moveElapsed = 0; _moveDuration = Mathf.Max(.001f, duration); _completed = completed;
@@ -93,7 +109,7 @@ namespace MMF.Combat
             _moveElapsed = Mathf.Min(_moveDuration, _moveElapsed + dt);
             float t = _moveElapsed / _moveDuration;
             Vector3 desired = Vector3.Lerp(_moveStart, _moveEnd, _burst ? 1 - Mathf.Pow(1 - t, 3) : Mathf.SmoothStep(0, 1, t));
-            _monster.Shove(desired - Position);
+            _monster.Shove(desired - (HeldBy != null ? GripPosition : Position));
             if (_moveElapsed >= _moveDuration) _moveDuration = 0;
         }
     }

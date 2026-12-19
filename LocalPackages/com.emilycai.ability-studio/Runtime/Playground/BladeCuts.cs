@@ -102,7 +102,7 @@ namespace AbilityStudio.Playground
             {
                 var p = _pieces[i];
                 float t = Mathf.Clamp01((float)(now - p.start) / p.duration);
-                if (t >= 1) { End(i); continue; }
+                if (p.view == null || t >= 1) { End(i); continue; }
                 float ease = 1 - (1 - t) * (1 - t);
                 var position = p.origin + p.delta * ease + camera.up * (4 * p.height * t * (1 - t));
                 p.view.transform.SetPositionAndRotation(position, p.rotation * Quaternion.AngleAxis(p.spin * ease, Vector3.forward));
@@ -122,11 +122,8 @@ namespace AbilityStudio.Playground
         private void End(int index)
         {
             var piece = _pieces[index];
-            if (piece.view != null)
-            {
-                if (piece.half != null) _remove(piece.half);
-                _remove(piece.view.gameObject);
-            }
+            if (piece.half != null) _remove(piece.half);
+            if (piece.view != null) _remove(piece.view.gameObject);
             _pieces.RemoveAt(index);
         }
 

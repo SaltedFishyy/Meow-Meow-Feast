@@ -122,7 +122,11 @@ namespace AbilityStudio.Editor
                 var result = _preview.Simulation.Press(slot); ShowResult(result);
                 if (slot == SkillKind.NormalAttack && _preview.Simulation.Repeating)
                 { _repeatMouse = evt.button; _viewport.CaptureMouse(); }
-                if (result == CastResult.Charging) { _heldMouse = evt.button; _viewport.CaptureMouse(); }
+                if (result == CastResult.Charging)
+                {
+                    if (!_preview.Simulation.Repeating) _repeatMouse = -1;
+                    _heldMouse = evt.button; _viewport.CaptureMouse();
+                }
                 evt.StopPropagation();
             });
             _viewport.RegisterCallback<MouseUpEvent>(evt =>
@@ -136,7 +140,8 @@ namespace AbilityStudio.Editor
                 if (_heldMouse != evt.button) return;
                 Aim(evt.localMousePosition); _heldMouse = -1;
                 if (_preview != null && !_paused) ShowResult(_preview.Simulation.Release());
-                _viewport.ReleaseMouse(); evt.StopPropagation();
+                if (_repeatMouse < 0) _viewport.ReleaseMouse();
+                evt.StopPropagation();
             });
             _viewport.RegisterCallback<MouseCaptureOutEvent>(_ => { if (_heldMouse >= 0 || _repeatMouse >= 0) ClearInput(); });
             _viewport.RegisterCallback<KeyDownEvent>(evt =>

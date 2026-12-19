@@ -24,6 +24,8 @@ namespace AbilityStudio.Playground
         private readonly BoardSwing _swing;
         private readonly SectorSwing _sector;
         private readonly BladeCuts _cuts;
+        private readonly DamageNumbers _numbers;
+        private readonly GripPresentation _jaws;
         private readonly ProjectilePresentation _projectiles;
         private readonly bool _editor;
 
@@ -42,6 +44,9 @@ namespace AbilityStudio.Playground
             _ink = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.HideAndDontSave };
             _swing = new BoardSwing(SpriteView("砧板", _board, 24));
             _cuts = new BladeCuts(SpriteView, Remove, _square, executor.Walls, Child, _ink);
+            _numbers = new DamageNumbers(Child);
+            _jaws = new GripPresentation(executor.Walls, SpriteView, Remove, _square);
+            executor.GripStarted += _jaws.Begin;
             _sector = new SectorSwing(executor, clock, _ink, SpriteView, Remove);
             _projectiles = new ProjectilePresentation(executor, clock, _ink, _square, SpriteView, Remove, appearance);
             executor.AttackStarted += Begin;
@@ -51,6 +56,10 @@ namespace AbilityStudio.Playground
 
         private void Begin(ISkillCaster caster, AttackModule area, Vector3 direction) =>
             _swing.Start(caster, area, direction, _clock.Time);
+
+        /// <summary>Show actual health loss at the pre-despawn position.</summary>
+        public void ShowLoss(Vector3 position, float height, float lost) =>
+            _numbers.Show(position, height, lost, _clock.Time);
 
         private GameObject Child(string name)
         {
@@ -76,6 +85,9 @@ namespace AbilityStudio.Playground
                     if (hit.Projectile != null) _projectiles.Hold(hit.Projectile, stop.Duration);
                     else if (hit.Swing != null) _sector.Stop(hit.Swing, stop.Duration);
                     else _swing.StopAtContact(_clock.Time, stop.Duration);
+                    break;
+                case PinchFeedback _ when hit.Grip != null:
+                    _jaws.Show(hit, _clock.Time, _appearance(hit.Target));
                     break;
                 case CutFeedback _:
                 case SliceFeedback _:
@@ -116,6 +128,8 @@ namespace AbilityStudio.Playground
             _swing.Draw(now, camera, _executor.Walls);
             _sector.Draw(now, camera, _camera.orthographic);
             _cuts.Draw(now, camera);
+            _jaws.Draw(now, camera);
+            _numbers.Draw(now, camera);
             _projectiles.Draw(now, camera);
             for (int i = _poses.Count - 1; i >= 0; --i)
             {
@@ -217,6 +231,8 @@ namespace AbilityStudio.Playground
         {
             _sector.Clear();
             _cuts.Clear();
+            _jaws.Clear();
+            _numbers.Clear();
             _projectiles.Clear();
             while (_poses.Count > 0) Restore(_poses.Count-1);
             if (_root != null)
@@ -231,6 +247,7 @@ namespace AbilityStudio.Playground
         /// <inheritdoc/>
         public void Dispose()
         {
+            _executor.GripStarted -= _jaws.Begin;
             _executor.AttackStarted -= Begin;
             _executor.FeedbackRequested -= Present;
             _executor.ResetPerformed -= Clear;

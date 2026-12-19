@@ -14,6 +14,7 @@ namespace AbilityStudio.Editor
     {
         /// <summary>Health adapter for the preview caster.</summary>
         public CombatTarget Health { get; }
+        internal event Action<Vector3, float, float> DummyDamaged;
         /// <inheritdoc/>
         public float Radius => Health.Radius;
         /// <inheritdoc/>
@@ -106,6 +107,7 @@ namespace AbilityStudio.Editor
             var go = new GameObject("Dummy " + (_targets.Count + 1)) { hideFlags = HideFlags.HideAndDontSave };
             SceneManager.MoveGameObjectToScene(go, Scene); go.transform.SetParent(Root.transform);
             var target = go.AddComponent<CombatTarget>(); target.ResetTarget(); go.transform.position = point;
+            target.Damaged += lost => DummyDamaged?.Invoke(target.Position, target.Radius * 2, lost);
             target.SetPracticeSettings(_practice);
             if (_practiceHealth > 0) target.SetPracticeHealth(_practiceHealth);
             _targets.Add(target); _spawns.Add(point); _provider.Add(target); return target;
@@ -137,7 +139,7 @@ namespace AbilityStudio.Editor
         private void RestoreGuide()
         {
             if (PreviewSlot == SkillKind.SpecialAttack && Skill?.ReleaseFor(SkillKind.NormalAttack) != null &&
-                Skill.AttacksFor(PreviewSlot).Any(a => a is ProjectileAttack p && p.AimMode == 1 || a is ConeAttack cone && cone.AimMode == 1))
+                Skill.AttacksFor(PreviewSlot).Any(a => a is ProjectileAttack p && p.AimMode == 1 || a is ConeAttack cone && cone.AimMode == 1 || a is LineThrustAttack line && line.Priority == 1))
                 PreviewSlot = SkillKind.NormalAttack;
         }
         /// <summary>Cancels input without spending cooldown or affecting other worlds.</summary>

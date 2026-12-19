@@ -22,6 +22,12 @@ namespace MMF.Combat
         internal int Health => _health;
         internal SpriteRenderer Body => _renderer;
         internal Color BaseColor => _definition.Color;
+        internal static event Action<Monster, int> Damaged;
+        internal void BeginGrip()
+        {
+            ClearHitPush();
+            _attack?.InterruptGrip();
+        }
         internal void ClearHitPush() => _knockback = Vector2.zero;
         internal int MaxHealth => _definition.Health;
         private float _flashRemaining;
@@ -87,9 +93,10 @@ namespace MMF.Combat
         {
             Vector2 target = _targeting.TargetPosition(_body.position);
             bool hasExternalMotion = _shoved || _knockback.sqrMagnitude > 0f;
-            if (_skillTarget != null && _skillTarget.IsStunned && !hasExternalMotion) return;
+            bool held = _skillTarget != null && _skillTarget.HeldBy != null;
+            if (_skillTarget != null && (held || _skillTarget.IsStunned) && !hasExternalMotion) return;
             Vector2 attackDisplacement = Vector2.zero;
-            bool attackControlsMovement = _attack != null && _attack.isActiveAndEnabled &&
+            bool attackControlsMovement = !held && _attack != null && _attack.isActiveAndEnabled &&
                 _attack.Step(_body.position, hasExternalMotion, out attackDisplacement);
             bool sliding = !hasExternalMotion && !attackControlsMovement;
             Vector2 displacement;
@@ -248,7 +255,9 @@ namespace MMF.Combat
         public void TakeHit(int damage, Vector2 direction)
         {
             if (_health <= 0 || damage <= 0 || !isActiveAndEnabled) return;
-            _health = damage >= _health ? 0 : _health - damage;
+            int lost = Mathf.Min(_health, damage);
+            _health -= lost;
+            Damaged?.Invoke(this, lost);
             Flash(_definition.FlashDuration);
             _knockback = direction.normalized * _definition.KnockbackDistance;
             if (_health > 0) return;

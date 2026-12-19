@@ -42,6 +42,7 @@ namespace AbilityStudio.Editor
             _staging.SetActive(false);
             SceneManager.MoveGameObjectToScene(_staging, world.Scene);
             _staging.transform.SetParent(world.Root.transform, false);
+            world.DummyDamaged += _melee.ShowLoss;
             world.Executor.FeedbackRequested += Present;
             world.Executor.ProjectileSound += PlaySound;
             world.Executor.SwingSound += PlaySound;
@@ -190,6 +191,7 @@ namespace AbilityStudio.Editor
             _world.Executor.ProjectileSound -= PlaySound;
             _world.Executor.SwingSound -= PlaySound;
             _world.Executor.FeedbackRequested -= Present; _world.Executor.ResetPerformed -= Clear;
+            _world.DummyDamaged -= _melee.ShowLoss;
             _melee.Dispose();
             Clear();
             foreach (var voice in _voices) if (voice.source != null) Object.DestroyImmediate(voice.source);

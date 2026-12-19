@@ -121,6 +121,40 @@ namespace MMF.Editor.WeaponWorkshop
             var pull = new PullEffect { StopDistance = 1.5f, Duration = .45f };
             Effect(skill, hook, pull, 720);
             Effect(skill, pull, new StunEffect { Duration = 2 }, 720, 1630);
+            TongsPreset.Configure(skill);
+        }
+
+        [MenuItem("MMF/夹子/应用方案 B")]
+        public static void UpgradeTongs()
+        {
+            var skill = AssetDatabase.LoadAssetAtPath<SkillDefinition>(Folder + "Demo_Tongs.asset");
+            if (skill == null) { Create("Tongs", "夹子", Tongs); return; }
+            if (skill.Responses.Any(r => r is GripMotion))
+            { Debug.Log("夹子已有夹击节点，保留当前设置。"); return; }
+            if (skill.Id != "demo_tongs" || !skill.AreaGraph || skill.IntegratedAttacks ||
+                !(skill.ReleaseFor(SkillKind.NormalAttack) is InstantRelease) ||
+                !(skill.ReleaseFor(SkillKind.SpecialAttack) is ChargeRelease) || skill.Bindings.Count != 6 ||
+                skill.AttacksFor(SkillKind.NormalAttack).Count() != 1 || skill.AttacksFor(SkillKind.SpecialAttack).Count() != 1 ||
+                skill.Attacks.Count() != 2 || skill.Attacks.Any(a => !(a is LineThrustAttack)) ||
+                skill.Effects.Count != 2 || skill.Responses.Count != 0 ||
+                skill.Effects.OfType<PullEffect>().Count() != 1 || skill.Effects.OfType<StunEffect>().Count() != 1 ||
+                skill.BindingSource(skill.Effects.OfType<PullEffect>().Single().ModuleId, BindingRules.Targets) != skill.AttacksFor(SkillKind.SpecialAttack).Single().ModuleId ||
+                skill.BindingSource(skill.Effects.OfType<StunEffect>().Single().ModuleId, BindingRules.Targets) != skill.Effects.OfType<PullEffect>().Single().ModuleId)
+                throw new InvalidOperationException("夹子原有连线已修改，未覆盖。");
+            var draft = UnityEngine.Object.Instantiate(skill);
+            try
+            {
+                draft.name = skill.name;
+                TongsPreset.Configure(draft);
+                var errors = SkillValidator.Validate(draft);
+                if (errors.Count > 0) throw new InvalidOperationException(string.Join(" / ", errors));
+                Undo.RegisterCompleteObjectUndo(skill, "夹子方案 B");
+                EditorUtility.CopySerialized(draft, skill);
+                EditorUtility.SetDirty(skill);
+                AssetDatabase.SaveAssetIfDirty(skill);
+                Debug.Log("已应用夹子方案 B，装备保持不变。");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(draft); }
         }
 
         private static void Knife(SkillDefinition skill)

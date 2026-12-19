@@ -92,6 +92,14 @@ namespace AbilityStudio.Model
                 }
                 else if (attack is LineThrustAttack rectangle)
                 {
+                    var branch = (skill.WeaponMode ? skill.ReleaseForAttack(rectangle) : skill.ActiveRelease)?.ModuleId;
+                    if (skill.BindingSource(rectangle.ModuleId, BindingRules.WidthCharge) is string widthId &&
+                        (widthId != branch || !Positive(rectangle.MinWidth) || rectangle.MinWidth > rectangle.Width))
+                        errors.Add("宽度比例须来自本分支，起始宽度须为正数且不超过最终宽度。");
+                    if (skill.BindingSource(rectangle.ModuleId, BindingRules.Charge) is string lengthId && lengthId != branch)
+                        errors.Add("长度比例须来自本分支。");
+                    if (rectangle.AimMode < 0 || rectangle.AimMode > 1 || rectangle.Priority < 0 || rectangle.Priority > 1 ||
+                        rectangle.Priority == 1 && rectangle.MaxTargets != 1) errors.Add("请检查长方形瞄准方式，前排阻挡仅适用于单目标。");
                     if (!Positive(rectangle.TipLength)) errors.Add("前端区域长度必须是有限正数。");
                     if ((skill.IntegratedAttacks ? rectangle.IsCharged : skill.BindingSource(rectangle.ModuleId, BindingRules.Charge) != null) && (!Positive(rectangle.MinLength) || rectangle.MinLength > rectangle.Length)) errors.Add("最短长度必须为正数且不超过最长长度。");
                     if (!Positive(rectangle.Length) || !Positive(rectangle.Width)) errors.Add("长方形长度和宽度必须是有限正数。");
@@ -123,6 +131,12 @@ namespace AbilityStudio.Model
                     if (!NonNegative(finish.RangeBonus) || !NonNegative(finish.AngleBonus) || !NonNegative(finish.One) ||
                         !NonNegative(finish.Two) || !NonNegative(finish.Three) || !NonNegative(finish.Four) || !NonNegative(finish.Five))
                         errors.Add("收割的额外距离、角度与各档伤害必须为有限非负值。");
+                }
+                else if (response is GripMotion jaws)
+                {
+                    var owner = skill.BindingSource(jaws.ModuleId, BindingRules.Grip);
+                    if (!Positive(jaws.OpenWidth) || !Positive(jaws.Settle) || owner != null && !visuals.Add((owner, jaws.GetType())))
+                        errors.Add("张开倍率与收势时间须为正数，同一长方形只接一个伸缩动作。");
                 }
                 else if (response is SwingModule swing)
                 {
@@ -162,10 +176,16 @@ namespace AbilityStudio.Model
             foreach (var effect in skill.Effects)
             {
                 if (effect == null) { errors.Add("请删除空的效果模块。"); continue; }
+                var sourceId = skill.BindingSource(effect.ModuleId, BindingRules.Targets);
+                var sourceModule = skill.FindModule(sourceId);
+                if (sourceId != null && (effect is CrushEffect || effect is GripMark || effect is PinchFeedback || effect is PullEffect { Grip: 1 }) &&
+                    !visuals.Add((sourceId, effect.GetType()))) errors.Add("同一来源只能连接一次同类夹击效果。");
                 string comboId = skill.BindingSource(effect.ModuleId, BindingRules.Combo);
                 if (comboId != null || skill.BindingSource(effect.ModuleId, BindingRules.Charge) != null)
                 {
                     var owner = skill.FindModule(skill.BindingSource(effect.ModuleId, BindingRules.Targets)) as AttackModule;
+                    if (effect is StunEffect && sourceModule is PullEffect)
+                        owner = skill.FindModule(skill.BindingSource(sourceId, BindingRules.Targets)) as AttackModule;
                     string chargeId = skill.BindingSource(effect.ModuleId, BindingRules.Charge);
                     if (comboId != null)
                     {
@@ -189,7 +209,14 @@ namespace AbilityStudio.Model
                 if (effect is HitFeedbackEffect feedback)
                 {
                     if (feedback.TriggerMode < 0 || feedback.TriggerMode > 1 || !NonNegative(feedback.MinInterval)) errors.Add("命中反馈触发方式无效，最短间隔须为有限非负数。");
-                    if (feedback is CutFeedback cut)
+                    if (feedback is PinchFeedback pinch)
+                    {
+                        if (!Positive(pinch.Amount) || pinch.Amount >= 1 || !Positive(pinch.Duration) || !Positive(pinch.DeathTime) ||
+                            !NonNegative(pinch.Distance) || !NonNegative(pinch.Height) || !NonNegative(pinch.BodyStop) ||
+                            !NonNegative(pinch.Stop) || !NonNegative(pinch.BoostStop) || !NonNegative(pinch.Shake))
+                            errors.Add("请检查夹紧比例、回弹、顿帧及消散参数。");
+                    }
+                    else if (feedback is CutFeedback cut)
                     { if (!NonNegative(cut.Flash) || !Positive(cut.Width) || !Positive(cut.Duration)) errors.Add("请检查刀痕宽度、持续时间与闪白时间。"); }
                     else if (feedback is SliceFeedback slice)
                     { if (!Positive(slice.Duration) || !NonNegative(slice.Distance) || !NonNegative(slice.Height) || !Finite(slice.Spin)) errors.Add("请检查切片分离距离、旋转、弹起高度与消散时间。"); }
@@ -217,13 +244,29 @@ namespace AbilityStudio.Model
                 }
                 else if (effect is HealEffect heal) { if (heal.Mode < 0 || heal.Mode > 2 || !NonNegative(heal.Amount)) errors.Add("治疗方式须有效，治疗量须为有限非负数。"); }
                 else if (effect is DamageEffect direct) { if (!NonNegative(direct.MultiplierPercent) || (skill.AreaGraph ? skill.Attacks.Any(a => !float.IsFinite(a.Settings.BaseDamage * (direct.MultiplierPercent / 100f))) : !float.IsFinite(skill.BaseDamage * (direct.MultiplierPercent / 100f)))) errors.Add("伤害倍率须为有限非负数，结算伤害不得溢出。"); }
+                else if (effect is CrushEffect crush)
+                {
+                    if (!NonNegative(crush.TipDamage) || !NonNegative(crush.MinDamage) || !NonNegative(crush.FullDamage) ||
+                        crush.FullDamage < crush.MinDamage || sourceModule is AttackModule line && line.DamageMode != DamageMode.BaseDamage)
+                        errors.Add("前端总伤害须接默认基础伤害，强化伤害范围须非负且递增。");
+                }
+                else if (effect is GripMark mark)
+                {
+                    if (!Positive(mark.Duration) || sourceModule is PullEffect carrier && carrier.Grip != 1)
+                        errors.Add("抓取标记须接夹回模式的到达目标，持续时间须为正数。");
+                }
                 else if (effect is PullEffect pull)
                 {
+                    if (pull.Grip < 0 || pull.Grip > 1 || pull.Grip == 1 && (!NonNegative(pull.Buffer) ||
+                        skill.BindingSource(pull.ModuleId, BindingRules.Destination) != null ||
+                        sourceId != null && (!(sourceModule is LineThrustAttack grab) || grab.MaxTargets != 1 ||
+                        grab.ActiveTime != 0 || skill.BindingOutput(pull.ModuleId, BindingRules.Targets) != "")))
+                        errors.Add("夹回须接单目标、瞬时判定的长方形命中目标，不接目的地，缓存时间须非负。");
                     if (!NonNegative(pull.StopDistance) || !Positive(pull.Duration)) errors.Add("拉拽目的地间距须为非负数，持续时间须为正数。");
                 }
                 else if (effect is SlowEffect slow) { if (!Positive(slow.ReductionPercent) || slow.ReductionPercent > 100 || !Positive(slow.Duration)) errors.Add("减速比例须大于 0 且不超过 100%，持续时间须为正数。"); }
                 else if (effect is BleedEffect bleed) { if (!Positive(bleed.DamagePerSecond) || !Positive(bleed.Duration)) errors.Add("流血每秒伤害和持续时间必须是有限正数。"); }
-                else if (effect is StunEffect stun) { if (!Positive(stun.Duration)) errors.Add("眩晕持续时间必须是有限正数。"); }
+                else if (effect is StunEffect stun) { if (!Positive(stun.Duration) || skill.BindingSource(stun.ModuleId, BindingRules.Charge) != null && (!Positive(stun.MinDuration) || stun.MinDuration > stun.Duration)) errors.Add("眩晕持续时间必须是有限正数。"); }
                 else if (effect is KnockbackEffect knockback)
                 {
                     if (!Positive(knockback.Distance) || !Positive(knockback.Duration) || knockback.DirectionMode < 0 ||

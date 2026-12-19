@@ -49,9 +49,10 @@ namespace MMF.Combat
             else if (area is LineThrustAttack rectangle)
             {
                 float length = SkillChargeGeometry.Length(skill, rectangle, charge);
-                Rectangle(origin, direction, length, rectangle.Width, Color.cyan);
+                float width = SkillChargeGeometry.Width(skill, rectangle, charge);
+                Rectangle(origin, direction, length, width, Color.cyan);
                 float tip = Mathf.Min(length, rectangle.TipLength);
-                if (tip > 0) Rectangle(origin, direction, tip, rectangle.Width, Color.yellow, length - tip);
+                if (rectangle.Priority == 0 && tip > 0) Rectangle(origin, direction, tip, width, Color.yellow, length - tip);
             }
             else if (area is ConeAttack cone)
             {

@@ -94,6 +94,14 @@ namespace MMF.Combat
             return StepLunge(hasExternalMotion, out displacement);
         }
 
+        internal void InterruptGrip()
+        {
+            _windingUp = false;
+            _windUpElapsed = 0;
+            StopLunge();
+            ClearWarning();
+        }
+
         internal void StopLunge() => _lungeRemaining = 0f;
 
         private bool PlayerInRange()

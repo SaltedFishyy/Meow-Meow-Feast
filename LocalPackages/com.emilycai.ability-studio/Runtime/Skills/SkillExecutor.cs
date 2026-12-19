@@ -61,6 +61,38 @@ namespace AbilityStudio.Runtime
                 SwingSound?.Invoke(new HitAudioFeedback { Clip = swing.Counter.Ready });
         }
 
+        private readonly Dictionary<ISkillCaster, GripCast> _grabs = new();
+        internal IEnumerable<ISkillTarget> GripTargets => _targets.Targets;
+        internal GripCast Returning(ISkillCaster caster) =>
+            _grabs.TryGetValue(caster, out var grip) && grip.Check() ? grip : null;
+        public event Action<GripCast> GripStarted;
+
+        /// <summary>Release attached victims and cancel unfinished line actions without affecting shots.</summary>
+        public void CancelGrip(ISkillCaster caster)
+        {
+            if (_grabs.TryGetValue(caster, out var grip)) { grip.Cancel(); _grabs.Remove(caster); }
+            for (int i = _actions.Count - 1; i >= 0; i--)
+            {
+                var action = _actions[i];
+                if (action.Caster != caster || action.Effects.Grip == null) continue;
+                action.Effects.Grip.Cancel();
+                _actions.RemoveAt(i);
+            }
+        }
+
+        internal void CastBuffered(SkillDefinition skill, ISkillCaster caster, Vector3 aim, SkillKind kind, GripCast grip)
+        {
+            if (TryCast(skill, caster, aim, 0, kind) != CastResult.Success || grip == null) return;
+            foreach (var action in _actions)
+                if (action.Caster == caster && action.Effects.Grip?.Crush != null && !action.Started)
+                    action.Effects.Grip.FollowUp = grip;
+        }
+
+        private void Cue(AudioClip clip)
+        {
+            if (clip != null) SwingSound?.Invoke(new HitAudioFeedback { Clip = clip });
+        }
+
         private readonly ISkillClock _clock;
         private readonly ITargetProvider _targets;
         private readonly IEffectOrderPolicy _order;
@@ -90,6 +122,11 @@ namespace AbilityStudio.Runtime
             {
                 if (attack is ProjectileAttack projectile)
                     ProjectilePreparing?.Invoke(new ProjectileStyle(skill, projectile, caster, aim), session);
+                else if (attack is LineThrustAttack line)
+                {
+                    var pose = new GripCast(this, skill, line, caster, caster.Position, SkillPositions.AreaDirection(skill, line, caster, aim), 0, session);
+                    if (pose.Motion != null) { GripStarted?.Invoke(pose); Cue(pose.Motion.Open); }
+                }
                 else if (attack is ConeAttack cone && SwingStarted != null)
                     SwingStarted.Invoke(new SwingStyle(skill, cone, caster, aim, 0), session);
             }
@@ -102,6 +139,8 @@ namespace AbilityStudio.Runtime
                 {
                     if (response is ProjectileReady ready && ready.Clip != null && skill.BindingSource(ready.ModuleId, BindingRules.Projectile) == attack.ModuleId)
                         ProjectileSound?.Invoke(new HitAudioFeedback { Clip = ready.Clip, Volume = ready.Volume, Pitch = ready.Pitch });
+                    else if (response is GripMotion jaws && skill.BindingSource(jaws.ModuleId, BindingRules.Grip) == attack.ModuleId)
+                        Cue(jaws.Ready);
                     else if (response is SwingCharge cue && cue.Clip != null && skill.BindingSource(cue.ModuleId, BindingRules.Swing) == attack.ModuleId)
                         SwingSound?.Invoke(new HitAudioFeedback { Clip = cue.Clip, Volume = cue.Volume, Pitch = cue.Pitch });
                 }
@@ -123,6 +162,8 @@ namespace AbilityStudio.Runtime
         public event Action<Vector3, float> AreaCast;
         /// <summary>Rectangle activation: origin, normalized direction, length and width.</summary>
         public event Action<Vector3, Vector3, float, float> RectangleCast;
+        /// <summary>Shape fallback for lines with no authored jaw animation.</summary>
+        public event Action<Vector3, Vector3, float, float> RectangleOutline;
         /// <summary>Cone activation: origin, direction, range and full angle.</summary>
         public event Action<Vector3, Vector3, float, float> ConeCast;
         /// <summary>Seconds remaining on the current cast's cooldown.</summary>
@@ -147,6 +188,7 @@ namespace AbilityStudio.Runtime
         private readonly List<AttackSnapshot> _actions = new();
         internal bool Busy(ISkillCaster caster)
         {
+            if (Returning(caster) != null) return true;
             foreach (var action in _actions)
                 if (action.Caster == caster && (!action.Started || _clock.Time < action.Unlock)) return true;
             return false;
@@ -207,7 +249,16 @@ namespace AbilityStudio.Runtime
                 if (chargeRatio >= 1 && (skill.WeaponMode ? skill.ReleaseForAttack(attack) : skill.ActiveRelease) is ChargeRelease)
                     snapshot.FullFirst = Route(BindingRules.FullFirst);
             }
-            if (attack is LineThrustAttack rectangle) ((LineThrustAttack)snapshot.Module).Length = SkillChargeGeometry.Length(skill, rectangle, chargeRatio);
+            if (attack is LineThrustAttack rectangle)
+            {
+                var copy = (LineThrustAttack)snapshot.Module;
+                copy.Length = SkillChargeGeometry.Length(skill, rectangle, chargeRatio);
+                copy.Width = SkillChargeGeometry.Width(skill, rectangle, chargeRatio);
+                var grip = new GripCast(this, skill, rectangle, caster, snapshot.Position, snapshot.Direction, chargeRatio);
+                if (grip.Motion != null || grip.Grabbing || grip.Crush != null || rectangle.Priority == 1 ||
+                    rectangle.AimMode == 1 || snapshot.Effects.Modules.Any(m => m is PinchFeedback))
+                    snapshot.Effects.Grip = grip;
+            }
             if (attack is CircleAttack circle) ((CircleAttack)snapshot.Module).Radius = SkillChargeGeometry.Radius(skill, circle, chargeRatio);
             if (attack is ConeAttack cone)
             {
@@ -239,8 +290,9 @@ namespace AbilityStudio.Runtime
                 case HitFeedbackEffect feedback: return feedback.Snapshot();
                 case HealEffect heal: return new HealEffect { Mode = heal.Mode, Amount = heal.Amount };
                 case DamageEffect damage: return new DamageEffect { MultiplierPercent = damage.MultiplierPercent };
-                case PullEffect pull: return new PullEffect { StopDistance = pull.StopDistance, Duration = pull.Duration };
-                case StunEffect stun: return new StunEffect { Duration = stun.Duration };
+                case GripMark mark: return mark.Snapshot();
+                case PullEffect pull: return new PullEffect { Grip = pull.Grip, StopDistance = pull.StopDistance, Duration = pull.Duration };
+                case StunEffect stun: return new StunEffect { MinDuration = stun.MinDuration, Duration = stun.Duration };
                 case KnockbackEffect knockback: return new KnockbackEffect { Distance = knockback.Distance, MinDistance = knockback.MinDistance,
                     DirectionMode = knockback.DirectionMode, Duration = knockback.Duration, Easing = knockback.Easing };
                 case BleedEffect bleed: return new BleedEffect { DamagePerSecond = bleed.DamagePerSecond, Duration = bleed.Duration };
@@ -254,7 +306,7 @@ namespace AbilityStudio.Runtime
             {
                 case ProjectileAttack p: return new ProjectileAttack { TargetMode = p.TargetMode };
                 case CircleAttack c: return new CircleAttack { Radius = c.Radius };
-                case LineThrustAttack r: return new LineThrustAttack { Length = r.Length, Width = r.Width, MinLength = r.MinLength, TipLength = r.TipLength };
+                case LineThrustAttack r: return new LineThrustAttack { Length = r.Length, Width = r.Width, AimMode = r.AimMode, Priority = r.Priority, MinLength = r.MinLength, TipLength = r.TipLength };
                 case ConeAttack c: return new ConeAttack { Range = c.Range, AngleDegrees = c.AngleDegrees, Priority = c.Priority };
                 default: throw new ArgumentException("Unsupported attack");
             }
@@ -267,7 +319,7 @@ namespace AbilityStudio.Runtime
             {
                 var source = skill.BindingSource(original.ModuleId, BindingRules.Targets);
                 if (source != attackId || skill.BindingOutput(original.ModuleId, BindingRules.Targets) != sourcePort) continue;
-                if (original is DamageEffect && !explicitDamage) continue;
+                if (original is CrushEffect || original is DamageEffect && !explicitDamage) continue;
                 var clone = CloneEffect(original);
                 if (skill.BindingSource(original.ModuleId, BindingRules.Combo) != null) result.ComboScaled.Add(clone);
                 if (skill.BindingSource(original.ModuleId, BindingRules.Charge) != null) SkillChargeGeometry.ScaleEffect(clone, chargeRatio);
@@ -317,7 +369,7 @@ namespace AbilityStudio.Runtime
                     action.Unlock = action.ActiveEnd + area.Recovery;
                     action.Speed = area.MovePercent / 100f;
                     action.Limit = area.MaxTargets;
-                    action.Follow = skill.BindingSource(area.ModuleId, BindingRules.Origin) == null &&
+                    action.Follow = action.Effects.Grip?.Grabbing != true && skill.BindingSource(area.ModuleId, BindingRules.Origin) == null &&
                         skill.BindingSource(area.ModuleId, BindingRules.Position) == null;
                     _areaReady[(caster, skill, area.ModuleId)] = action.Unlock + area.Settings.Cooldown;
                 }
@@ -334,6 +386,15 @@ namespace AbilityStudio.Runtime
                 if (skill.AreaGraph && snapshot.Unlock > _clock.Time) _actions.Add(snapshot);
                 if (snapshot.Module is CircleAttack circle) snapshot.Effects.Radius = circle.Radius;
                 AttackStarted?.Invoke(caster, selectedAttacks[index], snapshot.Direction);
+                if (snapshot.Effects.Grip is GripCast grip)
+                {
+                    if (grip.Grabbing)
+                    {
+                        if (_grabs.TryGetValue(caster, out var old)) old.Cancel();
+                        _grabs[caster] = grip;
+                    }
+                    if (grip.Motion != null) { GripStarted?.Invoke(grip); Cue(grip.Motion.Extend); }
+                }
                 if (snapshot.Effects.Swing is SwingStyle swing)
                 {
                     SwingStarted?.Invoke(swing, null);
@@ -355,6 +416,7 @@ namespace AbilityStudio.Runtime
                 if (action.Caster is UnityEngine.Object obj && obj == null ||
                     action.Caster is ISkillTarget target && !target.IsAlive)
                 {
+                    action.Effects.Grip?.Cancel();
                     _actions.RemoveAt(i);
                     continue;
                 }
@@ -362,6 +424,12 @@ namespace AbilityStudio.Runtime
                 if (_clock.Time >= action.FirstHit && (!action.Started || _clock.Time < action.ActiveEnd))
                     Sample(action);
                 if (_generation != generation) return;
+                if (action.Effects.Grip is GripCast grip)
+                {
+                    if (grip.Check()) continue;
+                    if (!grip.HasHit && _clock.Time >= action.ActiveEnd && !grip.SoundPlayed)
+                    { Cue(grip.Motion?.Miss); grip.SoundPlayed = true; }
+                }
                 if (_clock.Time >= action.Unlock) _actions.RemoveAt(i);
             }
         }
@@ -394,6 +462,18 @@ namespace AbilityStudio.Runtime
                 swing.Direction = direction;
                 swing.ContactTime = _clock.Time;
                 if (swing.Finishing) swing.Meter.Spend();
+            }
+            var grip = effects.Grip;
+            if (first && grip != null)
+            {
+                if (attack is LineThrustAttack { AimMode: 1 } && caster is ILaunchAim pointerAim)
+                {
+                    var delta = GroundDelta(position, grip.FollowUp?.Marked == true
+                        ? grip.FollowUp.Target.Position : pointerAim.LaunchAim(aimPoint));
+                    if (float.IsFinite(delta.sqrMagnitude) && delta.sqrMagnitude >= .0001f)
+                        direction = snapshot.Direction = effects.Direction = delta.normalized;
+                }
+                grip.Bite(position, direction);
             }
             // Explicit origins (including mouse and endpoint bindings) cannot bypass cover.
             if (Walls.Blocked(caster.Position, position)) return;
@@ -444,8 +524,11 @@ namespace AbilityStudio.Runtime
             // Classify the entire hit set before effects can move or kill any targets.
             var candidates = snapshot.Candidates;
             candidates.Clear();
+            bool single = attack is LineThrustAttack { Priority: 1 };
+            var selected = single ? grip.Pick() : null;
             foreach (var target in TargetsIncludingCaster(caster))
             {
+                if (single && target != selected) continue;
                 if (snapshot.Struck.Contains(target) || !Intersects(target)) continue;
                 if (Walls.Blocked(position, target.Position) ||
                     (position != caster.Position && Walls.Blocked(caster.Position, target.Position))) continue;
@@ -465,7 +548,23 @@ namespace AbilityStudio.Runtime
                 if (!snapshot.Struck.Add(target)) continue;
                 float radius = target.Radius;
                 if (target.Team != caster.Team) CreditHit(effects.Swing);
-                ApplyHit(caster, target, target.Position, aimPoint, automaticDamage, effects, radius);
+                float damage = automaticDamage;
+                if (grip != null)
+                {
+                    grip.HasHit = true;
+                    grip.Boosted = false;
+                    grip.Tip = hit.tip || grip.Grabbing;
+                    if (hit.tip && grip.Crush is CrushEffect crush)
+                    {
+                        damage = crush.TipDamage;
+                        if (_grabs.TryGetValue(caster, out var mark) && mark.Consume(grip, target))
+                        {
+                            grip.Boosted = true;
+                            damage = Mathf.Lerp(crush.MinDamage, crush.FullDamage, mark.Charge);
+                        }
+                    }
+                }
+                ApplyHit(caster, target, target.Position, aimPoint, damage, effects, radius);
                 if (attack is LineThrustAttack) ApplyEffects(caster, target, target.Position, aimPoint, hit.tip ? snapshot.TipEffects : snapshot.BodyEffects, radius);
             }
             if (!first) return;
@@ -475,7 +574,11 @@ namespace AbilityStudio.Runtime
                 ConeCast?.Invoke(position, direction, cone.Range, cone.AngleDegrees);
                 if (!effects.Swing.HasPose) ConeOutline?.Invoke(position, direction, cone.Range, cone.AngleDegrees);
             }
-            else if (attack is LineThrustAttack r) RectangleCast?.Invoke(position, direction, r.Length, r.Width);
+            else if (attack is LineThrustAttack r)
+            {
+                RectangleCast?.Invoke(position, direction, r.Length, r.Width);
+                if (grip?.Motion == null) RectangleOutline?.Invoke(position, direction, r.Length, r.Width);
+            }
         }
         private void ApplyEffect(EffectModule effect, EffectContext context)
         {
@@ -493,6 +596,7 @@ namespace AbilityStudio.Runtime
             {
                 bool friendly = target.Team == caster.Team;
                 if (effect is HealEffect ? !friendly : friendly && (!(effect is HitFeedbackEffect) || !HasHealing(effects))) continue;
+                if (effect is GripMark mark) { effects.Grip?.Mark(mark); continue; }
                 if (effect is HitFeedbackEffect feedback)
                 {
                     if ((feedback is LaunchFeedback || feedback is SliceFeedback) && target.IsAlive) continue;
@@ -528,20 +632,39 @@ namespace AbilityStudio.Runtime
                     }
                     if (displacement != Vector3.zero)
                         displacement = Walls.Limit(point, displacement, targetRadius);
+                    var grip = effects.Grip;
+                    if (feedback is PinchFeedback pinch && grip != null)
+                    {
+                        grip.Stop = Mathf.Max(grip.Stop, grip.Boosted ? pinch.BoostStop : grip.Tip ? pinch.Stop : pinch.BodyStop);
+                        if (!grip.SoundPlayed || grip.Boosted)
+                        {
+                            Cue(grip.Boosted ? pinch.Crush : grip.Tip ? pinch.Hit : pinch.Body);
+                            grip.SoundPlayed = true;
+                        }
+                        if (grip.Boosted && pinch.Shake > 0)
+                            FeedbackRequested?.Invoke(new HitFeedbackRequest(new CameraShakeFeedback { Strength = pinch.Shake, Duration = pinch.Duration }, caster, target, point));
+                    }
                     FeedbackRequested?.Invoke(new HitFeedbackRequest(feedback.Snapshot(), caster, target, point,
-                        effects.Direction, displacement, effects.Radius, effects.Origin, effects.Projectile, effects.Swing));
+                        effects.Direction, displacement, effects.Radius, effects.Origin, effects.Projectile, effects.Swing, grip, grip?.Boosted == true));
                     continue;
                 }
                 Vector3? destination = effects.Destinations.TryGetValue(effect, out var value) ? value : (Vector3?)null;
                 Action completed = null;
                 if (effects.Completions.TryGetValue(effect, out var afterPull))
                 {
+                    afterPull.Grip = effects.Grip;
                     int generation = _generation;
                     completed = () =>
                     {
                         if (generation != _generation || !target.IsAlive) return;
                         ApplyEffects(caster, target, target.Position, aim, afterPull, target.Radius);
                     };
+                }
+                if (effect is PullEffect { Grip: 1 } && effects.Grip != null)
+                {
+                    effects.Grip.Reel(target, point, targetRadius, completed);
+                    if (!effects.Grip.Failed) Cue(effects.Grip.Motion?.Reel);
+                    continue;
                 }
                 ApplyEffect(effect, new EffectContext(caster, target, point, aim, destination, completed, effects.BaseDamage, effects.Direction, Walls));
             }
@@ -674,7 +797,14 @@ namespace AbilityStudio.Runtime
             AdvanceActions();
         }
         /// <summary>Clears projectiles and cooldowns for a fresh test.</summary>
-        public void Reset() { _meters.Clear(); _soundVariants.Clear(); _generation++; _actions.Clear(); foreach (var shot in _projectiles) shot.Finished = true; _projectiles.Clear(); _ready.Clear(); _areaReady.Clear(); _feedbackReady.Clear(); ResetPerformed?.Invoke(); }
+        public void Reset()
+        {
+            foreach (var grab in _grabs.Values) grab.Cancel();
+            _grabs.Clear(); _meters.Clear(); _soundVariants.Clear(); _generation++; _actions.Clear();
+            foreach (var shot in _projectiles) shot.Finished = true;
+            _projectiles.Clear(); _ready.Clear(); _areaReady.Clear(); _feedbackReady.Clear();
+            ResetPerformed?.Invoke();
+        }
     }
 }
 

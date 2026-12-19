@@ -57,7 +57,7 @@ namespace AbilityStudio.Editor
                 SetProjection(16f / 9f);
                 Camera.clearFlags = CameraClearFlags.SolidColor; Camera.backgroundColor = new Color(.025f, .04f, .06f); Camera.allowHDR = false;
                 Simulation.Executor.AreaCast += (p, r) => Flash(Circle(p, r));
-                Simulation.Executor.RectangleCast += (p, d, l, w) => Flash(Rectangle(p, d, l, w));
+                Simulation.Executor.RectangleOutline += (p, d, l, w) => Flash(Rectangle(p, d, l, w));
                 Simulation.Executor.ConeOutline += (p, d, r, a) => Flash(Cone(p, d, r, a));
                 Simulation.Executor.Hit += (shot, target) => { if (!shot.Style.CustomView) Flash(Circle(target.Position, target.Radius + .2f)); };
             }
@@ -178,7 +178,7 @@ namespace AbilityStudio.Editor
                     if (walls.Blocked(world.Position, p)) continue;
                     float clearance = 0;
                     if (attack is CircleAttack c) Line(count++, Circle(p, SkillChargeGeometry.Radius(world.Skill, c, world.ChargeRatio)), _blue);
-                    else if (attack is LineThrustAttack r) Line(count++, Rectangle(p, direction, SkillChargeGeometry.Length(world.Skill, r, world.ChargeRatio), r.Width), _blue);
+                    else if (attack is LineThrustAttack r) Line(count++, Rectangle(p, direction, SkillChargeGeometry.Length(world.Skill, r, world.ChargeRatio), SkillChargeGeometry.Width(world.Skill, r, world.ChargeRatio)), _blue);
                     else if (attack is ConeAttack cone) Line(count++, Cone(p, direction, pending?.Range ?? SkillChargeGeometry.Range(world.Skill, cone, world.ChargeRatio), pending?.Angle ?? SkillChargeGeometry.Angle(world.Skill, cone, world.ChargeRatio)), _blue);
                     else if (attack is ProjectileAttack shot)
                     {
@@ -202,8 +202,8 @@ namespace AbilityStudio.Editor
                     float tip = Mathf.Min(length, rectangle.TipLength);
                     var origin = SkillPositions.AttackPosition(world.Skill, rectangle, world, world.Aim);
                     direction = SkillPositions.AreaDirection(world.Skill, rectangle, world, world.Aim);
-                    if (tip > 0 && !walls.Blocked(world.Position, origin))
-                        Line(count++, Rectangle(origin, direction, tip, rectangle.Width, length - tip), _yellow);
+                    if (rectangle.Priority == 0 && tip > 0 && !walls.Blocked(world.Position, origin))
+                        Line(count++, Rectangle(origin, direction, tip, SkillChargeGeometry.Width(world.Skill, rectangle, world.ChargeRatio), length - tip), _yellow);
                 }
             }
             _flashes.RemoveAll(f => f.until < world.Time);

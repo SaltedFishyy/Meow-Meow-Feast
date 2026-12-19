@@ -8,6 +8,7 @@ namespace AbilityStudio.Runtime
     {
         internal SkillProjectile Projectile;
         internal SwingStyle Swing;
+        internal GripCast Grip;
         internal float BaseDamage;
         internal SkillDefinition Skill;
         internal Vector3 Direction, Origin;

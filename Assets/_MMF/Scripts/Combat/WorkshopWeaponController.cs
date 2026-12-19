@@ -141,7 +141,7 @@ namespace MMF.Combat
             Aim(aim); if (_release.IsCharging) _release.Release(aim);
         }
         internal void CancelBufferedAttack() { if (_release.Buffered) Cancel(); }
-        public void Cancel() { _release?.Cancel(); _executor?.ClearCombo(this); _heldKey = null; }
+        public void Cancel() { _release?.Cancel(); _executor?.CancelGrip(this); _executor?.ClearCombo(this); _heldKey = null; }
         private void Update()
         {
             RefreshWalls();
@@ -149,7 +149,12 @@ namespace MMF.Combat
             if (!IsAlive || (_input != null && !_input.isActiveAndEnabled)) { Cancel(); _executor.Reset(); return; }
             if ((_release.Buffered || _release.Repeating) && ((_interactor != null && !_interactor.CanDrop) ||
                 (_attack.Truck != null && _attack.Truck.Contains(Position)))) Cancel();
-            if (_attack.Truck != null && _attack.Truck.Contains(Position)) _executor.ClearCombo(this);
+            if (_attack.Truck != null && _attack.Truck.Contains(Position))
+            {
+                _executor.ClearCombo(this);
+                _executor.CancelGrip(this);
+                if (_release.ChargingGrip) Cancel();
+            }
             _release.Tick(UnityEngine.Time.deltaTime);
             if (!_release.IsCharging) _heldKey = null;
             _executor.Tick(UnityEngine.Time.deltaTime);

@@ -9,6 +9,11 @@
 
 - 装了 **Unity Recorder**（官方，录 Play 视频 / GIF，菜单 Window → General → Recorder）。DOTween 要从 Asset Store 用你的 Unity 账号领取后导入，等你操作。
 
+**制作人备注**
+
+
+---
+
 ## 2026-12-15（周二）
 
 **做了什么**

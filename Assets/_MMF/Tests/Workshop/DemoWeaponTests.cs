@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AbilityStudio.Model;
 using AbilityStudio.Runtime;
 using NUnit.Framework;
@@ -155,6 +156,41 @@ namespace MMF.Tests.Workshop
             Tick(.61f);
             Assert.That(target.CurrentHp, Is.EqualTo(65));
             Assert.That(target.IsStunned, Is.True);
+        }
+
+        [TestCase(SkillKind.NormalAttack)]
+        [TestCase(SkillKind.SpecialAttack)]
+        public void PreviewAudioMatchesHit(SkillKind slot)
+        {
+            using var renderer = new AbilityStudio.Editor.PlaygroundPreviewRenderer();
+            var world = renderer.Simulation;
+            var skill = Load("ChoppingBoard");
+            var area = skill.AttacksFor(slot).Single();
+            var audio = skill.Effects.OfType<HitAudioFeedback>().Single(effect =>
+                skill.BindingSource(effect.ModuleId, BindingRules.Targets) == area.ModuleId);
+            world.Bind(skill);
+            world.Press(slot);
+            world.Tick(area.Windup + .01f);
+            Assert.That(world.Root.GetComponents<AudioSource>(), Is.Empty, "A miss should be silent.");
+            world.Reset();
+            world.AddDummy(world.Position + Vector3.up);
+            world.AddDummy(world.Position + Vector3.up * 2);
+            world.Press(slot);
+            world.Tick(area.Windup / 2);
+            Assert.That(world.Root.GetComponents<AudioSource>(), Is.Empty, "Windup should be silent.");
+            world.Tick(area.Windup / 2 + .01f);
+            var voices = world.Root.GetComponents<AudioSource>();
+            Assert.That(voices.Length, Is.EqualTo(1), "Group hits should play one first-hit sound.");
+            var source = voices[0];
+            Assert.That(source.clip, Is.Not.Null);
+            Assert.That(source.clip, Is.SameAs(audio.Clip));
+            Assert.That(source.volume, Is.EqualTo(audio.Volume).Within(.001f));
+            Assert.That(source.pitch, Is.EqualTo(audio.Pitch).Within(.001f));
+            Assert.That(source.spatialBlend, Is.Zero);
+            Assert.That(world.Root.GetComponentsInChildren<AudioListener>(), Is.Empty);
+            world.Reset();
+            Assert.That(source.isPlaying, Is.False);
+            Assert.That(source.clip, Is.Null);
         }
 
         [Test]

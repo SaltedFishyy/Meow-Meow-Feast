@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using AbilityStudio.Runtime;
+using MMF.Core;
+using MMF.Data;
 using UnityEngine;
 namespace MMF.Combat
 {
@@ -7,13 +9,18 @@ namespace MMF.Combat
     public sealed class WorkshopWeaponView : MonoBehaviour
     {
         private SkillExecutor _executor;
-        private readonly List<GameObject> _shots = new();
+        private readonly List<(Transform root, Transform body)> _shots = new();
+        private VisualTuning _visualTuning;
+        private Sprite _shadowSprite;
         private readonly List<(GameObject view, float expires)> _areas = new();
         private Sprite _sprite;
         private Material _lineMaterial;
-        public void Bind(SkillExecutor executor)
+        /// <summary>Connects the executor and live projectile visuals.</summary>
+        public void Bind(SkillExecutor executor, VisualTuning visualTuning, Sprite shadowSprite)
         {
             _executor = executor;
+            _visualTuning = visualTuning;
+            _shadowSprite = shadowSprite;
             _sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, Texture2D.whiteTexture.width, Texture2D.whiteTexture.height), Vector2.one * .5f, Texture2D.whiteTexture.width);
             _lineMaterial = new Material(Shader.Find("Sprites/Default"));
             executor.AreaCast += Circle; executor.RectangleCast += Rectangle; executor.ConeCast += Cone;
@@ -25,15 +32,22 @@ namespace MMF.Combat
             while (_shots.Count < _executor.Projectiles.Count)
             {
                 var go = new GameObject("工坊投射物"); go.transform.SetParent(transform, true);
-                var renderer = go.AddComponent<SpriteRenderer>(); renderer.sprite = _sprite;
-                renderer.color = Color.cyan; renderer.sortingOrder = 20; _shots.Add(go);
+                var body = UprightVisual.Create(go.transform, "Visual", _sprite, Color.cyan, _shadowSprite);
+                _shots.Add((go.transform, body.transform));
             }
             for (int i = 0; i < _shots.Count; i++)
             {
-                bool active = i < _executor.Projectiles.Count; _shots[i].SetActive(active);
+                var (root, body) = _shots[i];
+                bool active = i < _executor.Projectiles.Count; root.gameObject.SetActive(active);
                 if (!active) continue;
-                var shot = _executor.Projectiles[i]; _shots[i].transform.position = shot.Position;
-                _shots[i].transform.localScale = new Vector3(shot.Radius * 2 / transform.lossyScale.x, shot.Radius * 2 / transform.lossyScale.y, 1);
+                var shot = _executor.Projectiles[i];
+                root.position = shot.Position;
+                float diameter = shot.Radius * 2f;
+                Vector3 scale = transform.lossyScale;
+                root.localScale = new Vector3(diameter / scale.x, diameter / scale.y, diameter / scale.z);
+                // Undo the pooled root's uniform scale so height stays in world units.
+                body.localPosition = Vector3.up * (diameter > 0f && _visualTuning != null
+                    ? _visualTuning.BulletHeight / diameter : 0f);
             }
             for (int i = _areas.Count - 1; i >= 0; i--)
                 if (Time.time >= _areas[i].expires) { Destroy(_areas[i].view); _areas.RemoveAt(i); }
@@ -68,7 +82,7 @@ namespace MMF.Combat
         }
         private void Clear()
         {
-            foreach (var shot in _shots) if (shot != null) shot.SetActive(false);
+            foreach (var shot in _shots) if (shot.root != null) shot.root.gameObject.SetActive(false);
             foreach (var area in _areas) if (area.view != null) Destroy(area.view);
             _areas.Clear();
         }

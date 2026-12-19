@@ -661,9 +661,10 @@ namespace MMF.Editor
             scaler.referenceResolution = new Vector2(1280f, 720f);
             RectTransform row = new GameObject("Backpack Row", typeof(RectTransform)).GetComponent<RectTransform>();
             row.SetParent(canvasObject.transform, false);
-            row.anchorMin = row.anchorMax = new Vector2(0.5f, 0f);
-            row.pivot = new Vector2(0.5f, 0f);
-            row.anchoredPosition = new Vector2(0f, 20f);
+            row.anchorMin = row.anchorMax = Vector2.zero;
+            row.pivot = Vector2.zero;
+            row.anchoredPosition = new Vector2(20f, 20f);
+            row.localScale = Vector3.one * 0.78f;
             row.sizeDelta = new Vector2(582f, 72f);
             BackpackBar bar = canvasObject.AddComponent<BackpackBar>();
             SetReference(bar, "_backpack", backpack);

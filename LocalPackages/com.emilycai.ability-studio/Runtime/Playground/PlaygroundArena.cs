@@ -10,6 +10,8 @@ namespace AbilityStudio.Playground
     /// <summary>Optional arena presentation and dummy controls, with no skill-specific behaviour.</summary>
     public sealed class PlaygroundArena : MonoBehaviour
     {
+        /// <summary>Ground footprint shared by the two practice scenes.</summary>
+        public static Rect FloorRect => new Rect(-14, -11, 28, 22);
         [SerializeField] private PlaygroundPlayer _player;
         [SerializeField] private SkillRuntimeHost _runtime;
         [SerializeField] private Camera _camera;
@@ -75,6 +77,7 @@ namespace AbilityStudio.Playground
           _shotMaterial = shotMaterial; _lineMaterial = lineMaterial; _title = title; }
         private void Start()
         {
+            _runtime.Executor.Walls.Arena = FloorRect;
             _playerSpawn = _player.Position;
             BuildHud();
             _aimLine = CreateLine("Aim range", 0.035f, new Color(0.25f, 0.85f, 1, 0.45f));
@@ -213,24 +216,26 @@ namespace AbilityStudio.Playground
             ShowMessage(result == CastResult.Charging ? "按住蓄力，松开释放；Esc 取消" : result == CastResult.Stunned ? "眩晕中，无法施法" : result == CastResult.Success ? "技能已释放" : result == CastResult.OnCooldown ?
                 "技能冷却中，重置场地可立即重试" : errors.Count > 0 ? string.Join("\n", errors) : "请瞄准离玩家更远的位置。");
         }
-        private static void DrawCircle(LineRenderer line, Vector3 center, float radius)
+        private void DrawCircle(LineRenderer line, Vector3 center, float radius)
         {
+            center = _runtime.Executor.Walls.Clip(_player.Position, center);
             line.loop = true; line.positionCount = 64; line.enabled = true;
             for (int i = 0; i < 64; i++)
             {
                 float angle = i * Mathf.PI * 2 / 64;
-                line.SetPosition(i, center + new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, -0.1f));
+                line.SetPosition(i, _runtime.Executor.Walls.Clip(center, center + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0) * radius) + Vector3.back * .1f);
             }
         }
-        private static void DrawCone(LineRenderer line, Vector3 origin, Vector3 direction, float range, float angle)
+        private void DrawCone(LineRenderer line, Vector3 origin, Vector3 direction, float range, float angle)
         {
+            if (_runtime.Executor.Walls.Blocked(_player.Position, origin)) { line.enabled = false; return; }
             int segments = Mathf.Max(2, Mathf.CeilToInt(angle / 5));
             bool fullCircle = angle >= 360;
             line.loop = true; line.enabled = true;
             line.positionCount = fullCircle ? segments : segments + 2;
             if (!fullCircle) line.SetPosition(0, origin + Vector3.back * 0.1f);
             for (int i = 0; i < (fullCircle ? segments : segments + 1); i++)
-                line.SetPosition(fullCircle ? i : i + 1, ConeGeometry.ArcPoint(origin, direction, range, angle, (float)i / segments) + Vector3.back * 0.1f);
+                line.SetPosition(fullCircle ? i : i + 1, _runtime.Executor.Walls.Clip(origin, ConeGeometry.ArcPoint(origin, direction, range, angle, (float)i / segments)) + Vector3.back * 0.1f);
         }
         private void OnConeCast(Vector3 origin, Vector3 direction, float range, float angle)
         {
@@ -238,10 +243,12 @@ namespace AbilityStudio.Playground
             DrawCone(line, origin, direction, range, angle);
             _areaFlashes.Add((line, Time.time + 0.4f));
         }
-        private static void DrawRectangle(LineRenderer line, Vector3 origin, Vector3 direction, float length, float width)
+        private void DrawRectangle(LineRenderer line, Vector3 origin, Vector3 direction, float length, float width, float start = 0)
         {
-            line.loop = true; line.positionCount = 4; line.enabled = true;
-            for (int i = 0; i < 4; i++) line.SetPosition(i, RectangleGeometry.Corner(origin, direction, length, width, i) + Vector3.back * 0.1f);
+            if (_runtime.Executor.Walls.Blocked(_player.Position, origin)) { line.enabled = false; return; }
+            line.loop = true; line.positionCount = RectangleGeometry.OutlineSamples; line.enabled = true;
+            for (int i = 0; i < line.positionCount; i++)
+                line.SetPosition(i, RectangleGeometry.OutlinePoint(_runtime.Executor.Walls, origin, direction, length, width, i, start) + Vector3.back * .1f);
         }
         private void OnRectangleCast(Vector3 origin, Vector3 direction, float length, float width)
         {
@@ -299,8 +306,12 @@ namespace AbilityStudio.Playground
             var firstArea = _player.PreviewAttacks.FirstOrDefault();
             var aimOrigin = firstArea == null ? _player.Position : SkillPositions.AreaOrigin(_player.Skill, firstArea, _player, _player.AimPoint);
             var direction = _player.AimPoint - aimOrigin; direction.z = 0;
-            float range = _player.PreviewAttacks.OfType<ProjectileAttack>().Select(a => a.Range).DefaultIfEmpty(0).Max();
-            _aimLine.enabled = range > 0 && direction.sqrMagnitude > 0.001f;
+            float range = _player.PreviewAttacks.OfType<ProjectileAttack>().Select(a =>
+            {
+                var flight = SkillChargeGeometry.Ballistics(_player.Skill, a, _player.IsCharging ? _player.ChargeRatio : 1);
+                return Mathf.Min(flight.range, _runtime.Executor.Walls.Distance(aimOrigin, direction.normalized, flight.radius));
+            }).DefaultIfEmpty(0).Max();
+            _aimLine.enabled = range > 0 && direction.sqrMagnitude > 0.001f && !_runtime.Executor.Walls.Blocked(_player.Position, aimOrigin);
             _aimLine.SetPosition(0, aimOrigin + Vector3.back * 0.08f);
             _aimLine.SetPosition(1, aimOrigin + direction.normalized * Mathf.Min(range, direction.magnitude) + Vector3.back * 0.08f);
             if (_coreEndpointPreview == null) _coreEndpointPreview = CreateLine("Skill Core endpoint", 0.06f, new Color(0.4f, 1, 0.5f));
@@ -332,7 +343,7 @@ namespace AbilityStudio.Playground
                     float length = SkillChargeGeometry.Length(_player.Skill, rect, _player.ChargeRatio);
                     DrawRectangle(_rectanglePreviews[i], origin, rectangleDirection.normalized, length, rect.Width);
                     bool hasZone = _player.Skill.Bindings.Any(b => b.SourceId == rect.ModuleId && (b.SourcePort == BindingRules.TipTargets || b.SourcePort == BindingRules.BodyTargets));
-                    if (hasZone) DrawRectangle(_tipPreviews[i], SkillChargeGeometry.TipOrigin(origin, rectangleDirection.normalized, length, rect.TipLength), rectangleDirection.normalized, Mathf.Min(length, rect.TipLength), rect.Width);
+                    if (hasZone) DrawRectangle(_tipPreviews[i], origin, rectangleDirection.normalized, Mathf.Min(length, rect.TipLength), rect.Width, Mathf.Max(0, length - rect.TipLength));
                     else _tipPreviews[i].enabled = false;
                 }
                 else { _rectanglePreviews[i].enabled = false; _tipPreviews[i].enabled = false; }

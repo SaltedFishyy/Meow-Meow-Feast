@@ -15,6 +15,7 @@ namespace AbilityStudio.Runtime
             var delta = (context.Destination ?? context.Caster.Position) - context.Target.Position;
             delta.z = 0;
             var movement = delta.normalized * Mathf.Max(0, delta.magnitude - pull.StopDistance);
+            if (context.Walls != null) movement = context.Walls.Limit(context.Target.Position, movement, context.Target.Radius);
             if (movable is ITrackedDisplaceable tracked) tracked.DisplaceTracked(movement, pull.Duration, context.DisplacementCompleted);
             else movable.Displace(movement, pull.Duration);
         }

@@ -26,6 +26,8 @@
 - 你决定**去掉餐车车顶**，车外也能看到车里；四面墙和进车时前墙变透明保留。T023 交给 Codex。
 - **T023 完成**：餐车没有车顶了，车外能直接看到车里；进车时前墙照样变透明。
 
+- 加了项目技能 **game-ui-reference**（`.claude/skills/game-ui-reference/`）：做界面前先去 Game UI Database、Interface In Game 找类似游戏的做法，整理成几个方向给你选，做完截图检查。新开的对话里能用。
+
 **制作人备注**
 
 

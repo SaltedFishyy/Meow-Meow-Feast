@@ -72,6 +72,8 @@ namespace AbilityStudio.Playground
         {
             if (_runtime == null || _camera == null || InputBlocked || EditorInputBlocked) { CancelCharge(); return; }
             if (_skill != null && _skill.AreaGraph && !_skill.DualAttack) PreviewSlot = SkillKind.NormalAttack;
+            if (_release != null && _release.Repeating && SkillInput.Control(_skill.NormalKey)?.isPressed != true)
+                _release.StopRepeat();
             TickCharge(deltaTime);
             var keyboard = Keyboard.current;
             var mouse = Mouse.current;
@@ -113,7 +115,10 @@ namespace AbilityStudio.Playground
                 if (normal?.wasPressedThisFrame == true || special?.wasPressedThisFrame == true)
                 {
                     bool useSpecial = special?.wasPressedThisFrame == true;
-                    if (PressCast(_aim, useSpecial ? SkillKind.SpecialAttack : SkillKind.NormalAttack) == CastResult.Charging)
+                    PreviewSlot = useSpecial ? SkillKind.SpecialAttack : SkillKind.NormalAttack;
+                    var result = _release.PressHeld(_skill, this, _aim, PreviewSlot);
+                    CastAttempted?.Invoke(result);
+                    if (result == CastResult.Charging)
                         _heldAuthoredKey = useSpecial ? _skill.SpecialKey : _skill.NormalKey;
                 }
                 else if (keyboard?.spaceKey.wasPressedThisFrame == true && PressCast(_aim, PreviewSlot) == CastResult.Charging) _heldInput = 3;

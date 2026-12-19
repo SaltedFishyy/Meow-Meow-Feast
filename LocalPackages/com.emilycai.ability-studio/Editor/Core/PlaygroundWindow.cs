@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AbilityStudio.Model;
 using AbilityStudio.Runtime;
 using AbilityStudio.Playground;
@@ -22,11 +23,25 @@ namespace AbilityStudio.Editor
         private Label _status, _result, _feedback;
         private ObjectField _asset;
         private ToolbarToggle _move;
+        private EnemyToolbar _enemies;
+        private ToolbarButton _addDummy;
+        private FloatField _dummyHp;
+
+        /// <summary>Host extension for optional preview opponents. Each window owns its selection.</summary>
+        public abstract class EnemyToolbar : Toolbar
+        {
+            public abstract bool HasEnemies { get; }
+            public abstract void Apply(PlaygroundSimulation simulation);
+            public event Action Changed;
+            protected void NotifyChanged() => Changed?.Invoke();
+        }
+        public static Func<EnemyToolbar> CreateEnemyToolbar { get; set; }
         private readonly List<Label> _labels = new List<Label>();
         private readonly HashSet<KeyCode> _keys = new HashSet<KeyCode>();
+        private int _repeatMouse = -1;
         private int _heldMouse = -1;
         private KeyCode _heldKeyboard;
-        private bool _spaceHeld, _visible = true, _transitioning, _failed;
+        private bool _keyboardCharging, _visible = true, _transitioning, _failed;
         private double _lastUpdate;
 
         /// <summary>Opens the selected asset without opening or saving any scene.</summary>
@@ -68,7 +83,8 @@ namespace AbilityStudio.Editor
             _asset.style.flexGrow = 1; _asset.RegisterValueChangedCallback(evt => SetSkill(evt.newValue as SkillDefinition));
             toolbar.Add(_asset);
             toolbar.Add(new ToolbarButton(ResetWorld) { text = "重置" });
-            toolbar.Add(new ToolbarButton(() => _preview?.Simulation.AddDummy()) { text = "添加木桩" });
+            _addDummy = new ToolbarButton(() => _preview?.Simulation.AddDummy()) { text = "添加木桩" };
+            toolbar.Add(_addDummy);
             rootVisualElement.Add(toolbar);
             var controls = new Toolbar();
             var pause = new ToolbarToggle { text = "暂停预览", value = _paused };
@@ -95,7 +111,18 @@ namespace AbilityStudio.Editor
                 _move.SetValueWithoutNotify(false);
             });
             controls.Add(health);
+            _dummyHp = health;
             rootVisualElement.Add(controls);
+            if (_enemies == null && CreateEnemyToolbar != null)
+            {
+                _enemies = CreateEnemyToolbar();
+                if (_enemies != null) _enemies.Changed += ResetWorld;
+            }
+            if (_enemies != null)
+            {
+                rootVisualElement.Add(_enemies);
+                UpdateDummyControls();
+            }
             _status = new Label { style = { whiteSpace = WhiteSpace.Normal, paddingLeft = 8, paddingTop = 5, paddingBottom = 5 } };
             rootVisualElement.Add(_status);
             _viewport = new VisualElement { name = "playground-viewport", focusable = true };
@@ -103,7 +130,8 @@ namespace AbilityStudio.Editor
             _viewport.style.backgroundColor = new Color(.025f, .04f, .06f);
             _image = new Image { scaleMode = ScaleMode.StretchToFill, pickingMode = PickingMode.Ignore };
             _image.StretchToParentSize(); _viewport.Add(_image); rootVisualElement.Add(_viewport);
-            _result = new Label("点击预览获得焦点 · WASD 移动 · 按技能基础设置的键位攻击 · 按住蓄力，松开释放 · Esc 取消");
+            var space = PlaygroundSimulation.DashSettings != null ? "空格冲刺" : "空格施放";
+            _result = new Label($"点击预览获得焦点 · WASD 移动 · {space} · 按技能基础设置的键位攻击 · 按住蓄力，松开释放 · Esc 取消");
             _result.style.whiteSpace = WhiteSpace.Normal; rootVisualElement.Add(_result);
             _feedback = new Label();
             _feedback.style.whiteSpace = WhiteSpace.Normal; rootVisualElement.Add(_feedback);
@@ -112,33 +140,56 @@ namespace AbilityStudio.Editor
             {
                 if (evt.button < 0 || evt.button > 2) return;
                 _viewport.Focus(); Aim(evt.localMousePosition);
-                if (_preview == null || _paused || _heldMouse >= 0 || _spaceHeld) return;
+                if (_preview == null || _paused) return;
                 var authored = SkillInput.MouseKey(evt.button);
                 if (_skill != null && _skill.AreaGraph && (!authored.HasValue || !_skill.SlotForKey(authored.Value).HasValue)) return;
                 var slot = _skill != null && _skill.AreaGraph ? _skill.SlotForKey(authored.Value).Value : evt.button == 1 ? SkillKind.SpecialAttack : SkillKind.NormalAttack;
                 if (_skill != null && !_skill.WeaponMode && slot != _skill.Kind) return;
-                var result = _preview.Simulation.Press(slot); ShowResult(result);
-                if (result == CastResult.Charging) { _heldMouse = evt.button; _viewport.CaptureMouse(); }
+                var world = _preview.Simulation;
+                if (evt.button == 0 || evt.button == 1) world.Executor.ShowCooldownAt(_skill, world, slot, world.Aim);
+                if (_heldMouse >= 0 || _keyboardCharging) return;
+                var result = world.Press(slot); ShowResult(result);
+                if (slot == SkillKind.NormalAttack && _preview.Simulation.Repeating)
+                { _repeatMouse = evt.button; _viewport.CaptureMouse(); }
+                if (result == CastResult.Charging)
+                {
+                    if (!_preview.Simulation.Repeating) _repeatMouse = -1;
+                    _heldMouse = evt.button; _viewport.CaptureMouse();
+                }
                 evt.StopPropagation();
             });
             _viewport.RegisterCallback<MouseUpEvent>(evt =>
             {
+                if (_repeatMouse == evt.button)
+                {
+                    _repeatMouse = -1; _preview?.Simulation.StopRepeat();
+                    if (_heldMouse < 0) _viewport.ReleaseMouse();
+                    evt.StopPropagation(); return;
+                }
                 if (_heldMouse != evt.button) return;
                 Aim(evt.localMousePosition); _heldMouse = -1;
                 if (_preview != null && !_paused) ShowResult(_preview.Simulation.Release());
-                _viewport.ReleaseMouse(); evt.StopPropagation();
+                if (_repeatMouse < 0) _viewport.ReleaseMouse();
+                evt.StopPropagation();
             });
-            _viewport.RegisterCallback<MouseCaptureOutEvent>(_ => { if (_heldMouse >= 0) ClearInput(); });
+            _viewport.RegisterCallback<MouseCaptureOutEvent>(_ => { if (_heldMouse >= 0 || _repeatMouse >= 0) ClearInput(); });
             _viewport.RegisterCallback<KeyDownEvent>(evt =>
             {
                 if (evt.keyCode == KeyCode.Escape) { ClearInput(); evt.StopPropagation(); return; }
                 if (!IsInputKey(evt.keyCode)) return;
+                if (evt.keyCode == KeyCode.Space && PlaygroundSimulation.DashSettings != null)
+                {
+                    if (_keys.Add(evt.keyCode) && _preview != null && !_paused)
+                        _preview.Simulation.TryDash(MovementInput());
+                    evt.StopPropagation();
+                    return;
+                }
                 var key = SkillInput.EditorKey(evt.keyCode);
                 var authoredSlot = _skill != null && _skill.AreaGraph && key.HasValue ? _skill.SlotForKey(key.Value) : null;
-                if (_keys.Add(evt.keyCode) && (authoredSlot.HasValue || evt.keyCode == KeyCode.Space) && _preview != null && !_paused && _heldMouse < 0 && !_spaceHeld)
+                if (_keys.Add(evt.keyCode) && (authoredSlot.HasValue || evt.keyCode == KeyCode.Space) && _preview != null && !_paused && _heldMouse < 0 && !_keyboardCharging)
                 {
                     var result = _preview.Simulation.Press(authoredSlot ?? _preview.Simulation.PreviewSlot);
-                    _spaceHeld = result == CastResult.Charging; _heldKeyboard = evt.keyCode; ShowResult(result);
+                    _keyboardCharging = result == CastResult.Charging; _heldKeyboard = evt.keyCode; ShowResult(result);
                 }
                 evt.StopPropagation();
             });
@@ -146,12 +197,17 @@ namespace AbilityStudio.Editor
             {
                 if (!IsInputKey(evt.keyCode)) return;
                 _keys.Remove(evt.keyCode);
-                if (evt.keyCode == _heldKeyboard && _spaceHeld)
-                { _spaceHeld = false; if (_preview != null && !_paused) ShowResult(_preview.Simulation.Release()); }
+                if (evt.keyCode == _heldKeyboard && _repeatMouse < 0) _preview?.Simulation.StopRepeat();
+                if (evt.keyCode == _heldKeyboard && _keyboardCharging)
+                { _keyboardCharging = false; if (_preview != null && !_paused) ShowResult(_preview.Simulation.Release()); }
                 evt.StopPropagation();
             });
             _viewport.RegisterCallback<BlurEvent>(_ => ClearInput());
         }
+        private Vector2 MovementInput() => new Vector2(
+            (_keys.Contains(KeyCode.D) ? 1 : 0) - (_keys.Contains(KeyCode.A) ? 1 : 0),
+            (_keys.Contains(KeyCode.W) ? 1 : 0) - (_keys.Contains(KeyCode.S) ? 1 : 0));
+
         private bool IsInputKey(KeyCode key) => key == KeyCode.W || key == KeyCode.A || key == KeyCode.S || key == KeyCode.D || key == KeyCode.Space ||
             (_skill != null && _skill.AreaGraph && SkillInput.EditorKey(key) is SkillInputKey authored && _skill.SlotForKey(authored).HasValue);
         private void Aim(Vector2 point)
@@ -165,12 +221,25 @@ namespace AbilityStudio.Editor
         private void ResetWorld()
         {
             ClearInput(); _failed = false;
-            if (_preview != null) { _preview.Simulation.Reset(); _preview.ClearFlashes(); }
+            if (_preview != null)
+            {
+                if (_enemies == null) _preview.Simulation.Reset();
+                else _enemies.Apply(_preview.Simulation);
+                _preview.ClearFlashes();
+            }
+            UpdateDummyControls();
             _move?.SetValueWithoutNotify(false);
+        }
+        private void UpdateDummyControls()
+        {
+            bool enabled = _enemies?.HasEnemies != true;
+            _addDummy.SetEnabled(enabled);
+            _move.SetEnabled(enabled);
+            _dummyHp.SetEnabled(enabled);
         }
         private void ClearInput()
         {
-            _keys.Clear(); _heldMouse = -1; _spaceHeld = false;
+            _keys.Clear(); _heldMouse = _repeatMouse = -1; _keyboardCharging = false;
             _preview?.Simulation.Cancel();
             if (_viewport != null && _viewport.HasMouseCapture()) _viewport.ReleaseMouse();
         }
@@ -189,13 +258,13 @@ namespace AbilityStudio.Editor
                     _preview = new PlaygroundPreviewRenderer();
                     _preview.Simulation.Bind(_skill);
                     _preview.Simulation.SetPracticeHealth(_practiceHealth);
+                    if (_enemies?.HasEnemies == true) _enemies.Apply(_preview.Simulation);
                 }
                 var world = _preview.Simulation;
                 if (!_paused)
                 {
                     bool focused = focusedWindow == this && _viewport.focusController.focusedElement == _viewport;
-                    var movement = focused ? new Vector2((_keys.Contains(KeyCode.D) ? 1 : 0) - (_keys.Contains(KeyCode.A) ? 1 : 0),
-                        (_keys.Contains(KeyCode.W) ? 1 : 0) - (_keys.Contains(KeyCode.S) ? 1 : 0)) : Vector2.zero;
+                    var movement = focused ? MovementInput() : Vector2.zero;
                     world.Tick(delta, movement); _preview.Feedback.Tick(delta);
                 }
                 _image.image = _preview.Render(width, height);
@@ -203,6 +272,16 @@ namespace AbilityStudio.Editor
                 _status.text = errors.Count > 0 ? string.Join("\n", errors) : (_paused ? "预览已暂停" : "独立运行") +
                     " · 普通冷却 " + world.Executor.CooldownRemaining(_skill, world, SkillKind.NormalAttack).ToString("0.0") +
                     "s" + (_skill != null && _skill.DualAttack ? " · 特殊冷却 " + world.Executor.CooldownRemaining(_skill, world, SkillKind.SpecialAttack).ToString("0.0") + "s" : "") + (world.IsCharging ? " · 蓄力 " + (world.ChargeRatio * 100).ToString("0") + "%" : "");
+                if (_skill != null && _skill.Responses.OfType<ComboCounter>().FirstOrDefault() is ComboCounter meter)
+                    _status.text += " · 连击 " + world.Executor.ComboHits(world, _skill) + "/" + meter.Limit;
+                int alive = 0;
+                if (world.FightingEnemies)
+                {
+                    for (int i = 0; i < world.Targets.Count; i++) if (world.Targets[i].IsAlive) alive++;
+                    _status.text += $" · 玩家 HP {world.Health.CurrentHp:0.#}/{world.MaxHp:0.#} · 敌人 {alive}/{world.Targets.Count}";
+                    if (!world.IsAlive) _status.text += " · 玩家倒下，点击重置";
+                    else if (alive == 0) _status.text += " · 已清场，点击重置";
+                }
                 _feedback.text = string.IsNullOrEmpty(_preview.Feedback.LastMessage)
                     ? "命中音效使用技能节点设置的音量和音调。" : _preview.Feedback.LastMessage;
                 while (_labels.Count < world.Targets.Count)
@@ -218,9 +297,22 @@ namespace AbilityStudio.Editor
                     var target = world.Targets[i];
                     var point = _preview.Camera.WorldToViewportPoint(target.Position + _preview.Camera.transform.up * (target.Radius * 2 + .45f));
                     label.style.display = target.IsAlive && point.z > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                    if (world.FightingEnemies && alive > 1)
+                    {
+                        // Full names and status lines would obscure each other in a pack.
+                        label.text = $"{target.CurrentHp:0.#}";
+                        label.style.left = point.x * width - label.text.Length * 3.5f;
+                        label.style.top = (1 - point.y) * height;
+                        continue;
+                    }
                     label.style.left = point.x * width - 40; label.style.top = (1 - point.y) * height;
                     label.text = $"{target.CurrentHp:0.#}/{target.MaxHp:0.#} HP" + (target.IsStunned ? $"\n眩晕 {target.StunRemaining:0.0}s" : "") +
                         (target.IsBleeding ? $"\n流血 {target.BleedRemaining:0.0}s" : "") + (target.IsSlowed ? $"\n减速 {target.SlowRemaining:0.0}s" : "");
+                    if (world.FightingEnemies)
+                    {
+                        var enemy = world.Enemies[i];
+                        label.text = (enemy.Warning ? "！" : "") + enemy.Settings.Name + " " + label.text;
+                    }
                 }
                 Repaint();
             }

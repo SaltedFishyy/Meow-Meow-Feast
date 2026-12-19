@@ -12,7 +12,7 @@ namespace AbilityStudio.Playground
         private readonly Func<string, Sprite, int, SpriteRenderer> _sprite;
         private readonly Action<UnityEngine.Object> _remove;
         private readonly Material _ink;
-        private Sprite _pan, _spark;
+        private Sprite _pan, _spark, _blade;
         private SpriteRenderer _weapon, _glint;
         private LineRenderer _trail;
         private SwingStyle _style;
@@ -27,6 +27,8 @@ namespace AbilityStudio.Playground
             _sprite = sprite; _remove = remove;
             executor.SwingStarted += Begin;
         }
+
+        internal float Side => _side;
 
         private void Begin(SwingStyle style, SkillReleaseSession session)
         {
@@ -47,8 +49,9 @@ namespace AbilityStudio.Playground
             _side = style.Motion?.Alternate == 1 ? _nextSide : 1;
             if (session == null && style.Motion?.Alternate == 1) _nextSide = -_side;
             if (style.Motion == null) return;
-            if (style.Motion.Sprite == null && _pan == null) _pan = PanSprite.Make();
-            _weapon.sprite = style.Motion.Sprite != null ? style.Motion.Sprite : _pan;
+            if (style.Motion.Sprite != null) _weapon.sprite = style.Motion.Sprite;
+            else if (style.Motion.Shape == 1) _weapon.sprite = _blade ??= CleaverSprite.Make();
+            else _weapon.sprite = _pan ??= PanSprite.Make();
         }
 
         internal void Stop(SwingStyle swing, float duration)
@@ -56,7 +59,7 @@ namespace AbilityStudio.Playground
             if (_style == swing) _heldUntil = Math.Max(_heldUntil, _clock.Time + duration);
         }
 
-        internal void Draw(double now, Transform camera)
+        internal void Draw(double now, Transform camera, bool orthographic)
         {
             var s = _style;
             if (s == null) return;
@@ -67,9 +70,11 @@ namespace AbilityStudio.Playground
             bool held = _session != null;
             float charge = held ? _session.ChargeRatio : s.Charge;
             bool contact = s.ContactTime.HasValue;
+            float combo = s.Glow(now);
+            bool glowing = s.Building && combo >= 1 && s.Motion != null;
             float elapsed = contact ? Mathf.Max(0, (float)(now - Math.Max(_heldUntil, s.ContactTime.Value))) : 0;
             float settle = s.Motion?.Settle ?? 0;
-            if (contact && elapsed >= Mathf.Max(settle, s.Trail?.Duration ?? 0)) { Hide(); return; }
+            if (contact && !glowing && elapsed >= Mathf.Max(settle, s.Trail?.Duration ?? 0)) { Hide(); return; }
 
             var direction = s.Direction;
             if (!contact && s.TrackAim && caster is ILaunchAim pointer)
@@ -97,18 +102,26 @@ namespace AbilityStudio.Playground
                 var local = camera.InverseTransformDirection(face - hand);
                 float length = new Vector2(local.x, local.y).magnitude;
                 float retract = 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01((recover - .45f) / .55f));
+                if (glowing) retract = Mathf.Max(.55f, retract);
                 var rotation = camera.rotation * Quaternion.AngleAxis(Mathf.Atan2(local.y, local.x) * Mathf.Rad2Deg, Vector3.forward);
                 // Project the grip forward along the viewing ray to avoid cutting through the ground.
-                var ray = camera.position - hand;
+                var ray = orthographic ? -camera.forward * Vector3.Distance(camera.position, hand) : camera.position - hand;
                 float depth = ray.z < -.001f ? Mathf.Clamp((length * 1.75f + hand.z) / -ray.z, 0, .28f) : 0;
                 var origin = hand + ray * depth;
-                float width = length * widthScale * (1 - depth) * retract;
+                float width = length * widthScale * (orthographic ? 1 : 1 - depth) * retract;
                 _weapon.enabled = retract > 0;
                 _weapon.transform.SetPositionAndRotation(origin + rotation * Vector3.right * (width * (_weapon.sprite.pivot.x / _weapon.sprite.rect.width - .08f)), rotation);
                 _weapon.transform.localScale = Vector3.one * (width / _weapon.sprite.bounds.size.x);
-                _glint.enabled = held;
-                _weapon.color = Color.Lerp(Color.white, new Color(1, .94f, .75f), charge);
-                if (held)
+                _glint.enabled = held || glowing;
+                _weapon.color = !s.Building && !s.Finishing ? Color.Lerp(Color.white, new Color(1, .94f, .75f), charge)
+                    : Color.Lerp(Color.white, new Color(1, .78f, .35f), combo);
+                if (glowing)
+                {
+                    _glint.transform.SetPositionAndRotation(origin + rotation * new Vector3(.78f, -.13f, 0) * width, camera.rotation);
+                    _glint.transform.localScale = Vector3.one * width * (.35f + .08f * Mathf.Sin((float)now * 14));
+                    _glint.color = new Color(1, .91f, .48f);
+                }
+                else if (held)
                 {
                     if (charge >= 1 && _full < 0) _full = now;
                     float flash = _full < 0 ? 0 : Mathf.Clamp01(1 - (float)(now - _full) / s.ChargePose.Flash);
@@ -121,7 +134,7 @@ namespace AbilityStudio.Playground
             var trail = s.Trail;
             _trail.enabled = trail != null && !held && sweep > .02f && elapsed < trail.Duration;
             if (!_trail.enabled) return;
-            var color = trail.Tint;
+            var color = Color.Lerp(trail.Tint, new Color(1, .7f, .13f, 1), combo);
             color.a *= 1 - elapsed / trail.Duration;
             _trail.startColor = Color.clear; _trail.endColor = color;
             _trail.startWidth = 0; _trail.endWidth = trail.Width;
@@ -145,6 +158,7 @@ namespace AbilityStudio.Playground
         {
             _executor.SwingStarted -= Begin;
             Clear();
+            if (_blade != null) { _remove(_blade.texture); _remove(_blade); }
             if (_pan != null) { _remove(_pan.texture); _remove(_pan); }
             if (_spark != null) { _remove(_spark.texture); _remove(_spark); }
         }

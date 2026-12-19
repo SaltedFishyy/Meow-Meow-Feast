@@ -30,10 +30,16 @@ namespace MMF.Combat
             _visualTuning = visualTuning;
             _shadowSprite = shadowSprite;
             _melee = new MeleePresentation(executor, clock, camera, gameObject.scene, Appearance, false);
+            Monster.Damaged += ShowLoss;
             _sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, Texture2D.whiteTexture.width, Texture2D.whiteTexture.height), Vector2.one * .5f, Texture2D.whiteTexture.width);
             _lineMaterial = new Material(Shader.Find("Sprites/Default"));
-            executor.AreaCast += Circle; executor.RectangleCast += Rectangle; executor.ConeOutline += Cone;
+            executor.AreaCast += Circle; executor.RectangleOutline += Rectangle; executor.ConeOutline += Cone;
             executor.ResetPerformed += Clear;
+        }
+        private void ShowLoss(Monster monster, int lost)
+        {
+            if (monster.gameObject.scene == gameObject.scene && isActiveAndEnabled)
+                _melee.ShowLoss(monster.transform.position, monster.Body.transform.lossyScale.y, lost);
         }
         private void LateUpdate()
         {
@@ -99,9 +105,10 @@ namespace MMF.Combat
         }
         private void OnDestroy()
         {
+            Monster.Damaged -= ShowLoss;
             _melee?.Dispose();
             if (_executor != null)
-            { _executor.AreaCast -= Circle; _executor.RectangleCast -= Rectangle; _executor.ConeOutline -= Cone; _executor.ResetPerformed -= Clear; }
+            { _executor.AreaCast -= Circle; _executor.RectangleOutline -= Rectangle; _executor.ConeOutline -= Cone; _executor.ResetPerformed -= Clear; }
             Clear(); if (_sprite != null) Destroy(_sprite); if (_lineMaterial != null) Destroy(_lineMaterial);
         }
     }

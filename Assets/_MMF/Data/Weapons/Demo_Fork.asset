@@ -46,7 +46,6 @@ MonoBehaviour:
   - rid: 498897237092597864
   positions: []
   responses:
-  - rid: 498897237848358943
   - rid: 498897237848358944
   - rid: 498897237092597865
   - rid: 498897237092597866
@@ -74,10 +73,6 @@ MonoBehaviour:
   - sourceId: 0bd437dd996d4b778e404a3075717766
     targetId: 9fffcb565cf84e94a62fcc814e920291
     input: cast
-    sourcePort: 
-  - sourceId: ade8bdb0b449485abfa5f42a130fb428
-    targetId: 087fb7bc88c34381bd5be8f14dde1395
-    input: projectile
     sourcePort: 
   - sourceId: ade8bdb0b449485abfa5f42a130fb428
     targetId: 03be4a394fd2412e9588ff5bed73bfa6
@@ -170,8 +165,6 @@ MonoBehaviour:
     position: {x: 390, y: 0}
   - moduleId: ade8bdb0b449485abfa5f42a130fb428
     position: {x: 780, y: 0}
-  - moduleId: 087fb7bc88c34381bd5be8f14dde1395
-    position: {x: 1210, y: 0}
   - moduleId: 0bd437dd996d4b778e404a3075717766
     position: {x: 390, y: 1270}
   - moduleId: 9fffcb565cf84e94a62fcc814e920291
@@ -230,6 +223,10 @@ MonoBehaviour:
         moduleId: ee95828eb9284ff68652b9a78d2bec36
         triggerMode: 0
         minInterval: 0
+        minVolume: 0.5
+        fullClip: {fileID: 0}
+        alternate: {fileID: 0}
+        third: {fileID: 0}
         clip: {fileID: 8300000, guid: 1d7ca66dda3314a45bba37d9858a3e56, type: 3}
         volume: 0.48
         pitch: 1
@@ -239,6 +236,10 @@ MonoBehaviour:
         moduleId: 84dc02e0777e47f99d970b4b5c4239a7
         triggerMode: 0
         minInterval: 0
+        minVolume: 0.5
+        fullClip: {fileID: 0}
+        alternate: {fileID: 0}
+        third: {fileID: 0}
         clip: {fileID: 8300000, guid: 00014c4ec96c6e240a23cd69f422d46d, type: 3}
         volume: 0.74
         pitch: 1
@@ -255,6 +256,10 @@ MonoBehaviour:
         moduleId: f3a75b5f41b64f6dae417a8495986523
         triggerMode: 0
         minInterval: 0
+        minVolume: 0.5
+        fullClip: {fileID: 0}
+        alternate: {fileID: 0}
+        third: {fileID: 0}
         clip: {fileID: 8300000, guid: 1d7ca66dda3314a45bba37d9858a3e56, type: 3}
         volume: 0.48
         pitch: 1
@@ -264,6 +269,10 @@ MonoBehaviour:
         moduleId: c14954266ae44448a77007c169021e0e
         triggerMode: 0
         minInterval: 0
+        minVolume: 0.5
+        fullClip: {fileID: 0}
+        alternate: {fileID: 0}
+        third: {fileID: 0}
         clip: {fileID: 8300000, guid: 00014c4ec96c6e240a23cd69f422d46d, type: 3}
         volume: 0.74
         pitch: 1
@@ -273,6 +282,7 @@ MonoBehaviour:
         moduleId: 9cd16665ce004dd1a5da1cd80811f2c8
         triggerMode: 1
         minInterval: 0
+        minDuration: 0.03
         duration: 0.04
     - rid: 498897237092597864
       type: {class: CameraShakeFeedback, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
@@ -280,6 +290,7 @@ MonoBehaviour:
         moduleId: c0e5c0836a3640f7b6032b909338bc8d
         triggerMode: 1
         minInterval: 0
+        minStrength: 0
         strength: 0.038
         duration: 0.1
         frequency: 12
@@ -364,6 +375,7 @@ MonoBehaviour:
         baseDamage: 2
         cooldown: 1
         distance: 8
+        repeat: 0
     - rid: 498897237848358940
       type: {class: ChargeRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
       data:
@@ -422,12 +434,6 @@ MonoBehaviour:
         speed: 24
         range: 12
         size: 0.6
-    - rid: 498897237848358943
-      type: {class: PierceResponse, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
-      data:
-        moduleId: 087fb7bc88c34381bd5be8f14dde1395
-        minCount: 0
-        count: 2
     - rid: 498897237848358944
       type: {class: PierceResponse, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
       data:

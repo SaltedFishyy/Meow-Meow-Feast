@@ -31,15 +31,21 @@ namespace MMF.Combat
         public bool PressInput(SkillInputKey key, Vector2 aim)
         {
             if (!HasWeapon) return false;
-            bool result = key == SkillInputKey.MouseLeft ? Press(aim) :
-                key == SkillInputKey.MouseRight && _weapon.DualAttack && PressSlot(aim, SkillKind.SpecialAttack);
+            if (key != SkillInputKey.MouseLeft && (key != SkillInputKey.MouseRight || !_weapon.DualAttack)) return false;
+            var slot = key == SkillInputKey.MouseRight ? SkillKind.SpecialAttack :
+                _weapon.WeaponMode ? SkillKind.NormalAttack : _weapon.Kind;
+            bool result = PressSlot(aim, slot, mouseClick: true);
             if (result && _release.IsCharging) _heldKey = key;
             return result;
         }
         public void ReleaseInput(SkillInputKey key, Vector2 aim)
-        { if (_heldKey == key) { Release(aim); _heldKey = null; } }
+        {
+            if (key == SkillInputKey.MouseLeft) _release.StopRepeat();
+            if (_heldKey == key) { Release(aim); _heldKey = null; }
+        }
         internal float MovementScale => _release?.MovementScale ?? 1f;
-        internal string PreviewPort => _release.IsCharging && _release.Slot == SkillKind.SpecialAttack
+        internal SwingStyle PendingSwing => _executor.PendingSwing(this);
+        internal string PreviewPort => PendingSwing?.Finishing == true || _release.IsCharging && _release.Slot == SkillKind.SpecialAttack
             ? BindingRules.Special : BindingRules.Normal;
         private double _nextLoad;
         public bool HasWeapon { get { RefreshWeapon(); return _weapon != null; } }
@@ -100,6 +106,7 @@ namespace MMF.Combat
             var selected = item == null || _loadout == null || item.WorkshopWeapon != _loadout.PlayerOne ? null : item.WorkshopWeapon;
             if (selected == _weapon) return;
             // Selection cancels an uncommitted charge, never a launched shot or cooldown.
+            _executor.ClearCooldownHint();
             Cancel(); _weapon = selected; _pendingHealing = 0;
         }
         public bool TryGetPreview(out SkillDefinition skill, out Vector3 aim, out float charge)
@@ -121,12 +128,13 @@ namespace MMF.Combat
             if (!HasWeapon || !IsAlive) return false;
             return PressSlot(aim, _weapon.WeaponMode ? SkillKind.NormalAttack : _weapon.Kind);
         }
-        private bool PressSlot(Vector2 aim, SkillKind slot)
+        private bool PressSlot(Vector2 aim, SkillKind slot, bool mouseClick = false)
         {
             if (!IsAlive || _weapon == null || (_interactor != null && !_interactor.CanDrop)) return false;
             RefreshWalls();
             Aim(aim);
-            var result = _release.Press(_weapon, this, aim, slot);
+            if (mouseClick) _executor.ShowCooldownAt(_weapon, this, slot, aim);
+            var result = _release.PressHeld(_weapon, this, aim, slot);
             return result == CastResult.Success || result == CastResult.Charging || result == CastResult.Buffered;
         }
         public void Release(Vector2 aim)
@@ -137,14 +145,20 @@ namespace MMF.Combat
             Aim(aim); if (_release.IsCharging) _release.Release(aim);
         }
         internal void CancelBufferedAttack() { if (_release.Buffered) Cancel(); }
-        public void Cancel() { _release?.Cancel(); _heldKey = null; }
+        public void Cancel() { _release?.Cancel(); _executor?.CancelGrip(this); _executor?.ClearCombo(this); _heldKey = null; }
         private void Update()
         {
             RefreshWalls();
             RefreshWeapon();
             if (!IsAlive || (_input != null && !_input.isActiveAndEnabled)) { Cancel(); _executor.Reset(); return; }
-            if (_release.Buffered && ((_interactor != null && !_interactor.CanDrop) ||
+            if ((_release.Buffered || _release.Repeating) && ((_interactor != null && !_interactor.CanDrop) ||
                 (_attack.Truck != null && _attack.Truck.Contains(Position)))) Cancel();
+            if (_attack.Truck != null && _attack.Truck.Contains(Position))
+            {
+                _executor.ClearCombo(this);
+                _executor.CancelGrip(this);
+                if (_release.ChargingGrip) Cancel();
+            }
             _release.Tick(UnityEngine.Time.deltaTime);
             if (!_release.IsCharging) _heldKey = null;
             _executor.Tick(UnityEngine.Time.deltaTime);

@@ -4,6 +4,22 @@
 
 ---
 
+## 2026-12-19 · 合并队友 weapon（4 个提交）+ resource&drop（1 个提交）
+
+**内容**（队友写，Claude 审查）
+- 武器：刀的连击、终结技、切开反馈；夹子的抓取、拉回、夹碎；伤害数字；工坊战斗反馈；打击音效。
+- **冲刺**（进主游戏）：空格，朝移动方向 3 米、0.15 秒、途中不掉血、冷却 1 秒；数值在 `PlayerTuning`（"玩家"组）。改了 `PlayerMovement`、`PlayerHealth`、`PlayerHitReaction`、`PlayerInputReader`、输入文件（加 `Dash` 绑空格）。
+- 敌人 AI（`EnemyBrain` 等）、敌人工坊窗口、单独的 `Combat Prototype` 场景（由 `CombatPrototypeBuilder` / `HarvestPrototypeBuilder` 生成）；收割作物和食材掉落只在这个场景里。主游戏的怪物没有 `EnemyBrain`，走原来的逻辑。
+- 主游戏数据：团子血 10→50；镜头数值 车里 7 / 车外 30（用户决定用队友的）。`E` 键先尝试收割、收割不了再放进锅（主场景玩家没有 `PlayerHarvest`，所以行为不变）。
+
+**审查 / 实测**
+- 没有 Git 冲突；编译 0 错误 0 警告；场景生成 3 次，引用 249 个、空 0 个。
+- EditMode 196 个里 193 个通过；失败的 3 个是队友自己的叉子测试（`DemoWeaponTests.Fork*`、`WallStopsPiercingFork...`），在她自己的分支上就不通过。PlayMode 13 个里 12 个通过，失败的是以前就不通过的 `WorkshopMainSceneTests`。都要队友修。
+- Play（主场景）：冲刺能用（冲 3 米），夹子照常，"已净化 0/5"正常，没有报错。
+- 你本地调的数值（镜头 7 / 15、移动速度 10、装备的武器）合并前暂存、合并后放回，没有提交。
+
+---
+
 ## 2026-12-19 · 合并队友 weapon 分支第 4 批（打斗时墙会挡）
 
 **用户决定**："没问题的话 PR 进 main"。

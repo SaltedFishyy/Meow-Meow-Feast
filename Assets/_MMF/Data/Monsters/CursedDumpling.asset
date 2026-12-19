@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: CursedDumpling
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.MonsterDefinition
   _size: 0.8
-  _health: 10
+  _health: 50
   _speed: 1.5
   _respawnDelay: 20
   _flashDuration: 0.1

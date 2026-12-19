@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8222a89580f23a5488282a43587bc60e, type: 3}
+  m_Name: OfficeWorker
+  m_EditorClassIdentifier: MMF.Runtime::MMF.Data.EnemyDefinition
+  _size: 0.8
+  _health: 40
+  _speed: 1.5
+  _respawnDelay: 20
+  _flashDuration: 0.1
+  _knockbackDistance: 0.3
+  _color: {r: 0.32, g: 0.47, b: 0.92, a: 1}
+  _chaseStartDistance: 8
+  _chaseStopDistance: 10
+  _leftEndProbability: 0.7
+  _avoidanceDuration: 0.5
+  _attackRange: 1
+  _attackWindUp: 0.5
+  _attackCooldown: 1.5
+  _attackDamage: 1
+  _truckDamage: 2
+  _truckWaitMin: 8
+  _truckWaitMax: 12
+  _wanderMin: 8
+  _wanderMax: 12
+  _wanderNear: 3
+  _wanderFar: 6
+  _title: "\u4E0A\u73ED\u65CF"
+  _strategy: 0
+  _count: 3
+  _lockSeconds: 2
+  _quietSeconds: 1.5
+  _immovable: 0
+  _skill: {fileID: 11400000, guid: 801c58b8471276e42a4e0776dc51bd1c, type: 2}
+  _trackSeconds: 0
+  _travel: 1.2
+  _pushScale: 1
+  _drops: {fileID: 11400000, guid: e3a3e1a2da3d23040b3f68b4894f1ec3, type: 2}

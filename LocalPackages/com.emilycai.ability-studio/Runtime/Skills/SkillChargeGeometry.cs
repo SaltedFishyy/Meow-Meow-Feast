@@ -14,6 +14,11 @@ namespace AbilityStudio.Runtime
             float ratio = (skill.WeaponMode ? skill.ReleaseForAttack(rectangle)?.ModuleId : skill.ActiveRelease?.ModuleId) == source ? Mathf.Clamp01(chargeRatio) : 0;
             return Mathf.Lerp(rectangle.MinLength, rectangle.Length, ratio);
         }
+        /// <summary>Width has its own charge input, independent of length.</summary>
+        public static float Width(SkillDefinition skill, LineThrustAttack line, float ratio) =>
+            skill.BindingSource(line.ModuleId, BindingRules.WidthCharge) == null ? line.Width :
+                Mathf.Lerp(line.MinWidth, line.Width, ratio);
+
         /// <summary>Unconnected circles retain their fixed radius.</summary>
         public static float Radius(SkillDefinition skill, CircleAttack circle, float chargeRatio) => Scale(skill, circle, circle.MinRadius, circle.Radius, chargeRatio);
         /// <summary>Unconnected cones retain their fixed reach and angle.</summary>
@@ -28,6 +33,7 @@ namespace AbilityStudio.Runtime
         {
             switch (effect)
             {
+                case StunEffect stun: stun.Duration = Mathf.Lerp(stun.MinDuration, stun.Duration, ratio); break;
                 case KnockbackEffect push: push.Distance = Mathf.Lerp(push.MinDistance, push.Distance, ratio); break;
                 case LaunchFeedback flight:
                     flight.Distance = Mathf.Lerp(flight.MinDistance, flight.Distance, ratio);

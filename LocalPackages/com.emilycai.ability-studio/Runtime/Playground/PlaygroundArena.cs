@@ -125,7 +125,7 @@ namespace AbilityStudio.Playground
                 label.style.color = Color.white; label.style.fontSize = 15; _overlay.Add(label);
             }
             view.Damage.style.color = new Color(1, 0.65f, 0.25f); view.Damage.style.fontSize = 22;
-            view.OnDamage = amount => { view.Damage.text = "−" + amount.ToString("0.#"); view.DamageUntil = Time.time + 1.2f; };
+            view.OnDamage = amount => { view.Damage.text = "-" + amount.ToString("0.##") + " HP"; view.DamageUntil = Time.time + 1.2f; };
             target.Damaged += view.OnDamage; _dummyViews.Add(view);
             return target;
         }
@@ -341,9 +341,9 @@ namespace AbilityStudio.Playground
                 {
                     var rect = rectangles[i]; rectangleDirection = SkillPositions.AreaDirection(_player.Skill, rect, _player, _player.AimPoint); var origin = SkillPositions.AttackPosition(_player.Skill, rect, _player, _player.AimPoint);
                     float length = SkillChargeGeometry.Length(_player.Skill, rect, _player.ChargeRatio);
-                    DrawRectangle(_rectanglePreviews[i], origin, rectangleDirection.normalized, length, rect.Width);
+                    DrawRectangle(_rectanglePreviews[i], origin, rectangleDirection.normalized, length, SkillChargeGeometry.Width(_player.Skill, rect, _player.ChargeRatio));
                     bool hasZone = _player.Skill.Bindings.Any(b => b.SourceId == rect.ModuleId && (b.SourcePort == BindingRules.TipTargets || b.SourcePort == BindingRules.BodyTargets));
-                    if (hasZone) DrawRectangle(_tipPreviews[i], origin, rectangleDirection.normalized, Mathf.Min(length, rect.TipLength), rect.Width, Mathf.Max(0, length - rect.TipLength));
+                    if (hasZone) DrawRectangle(_tipPreviews[i], origin, rectangleDirection.normalized, Mathf.Min(length, rect.TipLength), SkillChargeGeometry.Width(_player.Skill, rect, _player.ChargeRatio), Mathf.Max(0, length - rect.TipLength));
                     else _tipPreviews[i].enabled = false;
                 }
                 else { _rectanglePreviews[i].enabled = false; _tipPreviews[i].enabled = false; }

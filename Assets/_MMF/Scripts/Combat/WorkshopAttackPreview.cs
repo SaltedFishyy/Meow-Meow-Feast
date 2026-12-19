@@ -49,14 +49,17 @@ namespace MMF.Combat
             else if (area is LineThrustAttack rectangle)
             {
                 float length = SkillChargeGeometry.Length(skill, rectangle, charge);
-                Rectangle(origin, direction, length, rectangle.Width, Color.cyan);
+                float width = SkillChargeGeometry.Width(skill, rectangle, charge);
+                Rectangle(origin, direction, length, width, Color.cyan);
                 float tip = Mathf.Min(length, rectangle.TipLength);
-                if (tip > 0) Rectangle(origin, direction, tip, rectangle.Width, Color.yellow, length - tip);
+                if (rectangle.Priority == 0 && tip > 0) Rectangle(origin, direction, tip, width, Color.yellow, length - tip);
             }
             else if (area is ConeAttack cone)
             {
-                float range = SkillChargeGeometry.Range(skill, cone, charge);
-                float angle = SkillChargeGeometry.Angle(skill, cone, charge);
+                var swing = _controller.PendingSwing;
+                float range = swing?.Range ?? SkillChargeGeometry.Range(skill, cone, charge);
+                float angle = swing?.Angle ?? SkillChargeGeometry.Angle(skill, cone, charge);
+                if (swing != null) endpoint = origin + Vector3.ClampMagnitude(aim - origin, range);
                 var line = Line(34, true, Color.cyan); Point(line, 0, origin);
                 for (int i = 1; i < 34; i++) Point(line, i, walls.Clip(origin, ConeGeometry.ArcPoint(origin, direction, range, angle, (i - 1f) / 32)));
             }

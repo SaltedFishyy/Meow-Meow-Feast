@@ -15,7 +15,7 @@ namespace MMF.Combat
         [SerializeField] private MonsterTruckRoutine _truckRoutine = null;
         private bool _chasing;
         private bool _front;
-        private const float WallClearance = 0.1f;
+        internal const float WallClearance = 0.1f;
 
         /// <summary>Whether the latest targeting step selected the player.</summary>
         public bool IsChasingPlayer => _chasing;

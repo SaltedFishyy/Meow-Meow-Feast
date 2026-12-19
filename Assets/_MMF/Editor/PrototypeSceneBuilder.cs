@@ -109,7 +109,7 @@ namespace MMF.Editor
             throwData.ApplyModifiedPropertiesWithoutUndo();
             PlayerAttack attack = backpack.gameObject.AddComponent<PlayerAttack>();
             SetReference(attack, "_truck", truck);
-            CreateMonsters(sprite, truck, backpack, arena);
+            PurifyGoal goal = CreateMonsters(sprite, truck, backpack, arena);
             FollowCamera follow = camera.gameObject.AddComponent<FollowCamera>();
             SetReference(follow, "_tuning", cameraTuning);
             SetReference(follow, "_target", backpack.transform);
@@ -117,10 +117,10 @@ namespace MMF.Editor
             SetReference(follow, "_truck", truck);
             RectTransform row = CreateBackpackContent(sprite, backpack);
             CreatePlayerHealthBar(row.parent, backpack.GetComponent<PlayerHealth>());
-            CreateTruckHealthBar(row.parent, truck.GetComponent<TruckHealth>());
+            CreateTruckHealthBar(row.parent, truck.GetComponent<TruckHealth>(), goal);
             CreateFrying(sprite, backpack, truck, row, camera);
             CreateGameOverScreen(row.parent, truck.GetComponent<TruckHealth>(),
-                backpack.GetComponent<PlayerInputReader>(), controls);
+                backpack.GetComponent<PlayerInputReader>(), controls, goal);
             SetReference(arena, "_follow", follow);
             SetReference(arena, "_backpackRow", row);
             Canvas.ForceUpdateCanvases();
@@ -180,7 +180,7 @@ namespace MMF.Editor
             SetReference(visual, "_shader", AssetDatabase.LoadAssetAtPath<Shader>(Root + "/Art/TruckUnlit.shader"));
             return truck;
         }
-        private static void CreateMonsters(Sprite sprite, TruckArea truck, PlayerBackpack player, MapBounds arena)
+        private static PurifyGoal CreateMonsters(Sprite sprite, TruckArea truck, PlayerBackpack player, MapBounds arena)
         {
             EnsureFolder(Root + "/Data/Monsters");
             string path = Root + "/Data/Monsters/CursedDumpling.asset";
@@ -240,11 +240,12 @@ namespace MMF.Editor
                 monsters.GetArrayElementAtIndex(i).objectReferenceValue = monster;
             }
             spawnData.ApplyModifiedPropertiesWithoutUndo();
-            CreateCustomers(sprite, truck, arena, truckHealth, playerHealth, playerCollider);
+            PurifyGoal goal = CreateCustomers(sprite, truck, arena, truckHealth, playerHealth, playerCollider);
             AssetDatabase.SaveAssets();
+            return goal;
         }
 
-        private static void CreateCustomers(Sprite sprite, TruckArea truck, MapBounds arena,
+        private static PurifyGoal CreateCustomers(Sprite sprite, TruckArea truck, MapBounds arena,
             TruckHealth truckHealth, PlayerHealth playerHealth, Collider2D playerCollider)
         {
             string path = Root + "/Data/Monsters/Customer.asset";
@@ -309,6 +310,10 @@ namespace MMF.Editor
                 points.GetArrayElementAtIndex(i).objectReferenceValue = point;
             }
             spawnData.ApplyModifiedPropertiesWithoutUndo();
+            PurifyGoal goal = spawner.gameObject.AddComponent<PurifyGoal>();
+            SetReference(goal, "_tuning", tuning);
+            SetReference(goal, "_spawner", spawner);
+            return goal;
         }
 
         private static Monster CreateMonster(string name, Sprite sprite, MonsterDefinition definition,
@@ -667,7 +672,7 @@ namespace MMF.Editor
             SetReference(bar, "_health", health);
         }
 
-        private static void CreateTruckHealthBar(Transform canvas, TruckHealth health)
+        private static void CreateTruckHealthBar(Transform canvas, TruckHealth health, PurifyGoal goal)
         {
             RectTransform rect = UiRect("Truck Health Bar", canvas, Vector2.zero, Vector2.zero);
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);
@@ -689,10 +694,18 @@ namespace MMF.Editor
             SetReference(bar, "_health", health);
             SetReference(bar, "_fill", fill);
             SetReference(bar, "_label", label);
+
+            Text progress = UiText("Purify Progress", rect, new Vector2(0f, 28f), Vector2.zero, label.fontSize);
+            progress.rectTransform.anchorMin = Vector2.zero;
+            progress.rectTransform.anchorMax = Vector2.right;
+            progress.rectTransform.pivot = new Vector2(0.5f, 1f);
+            PurifyProgressLabel display = progress.gameObject.AddComponent<PurifyProgressLabel>();
+            SetReference(display, "_goal", goal);
+            SetReference(display, "_healthLabel", label);
         }
 
         private static void CreateGameOverScreen(Transform canvas, TruckHealth health,
-            PlayerInputReader playerInput, InputActionAsset controls)
+            PlayerInputReader playerInput, InputActionAsset controls, PurifyGoal goal)
         {
             RectTransform overlay = UiRect("Game Over Overlay", canvas, Vector2.zero, Vector2.zero);
             overlay.anchorMin = Vector2.zero;
@@ -707,6 +720,8 @@ namespace MMF.Editor
 
             GameOverScreen screen = canvas.gameObject.AddComponent<GameOverScreen>();
             SetReference(screen, "_health", health);
+            SetReference(screen, "_goal", goal);
+            SetReference(screen, "_title", title);
             SetReference(screen, "_playerInput", playerInput);
             SetReference(screen, "_controls", controls);
             SetReference(screen, "_overlay", overlay.gameObject);

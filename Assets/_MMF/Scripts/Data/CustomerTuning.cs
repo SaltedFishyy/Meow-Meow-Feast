@@ -11,6 +11,10 @@ namespace MMF.Data
         [SerializeField, TuningLabel("场上最多几个"), Min(0)] private int _maxCount = 3;
 
         [SerializeField, TuningLabel("吃完几秒消失"), Min(0f)] private float _purifySeconds = 1f;
+        [SerializeField, TuningLabel("净化几个顾客算赢"), Min(1)] private int _purifyGoal = 5;
+
+        /// <summary>Number of purified customers required to win.</summary>
+        public int PurifyGoal => Mathf.Max(1, _purifyGoal);
 
         /// <summary>Time from feeding to disappearance, in seconds.</summary>
         public float PurifySeconds => _purifySeconds;

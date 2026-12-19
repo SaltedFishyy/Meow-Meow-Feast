@@ -14,6 +14,9 @@ namespace MMF.Combat
         private float _elapsed;
         private bool _hasSpawned;
 
+        /// <summary>Raised only when a customer's purification finishes.</summary>
+        public event System.Action CustomerPurified;
+
         private void Update()
         {
             if (_activeCount >= _tuning.MaxCount)
@@ -32,11 +35,17 @@ namespace MMF.Combat
             Customer customer = Instantiate(_template, _spawnPoints[_nextPoint].position,
                 _template.transform.rotation, transform);
             customer.name = "Customer";
-            customer.Purified += RemoveCustomer;
+            customer.Purified += OnPurified;
             _nextPoint = (_nextPoint + 1) % _spawnPoints.Length;
             _activeCount++;
             customer.gameObject.SetActive(true);
             customer.Monster.Died += RemoveCustomer;
+        }
+
+        private void OnPurified(Monster monster)
+        {
+            RemoveCustomer(monster);
+            CustomerPurified?.Invoke();
         }
 
         private void RemoveCustomer(Monster monster)
@@ -44,7 +53,7 @@ namespace MMF.Combat
             if (_activeCount >= _tuning.MaxCount) _elapsed = 0f;
             _activeCount--;
             monster.Died -= RemoveCustomer;
-            monster.GetComponent<Customer>().Purified -= RemoveCustomer;
+            monster.GetComponent<Customer>().Purified -= OnPurified;
             Destroy(monster.gameObject);
         }
     }

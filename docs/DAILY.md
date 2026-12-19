@@ -25,6 +25,7 @@
 - **T022a～c 全部完成**：背包栏在左下角、变小；有东西在后面时变半透明；看不见的下墙删了，整张地图都能走；镜头跟随时走到最下面，镜头会多往下走一点，地图边缘露在背包栏上面。
 - 你决定**去掉餐车车顶**，车外也能看到车里；四面墙和进车时前墙变透明保留。T023 交给 Codex。
 - **T023 完成**：餐车没有车顶了，车外能直接看到车里；进车时前墙照样变透明。
+- **gameplay 合进 main**（PR #6，你同意）：T021 平行镜头、T022a～c 背包栏、T023 去车顶都进了 main。队友 pull main 后运行一次 `MMF/Build Prototype Scene`。
 
 - 加了项目技能 **game-ui-reference**（`.claude/skills/game-ui-reference/`）：做界面前先去 Game UI Database、Interface In Game 找类似游戏的做法，整理成几个方向给你选，做完截图检查。新开的对话里能用。
 

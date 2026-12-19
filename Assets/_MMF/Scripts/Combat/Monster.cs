@@ -20,6 +20,9 @@ namespace MMF.Combat
         private int _health;
         private MonsterSkillTarget _skillTarget;
         internal int Health => _health;
+        internal SpriteRenderer Body => _renderer;
+        internal Color BaseColor => _definition.Color;
+        internal void ClearHitPush() => _knockback = Vector2.zero;
         internal int MaxHealth => _definition.Health;
         private float _flashRemaining;
         private Vector2 _knockback;

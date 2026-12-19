@@ -7,7 +7,7 @@ namespace MMF.Combat
     /// <summary>Adapts workshop effects to the monster's existing health and collision-limited movement.</summary>
     [DefaultExecutionOrder(-50)]
     [DisallowMultipleComponent]
-    public sealed class MonsterSkillTarget : MonoBehaviour, ISkillTarget, IDamageable, ITrackedDisplaceable, IStatusReceiver, IBleedReceiver, ISlowReceiver
+    public sealed class MonsterSkillTarget : MonoBehaviour, ISkillTarget, IDamageable, ITrackedDisplaceable, IStatusReceiver, IBleedReceiver, ISlowReceiver, IBurstDisplaceable
     {
         internal static readonly HashSet<MonsterSkillTarget> Active = new();
         private Monster _monster;
@@ -16,6 +16,9 @@ namespace MMF.Combat
         private ISkillCaster _bleedSource;
         private Vector3 _moveStart, _moveEnd;
         private float _moveElapsed, _moveDuration;
+        private bool _burst;
+        internal SpriteRenderer Body => _monster.Body;
+        internal Color BaseColor => _monster.BaseColor;
         private Action _completed;
         public Vector3 Position => transform.position;
         public float Radius => Mathf.Max(_collider.bounds.extents.x, _collider.bounds.extents.y);
@@ -60,8 +63,17 @@ namespace MMF.Combat
         public void Displace(Vector3 delta, float duration) => DisplaceTracked(delta, duration, null);
         public void DisplaceTracked(Vector3 delta, float duration, Action completed)
         {
+            _burst = false;
             _moveStart = Position; _moveEnd = Position + new Vector3(delta.x, delta.y, 0);
             _moveElapsed = 0; _moveDuration = Mathf.Max(.001f, duration); _completed = completed;
+        }
+        /// <inheritdoc/>
+        public void DisplaceBurst(Vector3 delta, float duration)
+        {
+            // Replace the generic single-tick nudge so it cannot fight the authored path.
+            _monster.ClearHitPush();
+            Displace(delta, duration);
+            _burst = true;
         }
         private void FixedUpdate()
         {
@@ -78,7 +90,8 @@ namespace MMF.Combat
             }
             if (!IsAlive || _moveDuration <= 0) return;
             _moveElapsed = Mathf.Min(_moveDuration, _moveElapsed + dt);
-            Vector3 desired = Vector3.Lerp(_moveStart, _moveEnd, Mathf.SmoothStep(0, 1, _moveElapsed / _moveDuration));
+            float t = _moveElapsed / _moveDuration;
+            Vector3 desired = Vector3.Lerp(_moveStart, _moveEnd, _burst ? 1 - Mathf.Pow(1 - t, 3) : Mathf.SmoothStep(0, 1, t));
             _monster.Shove(desired - Position);
             if (_moveElapsed >= _moveDuration) _moveDuration = 0;
         }

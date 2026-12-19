@@ -69,12 +69,13 @@ namespace MMF.Tests.Workshop
                 skill.SetBinding(SkillDefinition.CoreLayoutId, specialRelease.ModuleId, BindingRules.Trigger, BindingRules.Special);
                 skill.SetBinding(specialRelease.ModuleId, special.ModuleId, BindingRules.Cast);
 
+                skill.SetBinding(SkillDefinition.CoreLayoutId, special.ModuleId, BindingRules.Position);
                 float beforeSpecial = target.CurrentHp;
-                Assert.That(player.PressWorkshopInput(SkillInputKey.MouseRight, target.Position), Is.False);
+                Assert.That(player.PressWorkshopInput(SkillInputKey.MouseRight, target.Position), Is.True);
                 player.ReleaseWorkshopInput(SkillInputKey.MouseLeft, target.Position);
                 Assert.That(target.CurrentHp, Is.EqualTo(beforeSpecial));
                 player.ReleaseWorkshopInput(SkillInputKey.MouseRight, target.Position);
-                Assert.That(target.CurrentHp, Is.EqualTo(beforeSpecial));
+                Assert.That(target.CurrentHp, Is.EqualTo(beforeSpecial - 1));
                 skill.AttackMode = 0;
                 Assert.That(player.PressWorkshopInput(SkillInputKey.MouseRight, target.Position), Is.False);
                 var backpack = player.GetComponent<PlayerBackpack>();
@@ -85,14 +86,28 @@ namespace MMF.Tests.Workshop
                 backpack.SelectSlot(0); Assert.That(controller.HasWeapon, Is.True);
                 yield return null; Assert.That(PreviewVisible(), Is.True);
                 var throwing = player.GetComponent<PlayerThrow>();
-                Assert.That(throwing.TryStartCharge(), Is.True);
-                throwing.Release();
+                void RightClick(bool held)
+                {
+                    var state = new UnityEngine.InputSystem.LowLevel.MouseState { position = testMouse.position.ReadValue() };
+                    if (held) state = state.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Right);
+                    UnityEngine.InputSystem.LowLevel.InputState.Change(testMouse, state,
+                        UnityEngine.InputSystem.LowLevel.InputUpdateType.Dynamic);
+                }
+                skill.AttackMode = 1;
+                RightClick(true);
                 Assert.That(throwing.Charging, Is.False);
-                yield return null; Assert.That(PreviewVisible(), Is.False);
-                Assert.That(backpack.ItemAt(backpack.Model.SelectedSlot), Is.Null);
-                Assert.That(controller.HasWeapon, Is.False);
+                RightClick(false);
+                Assert.That(backpack.ItemAt(0), Is.SameAs(weaponItem));
+                var mushroom = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/_MMF/Data/Items/Mushroom.asset");
+                Assert.That(backpack.TryAdd(mushroom), Is.True);
+                backpack.SelectSlot(1);
                 Assert.That(player.TryAttack(target.Position), Is.False);
-                backpack.TryAdd(weaponItem);
+                RightClick(true);
+                Assert.That(throwing.Charging, Is.True);
+                RightClick(false);
+                Assert.That(throwing.Charging, Is.False);
+                Assert.That(backpack.ItemAt(1), Is.Null);
+                backpack.SelectSlot(0);
                 Assert.That(controller.HasWeapon, Is.True);
                 loadout.EquipPlayerOne(null);
                 Assert.That(controller.HasWeapon, Is.False);

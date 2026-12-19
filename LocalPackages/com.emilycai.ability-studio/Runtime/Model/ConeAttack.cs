@@ -6,6 +6,12 @@ namespace AbilityStudio.Model
     [Serializable, SkillModule("Attacks/Cone", DisplayName = "扇形")]
     public sealed class ConeAttack : AttackModule
     {
+        [SerializeField] private int aimMode;
+        /// <summary>0 locks on press, 1 at the first contact sample.</summary>
+        public int AimMode { get => aimMode; set => aimMode = value; }
+        [SerializeField] private float minAngle = 90;
+        /// <summary>Opening in degrees at zero charge when angle is wired.</summary>
+        public float MinAngle { get => minAngle; set => minAngle = value; }
         [SerializeField] private float range = 6;
         [SerializeField] private float minRange = 2;
         /// <summary>Minimum reach when driven by a connected charge.</summary>

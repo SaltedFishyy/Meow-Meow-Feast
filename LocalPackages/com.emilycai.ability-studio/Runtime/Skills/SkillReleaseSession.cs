@@ -13,8 +13,16 @@ namespace AbilityStudio.Runtime
         private int _generation;
         private SkillKind _kind;
         private bool _weaponMode;
+        private SkillDefinition _queued;
+        private Vector3 _queuedAim;
+        private double _readyAt;
+        /// <summary>True while an instant press is pending in this world.</summary>
+        public bool Buffered => _queued != null && _generation == _executor.Generation;
         /// <summary>Input slot currently being held.</summary>
         public SkillKind Slot => _kind;
+        /// <summary>Movement scale shared by the game and both previews.</summary>
+        public float MovementScale => IsCharging ? _chargeSpeed : _executor.MovementScale(_caster);
+        private float _chargeSpeed;
         private float _elapsed, _duration;
         /// <summary>Creates one input session for one caster.</summary>
         public SkillReleaseSession(SkillExecutor executor) { _executor = executor; }
@@ -26,16 +34,38 @@ namespace AbilityStudio.Runtime
         public CastResult Press(SkillDefinition skill, ISkillCaster caster, Vector3 aim, SkillKind? slot = null)
         {
             if (IsCharging && Valid) return CastResult.Busy;
-            Cancel();
             if (caster == null || SkillValidator.HasErrors(skill)) return CastResult.Invalid;
+            if (IsCharging) Cancel();
             if (caster is IStatusReceiver status && status.IsStunned) return CastResult.Stunned;
+            bool busy = _executor.Busy(caster);
             var selectedSlot = slot ?? skill.Kind;
             var selectedRelease = skill.ReleaseFor(selectedSlot);
             if (skill.WeaponMode && (selectedRelease == null || !skill.AttacksFor(selectedSlot).Any())) return CastResult.Invalid;
-            if (_executor.CooldownRemaining(skill, caster, selectedSlot) > 0) return CastResult.OnCooldown;
+            float cooldown = _executor.CooldownRemaining(skill, caster, selectedSlot);
+            if (busy || cooldown > 0)
+            {
+                if (skill.AreaGraph && selectedRelease is InstantRelease && !Buffered)
+                {
+                    var area = skill.AttacksFor(selectedSlot).FirstOrDefault();
+                    double now = _executor.Time;
+                    double ready = System.Math.Max(_executor.UnlockTime(caster), now + cooldown);
+                    if (area != null && area.InputBuffer > 0 && ready - now <= area.InputBuffer + 1e-6)
+                    {
+                        _queued = skill; _queuedAim = aim - caster.Position; _readyAt = ready;
+                        _kind = selectedSlot; _caster = caster; _generation = _executor.Generation;
+                        _releaseId = selectedRelease.ModuleId;
+                        return CastResult.Buffered;
+                    }
+                }
+                return busy ? CastResult.Busy : CastResult.OnCooldown;
+            }
+            Cancel();
+            _caster = caster;
             if (!(selectedRelease is ChargeRelease charge)) return _executor.TryCast(skill, caster, aim, 0, selectedSlot);
-            _skill = skill; _caster = caster; _releaseId = charge.ModuleId; _duration = charge.Duration;
+            _chargeSpeed = skill.AreaGraph ? skill.AttacksFor(selectedSlot).Min(a => a.MovePercent) / 100f : 1f;
+            _skill = skill; _releaseId = charge.ModuleId; _duration = charge.Duration;
             _elapsed = 0; _generation = _executor.Generation; _kind = selectedSlot; _weaponMode = skill.WeaponMode;
+            _executor.BeginCharge(skill, selectedSlot, caster, aim, this);
             return CastResult.Charging;
         }
         private bool Valid => IsCharging && _generation == _executor.Generation && _skill.WeaponMode == _weaponMode && (_weaponMode || _skill.Kind == _kind) &&
@@ -44,9 +74,23 @@ namespace AbilityStudio.Runtime
         /// <summary>Advances a held charge; reset, incompatible edits and stun cancel without casting.</summary>
         public void Tick(float deltaTime)
         {
+            if (_queued != null)
+            {
+                if (!Buffered || (_caster is Object obj && obj == null) || (_caster is ISkillTarget target && !target.IsAlive) ||
+                    (_caster is IStatusReceiver status && status.IsStunned)) { Cancel(); return; }
+                if (_executor.Time + 1e-6 < _readyAt || _executor.Busy(_caster)) return;
+                if (_executor.CooldownRemaining(_queued, _caster, _kind) > 0) return;
+                var queued = _queued;
+                _queued = null;
+                if (queued.ReleaseFor(_kind) is InstantRelease release && release.ModuleId == _releaseId)
+                    _executor.TryCast(queued, _caster, _caster.Position + _queuedAim, 0, _kind);
+                return;
+            }
             if (!IsCharging) return;
             if (!Valid) { Cancel(); return; }
+            bool wasFull = _elapsed >= _duration;
             if (float.IsFinite(deltaTime) && deltaTime > 0) _elapsed = Mathf.Min(_duration, _elapsed + deltaTime);
+            if (!wasFull && _elapsed >= _duration) _executor.ChargeReady(_skill, _kind);
         }
         /// <summary>Snapshots charge and uses the current aim exactly once on release.</summary>
         public CastResult Release(Vector3 aim)
@@ -56,6 +100,6 @@ namespace AbilityStudio.Runtime
             var slot = _kind; Cancel(); return _executor.TryCast(skill, caster, aim, ratio, slot);
         }
         /// <summary>Cancels without damage or spending cooldown.</summary>
-        public void Cancel() { _skill = null; _caster = null; _elapsed = 0; }
+        public void Cancel() { _queued = null; _skill = null; _elapsed = 0; }
     }
 }

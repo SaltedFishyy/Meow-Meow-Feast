@@ -11,15 +11,25 @@ namespace AbilityStudio.Runtime
         public void Apply(EffectModule effect, EffectContext context)
         {
             if (!(context.Target is IDisplaceable movable)) return;
-            var direction = context.Target.Position - context.Caster.Position;
+            if (!context.Target.IsAlive) return;
+            var knockback = (KnockbackEffect)effect;
+            var delta = Delta(knockback, context.Caster, context.Target.Position, context.AttackDirection);
+            if (knockback.Easing == 1 && movable is IBurstDisplaceable burst)
+                burst.DisplaceBurst(delta, knockback.Duration);
+            else movable.Displace(delta, knockback.Duration);
+        }
+
+        internal static Vector3 Delta(KnockbackEffect effect, ISkillCaster caster, Vector3 position, Vector3 attackDirection)
+        {
+            var direction = effect.DirectionMode == 1 ? attackDirection : position - caster.Position;
             direction.z = 0;
             if (direction.sqrMagnitude < 0.0001f)
             {
-                direction = context.Caster.Rotation * Vector3.right;
+                direction = caster.Rotation * Vector3.right;
                 direction.z = 0;
                 if (direction.sqrMagnitude < 0.0001f) direction = Vector3.right;
             }
-            movable.Displace(direction.normalized * ((KnockbackEffect)effect).Distance, 0.3f);
+            return direction.normalized * effect.Distance;
         }
     }
 }

@@ -5,7 +5,7 @@ namespace MMF.Data
     /// <summary>Shared appearance, movement and lifetime tuning for a monster kind.</summary>
     [TuningGroup("怪物", 5)]
     [CreateAssetMenu(menuName = "MMF/Monster Definition")]
-    public sealed class MonsterDefinition : ScriptableObject
+    public class MonsterDefinition : ScriptableObject
     {
         [SerializeField, TuningLabel("大小（下次出生生效）"), Min(0.01f)] private float _size = 0.8f;
         [SerializeField, TuningLabel("血量（下次出生生效）"), Min(1)] private int _health = 3;

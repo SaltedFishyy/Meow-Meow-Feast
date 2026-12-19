@@ -9,6 +9,15 @@ namespace AbilityStudio.Editor
         /// <summary>Explains a node and its ports. Null represents Skill Core.</summary>
         public static string For(Type type, bool integrated = false)
         {
+            if (type == typeof(ComboCounter)) return "接普通扇形的挥击表现。每刀首次命中敌人才加一层，换目标保留。满层播一次提示音，超时清空。";
+            if (type == typeof(ComboFinisher)) return "输入接连击计数，收割强化接另一扇形。按下时锁定加成，出手时清空，挥空也消耗。连击比例可驱动该扇形的击退与反馈。";
+            if (type == typeof(CutFeedback)) return "扇形真实命中时沿挥刀方向显示刀痕，存活目标使用此节点的闪白时间。";
+            if (type == typeof(GripMotion)) return "接长方形的伸缩动作。蓄力张开，释放伸出，抓取后跟随目标收回；可分别配置动作音效。";
+            if (type == typeof(PinchFeedback)) return "接长方形命中目标。夹柄、夹头和强化命中有不同反馈。致死时抓取保留回收残影，夹击碎开弹散。";
+            if (type == typeof(GripMark)) return "接夹回模式的到达目标。到位后为该目标保留本次蓄力比例，超时失效。";
+            if (type == typeof(CrushEffect)) return "接长方形前端区域和抓取标记。设置前端总伤害；命中同一目标消耗一次标记，按抓取蓄力比例强化。";
+            if (type == typeof(SliceFeedback)) return "只在扇形致死时沿切线分离两片残影，不延迟死亡、掉落和下一次攻击。";
+            if (type == typeof(InstantRelease)) return "普通攻击可以按住重复释放，特殊攻击优先。松开停止续刀。";
             if (type != null && typeof(SwingModule).IsAssignableFrom(type))
             {
                 string tip = type == typeof(SwingMotion) ? "图片柄朝左。接触位置是相对攻击距离，交替挥动只改变动作。收势不延长攻击锁定。" :
@@ -54,12 +63,12 @@ namespace AbilityStudio.Editor
             const string area = "\n\n释放 输入（必接）\n接瞬发／蓄力节点右侧的释放；释放方式节点左侧接技能基础。断开后此范围不释放。\n\n释放位置 输入（可选）\n连接位置来源；不连接时使用玩家位置，再叠加本范围的施法偏移。圆心接口仍独立控制圆形的生效位置。\n\n范围数值\n基础伤害、冷却、最大施法距离和施法偏移由本范围独立设置。施法偏移为角色朝向下的本地 XY 偏移。\n\n命中目标 输出\n连接技能效果的目标。";
             if (type == typeof(CircleAttack)) return "圆形默认在释放位置生效；释放位置和圆心都不连接时使用玩家位置，并叠加施法偏移。圆心连接时使用指定圆心；可接技能基础的技能终点或位置来源。\n半径比例可接蓄力比例，从最小半径增长到最大半径。" + area;
             if (type == typeof(ProjectileAttack)) return "向鼠标方向发射投射物。默认击中第一个敌人后消失；弹道比例连接同一释放节点后，弹速、射程和半径从起始值增长到蓄满值。穿透反馈用于穿过敌人时，终结反馈用于命中后停止时，满蓄首次命中只触发一次。这三个输出只接命中反馈。\n\n命中响应输出\n连接穿透、连锁、返回的“投射物”输入改变飞行行为，可同时连接。先穿透，再连锁，最后返回。" + area;
-            if (type == typeof(LineThrustAttack)) return "长方形从本范围的施法起点朝鼠标展开。长度比例可接蓄力比例，让长度从最短增长到最长。\n普通区域目标／前端区域目标可分别连接效果；跨界目标只算前端。" + area;
+            if (type == typeof(LineThrustAttack)) return "长方形从本范围的施法起点朝鼠标展开。长度与宽度可独立接蓄力比例。瞄准线优先时，射线上最前面的敌人会拦住夹头。\n普通区域目标／前端区域目标可分别连接效果；跨界目标只算前端。" + area;
             if (type == typeof(HealEffect)) return "恢复范围内存活友方（含自身）的生命值，不受护甲影响，不超过生命上限，也不会复活。\n治疗方式可选固定治疗量、基础数值百分比、目标最大生命值百分比；百分比填 100 表示 100%。基础数值读取所属技能范围的基础伤害。\n连接技能范围的命中目标；未接线不生效。治疗不改变范围节点原有的敌方伤害设置；纯治疗时将伤害结算选为“连接倍率节点”且不连接倍率。" + targets;
             if (type == typeof(DamageEffect)) return "造成所属技能范围的基础伤害乘以倍率的直接伤害。100% 为基础伤害，150% 为 1.5 倍；护甲只结算一次，不影响流血。\n技能范围的伤害结算必须选择“连接倍率节点”。未接目标不生效；多个倍率节点会分别结算。" + targets;
             if (type == typeof(ConeAttack)) return "扇形从本范围的施法起点朝鼠标展开。距离和角度可分别接入本次蓄力比例。出手瞄准在首次判定时锁定方向。挥击表现接动作、拖尾、挥击音效和蓄力表现。命中目标接击退与命中反馈。" + area;
-            if (type == typeof(PullEffect)) return "把敌人拉向指定位置。持续时间 是拉拽时间；目的地间距 是到达时与目的地保留的距离，填 0 可拉到该点。" + targets + "\n\n目的地 输入（可选）\n要拉到哪里。接 技能终点 可聚拢到技能终点；不接时拉向命中时的玩家位置。\n\n到达目标 输出\n每个敌人完成拉拽后，把它交给下一个效果。例如接 眩晕 的 目标，实现拉到后眩晕。拉拽被替换或取消时不触发。";
-            if (type == typeof(StunEffect)) return "让敌人眩晕，停止主动移动和施法；仍可被拉动或击退。持续时间 控制眩晕秒数。" + targets;
+            if (type == typeof(PullEffect)) return "夹回模式锁定出手位置与方向，不接目的地，受阻不触发到达。普通模式把敌人拉向指定位置。持续时间 是拉拽时间；目的地间距 是到达时与目的地保留的距离，填 0 可拉到该点。" + targets + "\n\n目的地 输入（可选）\n要拉到哪里。接 技能终点 可聚拢到技能终点；不接时拉向命中时的玩家位置。\n\n到达目标 输出\n每个敌人完成拉拽后，把它交给下一个效果。例如接 眩晕 的 目标，实现拉到后眩晕。拉拽被替换或取消时不触发。";
+            if (type == typeof(StunEffect)) return "让敌人眩晕，停止主动移动和施法；仍可被拉动或击退。可接同一分支的蓄力比例，让眩晕时长随蓄力增长。" + targets;
             if (type == typeof(BleedEffect)) return "让敌人持续流血。每秒伤害 控制每秒伤害，持续时间 控制持续秒数。重复施加会刷新，不叠加。" + targets;
             if (type == typeof(SlowEffect)) return "降低敌人的主动移动速度。减速比例 控制减速百分比，持续时间 控制持续秒数。重复施加会刷新，不叠加。" + targets;
             if (type == typeof(KnockbackEffect)) return "按远离角色或出手时的瞄准方向击退。爆发减速会立即推出，再逐渐停下。" + targets;

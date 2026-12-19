@@ -6,6 +6,12 @@ namespace AbilityStudio.Model
     [Serializable, SkillModule("Attacks/LineThrust", DisplayName = "长方形")]
     public sealed class LineThrustAttack : AttackModule
     {
+        [SerializeField] private float minWidth = 1.2f;
+        public float MinWidth { get => minWidth; set => minWidth = value; }
+        [SerializeField] private int aimMode;
+        public int AimMode { get => aimMode; set => aimMode = value; }
+        [SerializeField] private int priority;
+        public int Priority { get => priority; set => priority = value; }
         [SerializeField] private float length = 8;
         [SerializeField] private float width = 3;
         [SerializeField] private float minLength = 3;

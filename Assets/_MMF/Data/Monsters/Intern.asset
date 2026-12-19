@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8222a89580f23a5488282a43587bc60e, type: 3}
+  m_Name: Intern
+  m_EditorClassIdentifier: MMF.Runtime::MMF.Data.EnemyDefinition
+  _size: 0.8
+  _health: 35
+  _speed: 2.2
+  _respawnDelay: 20
+  _flashDuration: 0.1
+  _knockbackDistance: 0.3
+  _color: {r: 0.14, g: 0.76, b: 0.58, a: 1}
+  _chaseStartDistance: 12
+  _chaseStopDistance: 16
+  _leftEndProbability: 0.7
+  _avoidanceDuration: 0.5
+  _attackRange: 0.6
+  _attackWindUp: 0.5
+  _attackCooldown: 1.5
+  _attackDamage: 1
+  _truckDamage: 1
+  _truckWaitMin: 8
+  _truckWaitMax: 12
+  _wanderMin: 8
+  _wanderMax: 12
+  _wanderNear: 3
+  _wanderFar: 6
+  _title: "\u5B9E\u4E60\u751F"
+  _strategy: 1
+  _count: 6
+  _lockSeconds: 2
+  _quietSeconds: 1.5
+  _immovable: 0
+  _skill: {fileID: 11400000, guid: 4b59012bf073cd442b591867a0ecb1fe, type: 2}
+  _trackSeconds: 0
+  _travel: 0
+  _pushScale: 0.5
+  _drops: {fileID: 11400000, guid: 9c7093435f2c99a428913964701abecb, type: 2}

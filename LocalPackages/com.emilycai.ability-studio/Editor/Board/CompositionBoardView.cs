@@ -141,7 +141,7 @@ namespace AbilityStudio.Editor.Board.GraphView
         public void FrameAllModules()
         {
             if (!nodes.Any()) return;
-            if (_skill == null || !_skill.Responses.Any(r => r is ProjectileVisualModule || r is SwingModule))
+            if (_skill == null || !_skill.Responses.Any(r => r is ProjectileVisualModule || r is SwingModule || r is GripMotion))
             { FrameAll(); return; }
 
             // GraphView's default framing clips tall dual-branch projectile graphs in a dock.
@@ -204,7 +204,7 @@ namespace AbilityStudio.Editor.Board.GraphView
                 if (_skill.Responses[i] is HitResponseModule response)
                     moduleNodes[response.ModuleId] = AddModule(ModuleCatalog.Metadata(response.GetType()).DisplayName, response.ModuleId,
                         "responses.Array.data[" + i + "]", new Vector2(1360, 40 + i * 200),
-                        response is ProjectileVisualModule || response is SwingModule ? new Color(.68f, .20f, .40f) : new Color(.2f, .48f, .42f));
+                        response is ProjectileVisualModule || response is SwingModule || response is GripMotion ? new Color(.68f, .20f, .40f) : new Color(.2f, .48f, .42f));
             for (int i = 0; !_skill.IntegratedAttacks && i < _skill.Releases.Count; i++)
                 if (_skill.Releases[i] is ReleaseModule release)
                     moduleNodes[release.ModuleId] = AddModule(ModuleCatalog.Metadata(release.GetType()).DisplayName, release.ModuleId,
@@ -264,6 +264,7 @@ namespace AbilityStudio.Editor.Board.GraphView
                         Input(BindingRules.Charge, "距离比例", "固定攻击距离", typeof(float));
                         Input(BindingRules.AngleCharge, "角度比例", "固定扇形角度", typeof(float));
                     }
+                    Input(BindingRules.Spend, "收割强化", "不消耗连击，使用基础参数", typeof(ComboFinisher));
                     Output("挥击表现", typeof(SwingModule), ":" + BindingRules.Swing);
                 }
                 if (!_skill.IntegratedAttacks && BindingRules.ScalesWithCharge(module))
@@ -272,6 +273,8 @@ namespace AbilityStudio.Editor.Board.GraphView
                 if (module is LineThrustAttack)
                 {
                     if (!_skill.IntegratedAttacks) Input(BindingRules.Charge, "长度比例", "未连接时使用固定长度", typeof(float));
+                    if (!_skill.IntegratedAttacks) Input(BindingRules.WidthCharge, "宽度比例", "未连接时使用固定宽度", typeof(float));
+                    Output("伸缩动作", typeof(GripMotion), ":" + BindingRules.Grip);
                     Output("普通区域目标", typeof(EffectModule), ":body");
                     Output("前端区域目标", typeof(EffectModule), ":tip");
                 }
@@ -290,10 +293,23 @@ namespace AbilityStudio.Editor.Board.GraphView
                     Output("满蓄首次命中", typeof(EffectModule), ":" + BindingRules.FullFirst);
                 }
                 if (!_skill.IntegratedAttacks && module is PierceResponse) Input(BindingRules.Charge, "穿透比例", "固定穿透次数", typeof(float));
-                if (module is SwingModule) Input(BindingRules.Swing, "扇形挥击", "不播放此表现", typeof(SwingModule));
+                if (module is ComboCounter || module is ComboFinisher)
+                    Output("连击比例", typeof(ComboCounter), ":combo");
+                if (module is ComboFinisher)
+                {
+                    Input(BindingRules.Combo, "连击计数", "不消耗连击", typeof(ComboCounter));
+                    Output("收割强化", typeof(ComboFinisher), ":spend");
+                }
+                else if (module is GripMotion) Input(BindingRules.Grip, "伸缩动作", "接长方形", typeof(GripMotion));
+                else if (module is SwingModule) Input(BindingRules.Swing, "扇形挥击", "不播放此表现", typeof(SwingModule));
                 else if (module is HitResponseModule) Input(BindingRules.Projectile, "投射物", "未连接时不生效", typeof(HitResponseModule));
+                if (BindingRules.ScalesWithCharge(module) && !(module is LaunchFeedback))
+                    Input(BindingRules.Combo, module is CameraShakeFeedback ? "仅满层" : "连击比例", "使用常规数值", typeof(ComboCounter));
                 if (module is EffectModule)
                     Input(BindingRules.Targets, "目标", "未连接，不生效", typeof(EffectModule));
+                if (!_skill.IntegratedAttacks && module is StunEffect) Input(BindingRules.Charge, "眩晕比例", "固定时长", typeof(float));
+                if (module is GripMark) Output("抓取标记", typeof(GripMark), ":" + BindingRules.Mark);
+                if (module is CrushEffect) Input(BindingRules.Mark, "抓取标记", "始终使用普通前端伤害", typeof(GripMark));
                 if (module is PullEffect)
                 {
                     Input(BindingRules.Destination, "目的地", "默认命中时的施法者位置", typeof(Vector3));

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace AbilityStudio.Runtime
 {
     /// <summary>Default health and smooth displacement adapter, independent of any skill.</summary>
-    public sealed class CombatTarget : MonoBehaviour, ISkillTarget, IDamageable, IHealable, ITrackedDisplaceable, IStatusReceiver, IBleedReceiver, ISlowReceiver, IBurstDisplaceable
+    public sealed class CombatTarget : MonoBehaviour, ISkillTarget, IDamageable, IHealable, IGripTarget, IStatusReceiver, IBleedReceiver, ISlowReceiver, IBurstDisplaceable, IHitFlash
     {
         [SerializeField] private int _team = 1;
         [SerializeField] private float _maxHp = 10;
@@ -76,6 +76,18 @@ namespace AbilityStudio.Runtime
             if (float.IsFinite(duration) && duration > 0) StunRemaining = duration;
         }
         /// <inheritdoc/>
+        public int Life { get; private set; }
+        public GripCast HeldBy { get; private set; }
+        public Vector3 GripPosition => Position;
+        public void BeginGrip(GripCast grip, Vector3 delta, float duration, Action completed)
+        {
+            DisplaceTracked(delta, duration, completed);
+            HeldBy = grip;
+        }
+        public void ReleaseGrip()
+        {
+            HeldBy = null; _moveDuration = 0; _displacementCompleted = null;
+        }
         public Vector3 Position => transform.position;
         /// <inheritdoc/>
         public float Radius => _practice?.radius ?? _radius;
@@ -83,6 +95,7 @@ namespace AbilityStudio.Runtime
         private float _pendingDamage;
         /// <summary>Optional host hit response, independent of the designer's practice health budget.</summary>
         public void SetPracticeSettings((float radius, float push, float flash)? settings) => _practice = settings;
+        public void Flash(float seconds) => FlashRemaining = seconds;
         public float FlashRemaining { get; private set; }
         /// <inheritdoc/>
         public int Team => _team;
@@ -90,6 +103,8 @@ namespace AbilityStudio.Runtime
         public bool IsAlive => this != null && gameObject.activeInHierarchy && CurrentHp > 0;
         /// <inheritdoc/>
         public float CurrentHp { get; private set; }
+        /// <summary>Temporary damage immunity supplied by the movement host.</summary>
+        public bool IsInvincible { get; set; }
         /// <inheritdoc/>
         public float MaxHp => _maxHp;
         /// <inheritdoc/>
@@ -104,6 +119,7 @@ namespace AbilityStudio.Runtime
         /// <inheritdoc/>
         public void ApplyDamage(float amount, ISkillCaster source)
         {
+            if (IsInvincible) return;
             if (_practice.HasValue && IsAlive && source != null)
             {
                 _pendingDamage = Mathf.Min(CurrentHp, _pendingDamage + Mathf.Max(0, amount));
@@ -128,7 +144,7 @@ namespace AbilityStudio.Runtime
         }
         /// <inheritdoc/>
         public void Displace(Vector3 worldDelta, float duration)
-        { _burst = false; _displacementCompleted = null; _moveStart = Position; _moveEnd = Position + new Vector3(worldDelta.x, worldDelta.y, 0); _moveTime = 0; _moveDuration = Mathf.Max(0.001f, duration); }
+        { if (HeldBy != null) ReleaseGrip(); _burst = false; _displacementCompleted = null; _moveStart = Position; _moveEnd = Position + new Vector3(worldDelta.x, worldDelta.y, 0); _moveTime = 0; _moveDuration = Mathf.Max(0.001f, duration); }
         /// <inheritdoc/>
         public void DisplaceBurst(Vector3 delta, float duration) { Displace(delta, duration); _burst = true; }
         /// <inheritdoc/>
@@ -142,7 +158,7 @@ namespace AbilityStudio.Runtime
             SlowRemaining = Mathf.Max(0, SlowRemaining - deltaTime);
             FlashRemaining = Mathf.Max(0, FlashRemaining - deltaTime);
             TickBleed(deltaTime);
-            if (!IsMoving) return;
+            if (!IsMoving || HeldBy?.JustAttached == true) return;
             _moveTime = Mathf.Min(_moveDuration, _moveTime + deltaTime);
             float t = _moveTime / _moveDuration;
             transform.position = Vector3.Lerp(_moveStart, _moveEnd, _burst ? 1 - Mathf.Pow(1 - t, 3) : Mathf.SmoothStep(0, 1, t));
@@ -154,7 +170,7 @@ namespace AbilityStudio.Runtime
             if (health > 0 && float.IsFinite(health)) CurrentHp = _maxHp = health;
         }
         /// <summary>Restores health and original placement.</summary>
-        public void ResetTarget() { FlashRemaining = _pendingDamage = 0; _displacementCompleted = null; CurrentHp = _maxHp; ClearBleed(); StunRemaining = 0; SlowRemaining = 0; _slowReduction = 0; _moveDuration = 0; _moveTime = 0; transform.position = _spawn; }
+        public void ResetTarget() { Life++; IsInvincible = false; HeldBy = null; FlashRemaining = _pendingDamage = 0; _displacementCompleted = null; CurrentHp = _maxHp; ClearBleed(); StunRemaining = 0; SlowRemaining = 0; _slowReduction = 0; _moveDuration = 0; _moveTime = 0; transform.position = _spawn; }
     }
 }
 

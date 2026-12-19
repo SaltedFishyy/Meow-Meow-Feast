@@ -1,0 +1,3904 @@
+<?xml version='1.0' encoding='utf-8'?>
+<package>
+  <identifier v="StreetHorizontalStorybook" />
+  <formatVersion v="1.1.0.202601" />
+  <updaterVersion v="1.1.0.202601" />
+  <fileUID v="{551889cb-6f14-449b-8403-0ef7a323845a}" />
+  <versionUID v="0" />
+  <dependencies>
+    <dependency>
+      <filename v="?himself" />
+      <uid v="101200001" />
+      <type v="package" />
+      <fileUID v="0" />
+      <versionUID v="0" />
+    </dependency>
+  </dependencies>
+  <content>
+    <group>
+      <uid v="101200002" />
+      <identifier v="Resources" />
+      <content>
+        <resource>
+          <identifier v="StreetHorizontalStorybook" />
+          <uid v="101200003" />
+          <type v="bitmap" />
+          <colorSpace v="[use_embedded_profile]" />
+          <format v="png" />
+          <filepath v="StreetHorizontalStorybook.png" />
+        </resource>
+      </content>
+    </group>
+    <graph>
+      <identifier v="Street_Storybook" />
+      <uid v="101200004" />
+      <graphtype v="material" />
+      <attributes>
+        <label v="Street | Storybook" />
+        <category v="MMF" />
+        <description v="Hand-painted street. Repeat horizontally. Display at 1432 : 941. Base color only. Keep the PNG beside this package." />
+      </attributes>
+      <paraminputs>
+        <paraminput>
+          <identifier v="road_width" />
+          <uid v="101200005" />
+          <attributes>
+            <label v="Road width" />
+          </attributes>
+          <type v="256" />
+          <defaultValue>
+            <constantValueFloat1 v="1" />
+          </defaultValue>
+          <defaultWidget>
+            <name v="slider" />
+            <options>
+              <option>
+                <name v="clamp" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="default" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="min" />
+                <value v="0.65" />
+              </option>
+              <option>
+                <name v="max" />
+                <value v="1.35" />
+              </option>
+              <option>
+                <name v="step" />
+                <value v="0.01" />
+              </option>
+            </options>
+          </defaultWidget>
+          <group v="Layout" />
+        </paraminput>
+        <paraminput>
+          <identifier v="paint_fade" />
+          <uid v="101200006" />
+          <attributes>
+            <label v="Fade markings" />
+          </attributes>
+          <type v="256" />
+          <defaultValue>
+            <constantValueFloat1 v="0" />
+          </defaultValue>
+          <defaultWidget>
+            <name v="slider" />
+            <options>
+              <option>
+                <name v="clamp" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="default" />
+                <value v="0" />
+              </option>
+              <option>
+                <name v="min" />
+                <value v="0" />
+              </option>
+              <option>
+                <name v="max" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="step" />
+                <value v="0.01" />
+              </option>
+            </options>
+          </defaultWidget>
+          <group v="Layout" />
+        </paraminput>
+        <paraminput>
+          <identifier v="pavers_hue" />
+          <uid v="101200013" />
+          <attributes>
+            <label v="Hue" />
+          </attributes>
+          <type v="256" />
+          <defaultValue>
+            <constantValueFloat1 v="0.5" />
+          </defaultValue>
+          <defaultWidget>
+            <name v="slider" />
+            <options>
+              <option>
+                <name v="clamp" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="default" />
+                <value v="0.5" />
+              </option>
+              <option>
+                <name v="min" />
+                <value v="0" />
+              </option>
+              <option>
+                <name v="max" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="step" />
+                <value v="0.01" />
+              </option>
+            </options>
+          </defaultWidget>
+          <group v="Paving" />
+        </paraminput>
+        <paraminput>
+          <identifier v="pavers_saturation" />
+          <uid v="101200015" />
+          <attributes>
+            <label v="Saturation" />
+          </attributes>
+          <type v="256" />
+          <defaultValue>
+            <constantValueFloat1 v="0.5" />
+          </defaultValue>
+          <defaultWidget>
+            <name v="slider" />
+            <options>
+              <option>
+                <name v="clamp" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="default" />
+                <value v="0.5" />
+              </option>
+              <option>
+                <name v="min" />
+                <value v="0" />
+              </option>
+              <option>
+                <name v="max" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="step" />
+                <value v="0.01" />
+              </option>
+            </options>
+          </defaultWidget>
+          <group v="Paving" />
+        </paraminput>
+        <paraminput>
+          <identifier v="pavers_luminosity" />
+          <uid v="101200017" />
+          <attributes>
+            <label v="Lightness" />
+          </attributes>
+          <type v="256" />
+          <defaultValue>
+            <constantValueFloat1 v="0.5" />
+          </defaultValue>
+          <defaultWidget>
+            <name v="slider" />
+            <options>
+              <option>
+                <name v="clamp" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="default" />
+                <value v="0.5" />
+              </option>
+              <option>
+                <name v="min" />
+                <value v="0" />
+              </option>
+              <option>
+                <name v="max" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="step" />
+                <value v="0.01" />
+              </option>
+            </options>
+          </defaultWidget>
+          <group v="Paving" />
+        </paraminput>
+        <paraminput>
+          <identifier v="asphalt_hue" />
+          <uid v="101200021" />
+          <attributes>
+            <label v="Hue" />
+          </attributes>
+          <type v="256" />
+          <defaultValue>
+            <constantValueFloat1 v="0.5" />
+          </defaultValue>
+          <defaultWidget>
+            <name v="slider" />
+            <options>
+              <option>
+                <name v="clamp" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="default" />
+                <value v="0.5" />
+              </option>
+              <option>
+                <name v="min" />
+                <value v="0" />
+              </option>
+              <option>
+                <name v="max" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="step" />
+                <value v="0.01" />
+              </option>
+            </options>
+          </defaultWidget>
+          <group v="Asphalt" />
+        </paraminput>
+        <paraminput>
+          <identifier v="asphalt_saturation" />
+          <uid v="101200023" />
+          <attributes>
+            <label v="Saturation" />
+          </attributes>
+          <type v="256" />
+          <defaultValue>
+            <constantValueFloat1 v="0.5" />
+          </defaultValue>
+          <defaultWidget>
+            <name v="slider" />
+            <options>
+              <option>
+                <name v="clamp" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="default" />
+                <value v="0.5" />
+              </option>
+              <option>
+                <name v="min" />
+                <value v="0" />
+              </option>
+              <option>
+                <name v="max" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="step" />
+                <value v="0.01" />
+              </option>
+            </options>
+          </defaultWidget>
+          <group v="Asphalt" />
+        </paraminput>
+        <paraminput>
+          <identifier v="asphalt_luminosity" />
+          <uid v="101200025" />
+          <attributes>
+            <label v="Lightness" />
+          </attributes>
+          <type v="256" />
+          <defaultValue>
+            <constantValueFloat1 v="0.5" />
+          </defaultValue>
+          <defaultWidget>
+            <name v="slider" />
+            <options>
+              <option>
+                <name v="clamp" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="default" />
+                <value v="0.5" />
+              </option>
+              <option>
+                <name v="min" />
+                <value v="0" />
+              </option>
+              <option>
+                <name v="max" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="step" />
+                <value v="0.01" />
+              </option>
+            </options>
+          </defaultWidget>
+          <group v="Asphalt" />
+        </paraminput>
+        <paraminput>
+          <identifier v="leaves_hue" />
+          <uid v="101200069" />
+          <attributes>
+            <label v="Hue" />
+          </attributes>
+          <type v="256" />
+          <defaultValue>
+            <constantValueFloat1 v="0.5" />
+          </defaultValue>
+          <defaultWidget>
+            <name v="slider" />
+            <options>
+              <option>
+                <name v="clamp" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="default" />
+                <value v="0.5" />
+              </option>
+              <option>
+                <name v="min" />
+                <value v="0" />
+              </option>
+              <option>
+                <name v="max" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="step" />
+                <value v="0.01" />
+              </option>
+            </options>
+          </defaultWidget>
+          <group v="Foliage" />
+        </paraminput>
+        <paraminput>
+          <identifier v="leaves_saturation" />
+          <uid v="101200071" />
+          <attributes>
+            <label v="Saturation" />
+          </attributes>
+          <type v="256" />
+          <defaultValue>
+            <constantValueFloat1 v="0.5" />
+          </defaultValue>
+          <defaultWidget>
+            <name v="slider" />
+            <options>
+              <option>
+                <name v="clamp" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="default" />
+                <value v="0.5" />
+              </option>
+              <option>
+                <name v="min" />
+                <value v="0" />
+              </option>
+              <option>
+                <name v="max" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="step" />
+                <value v="0.01" />
+              </option>
+            </options>
+          </defaultWidget>
+          <group v="Foliage" />
+        </paraminput>
+        <paraminput>
+          <identifier v="leaves_luminosity" />
+          <uid v="101200073" />
+          <attributes>
+            <label v="Lightness" />
+          </attributes>
+          <type v="256" />
+          <defaultValue>
+            <constantValueFloat1 v="0.5" />
+          </defaultValue>
+          <defaultWidget>
+            <name v="slider" />
+            <options>
+              <option>
+                <name v="clamp" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="default" />
+                <value v="0.5" />
+              </option>
+              <option>
+                <name v="min" />
+                <value v="0" />
+              </option>
+              <option>
+                <name v="max" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="step" />
+                <value v="0.01" />
+              </option>
+            </options>
+          </defaultWidget>
+          <group v="Foliage" />
+        </paraminput>
+        <paraminput>
+          <identifier v="paint_hue" />
+          <uid v="101200104" />
+          <attributes>
+            <label v="Hue" />
+          </attributes>
+          <type v="256" />
+          <defaultValue>
+            <constantValueFloat1 v="0.5" />
+          </defaultValue>
+          <defaultWidget>
+            <name v="slider" />
+            <options>
+              <option>
+                <name v="clamp" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="default" />
+                <value v="0.5" />
+              </option>
+              <option>
+                <name v="min" />
+                <value v="0" />
+              </option>
+              <option>
+                <name v="max" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="step" />
+                <value v="0.01" />
+              </option>
+            </options>
+          </defaultWidget>
+          <group v="Lane paint" />
+        </paraminput>
+        <paraminput>
+          <identifier v="paint_saturation" />
+          <uid v="101200106" />
+          <attributes>
+            <label v="Saturation" />
+          </attributes>
+          <type v="256" />
+          <defaultValue>
+            <constantValueFloat1 v="0.5" />
+          </defaultValue>
+          <defaultWidget>
+            <name v="slider" />
+            <options>
+              <option>
+                <name v="clamp" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="default" />
+                <value v="0.5" />
+              </option>
+              <option>
+                <name v="min" />
+                <value v="0" />
+              </option>
+              <option>
+                <name v="max" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="step" />
+                <value v="0.01" />
+              </option>
+            </options>
+          </defaultWidget>
+          <group v="Lane paint" />
+        </paraminput>
+        <paraminput>
+          <identifier v="paint_luminosity" />
+          <uid v="101200108" />
+          <attributes>
+            <label v="Lightness" />
+          </attributes>
+          <type v="256" />
+          <defaultValue>
+            <constantValueFloat1 v="0.5" />
+          </defaultValue>
+          <defaultWidget>
+            <name v="slider" />
+            <options>
+              <option>
+                <name v="clamp" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="default" />
+                <value v="0.5" />
+              </option>
+              <option>
+                <name v="min" />
+                <value v="0" />
+              </option>
+              <option>
+                <name v="max" />
+                <value v="1" />
+              </option>
+              <option>
+                <name v="step" />
+                <value v="0.01" />
+              </option>
+            </options>
+          </defaultWidget>
+          <group v="Lane paint" />
+        </paraminput>
+      </paraminputs>
+      <defaultOutput v="101200007" />
+      <graphOutputs>
+        <graphoutput>
+          <identifier v="basecolor" />
+          <uid v="101200007" />
+          <attributes>
+            <label v="Street | Base Color" />
+          </attributes>
+          <usages>
+            <usage>
+              <components v="RGBA" />
+              <name v="baseColor" />
+            </usage>
+          </usages>
+          <group v="Material" />
+        </graphoutput>
+      </graphOutputs>
+      <compNodes>
+        <compNode>
+          <uid v="101200008" />
+          <GUILayout>
+            <gpos v="0 320 0" />
+          </GUILayout>
+          <compOutputs>
+            <compOutput>
+              <uid v="101200009" />
+              <comptype v="1" />
+            </compOutput>
+          </compOutputs>
+          <compImplementation>
+            <compFilter>
+              <filter v="bitmap" />
+              <parameters>
+                <parameter>
+                  <name v="bitmapresourcepath" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <constantValueString v="pkg:///Resources/StreetHorizontalStorybook?dependency=101200001" />
+                  </paramValue>
+                </parameter>
+                <parameter>
+                  <name v="outputsize" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <constantValueInt2 v="11 10" />
+                  </paramValue>
+                </parameter>
+                <parameter>
+                  <name v="colorswitch" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <constantValueBool v="1" />
+                  </paramValue>
+                </parameter>
+              </parameters>
+            </compFilter>
+          </compImplementation>
+        </compNode>
+        <compNode>
+          <uid v="101200011" />
+          <connections>
+            <connection>
+              <identifier v="input1" />
+              <connRef v="101200008" />
+              <connRefOutput v="101200009" />
+            </connection>
+          </connections>
+          <GUILayout>
+            <gpos v="288 128 0" />
+          </GUILayout>
+          <compOutputs>
+            <compOutput>
+              <uid v="101200012" />
+              <comptype v="1" />
+            </compOutput>
+          </compOutputs>
+          <compImplementation>
+            <compFilter>
+              <filter v="hsl" />
+              <parameters>
+                <parameter>
+                  <name v="hue" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200014" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200014" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float1" />
+                              <constantValue>
+                                <constantValueString v="pavers_hue" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+                <parameter>
+                  <name v="saturation" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200016" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200016" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float1" />
+                              <constantValue>
+                                <constantValueString v="pavers_saturation" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+                <parameter>
+                  <name v="luminosity" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200018" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200018" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float1" />
+                              <constantValue>
+                                <constantValueString v="pavers_luminosity" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+              </parameters>
+            </compFilter>
+          </compImplementation>
+        </compNode>
+        <compNode>
+          <uid v="101200019" />
+          <connections>
+            <connection>
+              <identifier v="input1" />
+              <connRef v="101200008" />
+              <connRefOutput v="101200009" />
+            </connection>
+          </connections>
+          <GUILayout>
+            <gpos v="288 320 0" />
+          </GUILayout>
+          <compOutputs>
+            <compOutput>
+              <uid v="101200020" />
+              <comptype v="1" />
+            </compOutput>
+          </compOutputs>
+          <compImplementation>
+            <compFilter>
+              <filter v="hsl" />
+              <parameters>
+                <parameter>
+                  <name v="hue" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200022" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200022" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float1" />
+                              <constantValue>
+                                <constantValueString v="asphalt_hue" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+                <parameter>
+                  <name v="saturation" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200024" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200024" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float1" />
+                              <constantValue>
+                                <constantValueString v="asphalt_saturation" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+                <parameter>
+                  <name v="luminosity" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200026" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200026" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float1" />
+                              <constantValue>
+                                <constantValueString v="asphalt_luminosity" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+              </parameters>
+            </compFilter>
+          </compImplementation>
+        </compNode>
+        <compNode>
+          <uid v="101200062" />
+          <connections>
+            <connection>
+              <identifier v="input" />
+              <connRef v="101200008" />
+              <connRefOutput v="101200009" />
+            </connection>
+          </connections>
+          <GUILayout>
+            <gpos v="288 512 0" />
+          </GUILayout>
+          <compOutputs>
+            <compOutput>
+              <uid v="101200063" />
+              <comptype v="2" />
+            </compOutput>
+          </compOutputs>
+          <compImplementation>
+            <compFilter>
+              <filter v="pixelprocessor" />
+              <parameters>
+                <parameter>
+                  <name v="colorswitch" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <constantValueBool v="0" />
+                  </paramValue>
+                </parameter>
+                <parameter>
+                  <name v="perpixel" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200061" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200027" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float2" />
+                          <type v="512" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float2" />
+                              <constantValue>
+                                <constantValueString v="$pos" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200028" />
+                          <connections>
+                            <connection>
+                              <identifier v="pos" />
+                              <connRef v="101200027" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="224 0 0" />
+                          </GUILayout>
+                          <function v="samplecol" />
+                          <type v="2048" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="samplecol" />
+                              <constantValue>
+                                <constantValueInt2 v="0 1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200029" />
+                          <connections>
+                            <connection>
+                              <identifier v="vector" />
+                              <connRef v="101200028" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="448 0 0" />
+                          </GUILayout>
+                          <function v="swizzle1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="swizzle1" />
+                              <constantValue>
+                                <constantValueInt1 v="0" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200030" />
+                          <connections>
+                            <connection>
+                              <identifier v="vector" />
+                              <connRef v="101200028" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="448 160 0" />
+                          </GUILayout>
+                          <function v="swizzle1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="swizzle1" />
+                              <constantValue>
+                                <constantValueInt1 v="2" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200031" />
+                          <connections>
+                            <connection>
+                              <identifier v="vector" />
+                              <connRef v="101200027" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="224 160 0" />
+                          </GUILayout>
+                          <function v="swizzle1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="swizzle1" />
+                              <constantValue>
+                                <constantValueInt1 v="1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200032" />
+                          <GUILayout>
+                            <gpos v="0 160 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0.49" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200033" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200031" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200032" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="448 320 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200034" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200033" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="672 0 0" />
+                          </GUILayout>
+                          <function v="abs" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200035" />
+                          <GUILayout>
+                            <gpos v="0 320 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0.28" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200036" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200035" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200034" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="896 0 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200037" />
+                          <GUILayout>
+                            <gpos v="0 480 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="168" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200038" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200036" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200037" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1120 0 0" />
+                          </GUILayout>
+                          <function v="mul" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200039" />
+                          <GUILayout>
+                            <gpos v="0 640 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200040" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200039" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200038" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1344 0 0" />
+                          </GUILayout>
+                          <function v="max" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200041" />
+                          <GUILayout>
+                            <gpos v="0 800 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200042" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200041" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200040" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1568 0 0" />
+                          </GUILayout>
+                          <function v="min" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200043" />
+                          <GUILayout>
+                            <gpos v="0 960 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0.245" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200044" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200043" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200034" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="896 160 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200045" />
+                          <GUILayout>
+                            <gpos v="0 1120 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="60" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200046" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200044" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200045" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1120 160 0" />
+                          </GUILayout>
+                          <function v="mul" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200047" />
+                          <GUILayout>
+                            <gpos v="0 1280 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200048" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200047" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200046" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1344 160 0" />
+                          </GUILayout>
+                          <function v="max" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200049" />
+                          <GUILayout>
+                            <gpos v="0 1440 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200050" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200049" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200048" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1568 160 0" />
+                          </GUILayout>
+                          <function v="min" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200051" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200030" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200029" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="672 160 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200052" />
+                          <GUILayout>
+                            <gpos v="0 1600 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0.006" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200053" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200051" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200052" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="896 320 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200054" />
+                          <GUILayout>
+                            <gpos v="0 1760 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="30" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200055" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200053" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200054" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1120 320 0" />
+                          </GUILayout>
+                          <function v="mul" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200056" />
+                          <GUILayout>
+                            <gpos v="0 1920 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200057" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200056" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200055" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1344 320 0" />
+                          </GUILayout>
+                          <function v="max" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200058" />
+                          <GUILayout>
+                            <gpos v="0 2080 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200059" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200058" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200057" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1568 320 0" />
+                          </GUILayout>
+                          <function v="min" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200060" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200042" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200059" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1792 0 0" />
+                          </GUILayout>
+                          <function v="mul" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200061" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200050" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200060" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="2016 0 0" />
+                          </GUILayout>
+                          <function v="max" />
+                          <type v="256" />
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+              </parameters>
+            </compFilter>
+          </compImplementation>
+        </compNode>
+        <compNode>
+          <uid v="101200064" />
+          <connections>
+            <connection>
+              <identifier v="source" />
+              <connRef v="101200019" />
+              <connRefOutput v="101200020" />
+            </connection>
+            <connection>
+              <identifier v="destination" />
+              <connRef v="101200011" />
+              <connRefOutput v="101200012" />
+            </connection>
+            <connection>
+              <identifier v="opacity" />
+              <connRef v="101200062" />
+              <connRefOutput v="101200063" />
+            </connection>
+          </connections>
+          <GUILayout>
+            <gpos v="512 320 0" />
+          </GUILayout>
+          <compOutputs>
+            <compOutput>
+              <uid v="101200065" />
+              <comptype v="1" />
+            </compOutput>
+          </compOutputs>
+          <compImplementation>
+            <compFilter>
+              <filter v="blend" />
+              <parameters />
+            </compFilter>
+          </compImplementation>
+        </compNode>
+        <compNode>
+          <uid v="101200067" />
+          <connections>
+            <connection>
+              <identifier v="input1" />
+              <connRef v="101200008" />
+              <connRefOutput v="101200009" />
+            </connection>
+          </connections>
+          <GUILayout>
+            <gpos v="800 128 0" />
+          </GUILayout>
+          <compOutputs>
+            <compOutput>
+              <uid v="101200068" />
+              <comptype v="1" />
+            </compOutput>
+          </compOutputs>
+          <compImplementation>
+            <compFilter>
+              <filter v="hsl" />
+              <parameters>
+                <parameter>
+                  <name v="hue" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200070" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200070" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float1" />
+                              <constantValue>
+                                <constantValueString v="leaves_hue" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+                <parameter>
+                  <name v="saturation" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200072" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200072" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float1" />
+                              <constantValue>
+                                <constantValueString v="leaves_saturation" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+                <parameter>
+                  <name v="luminosity" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200074" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200074" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float1" />
+                              <constantValue>
+                                <constantValueString v="leaves_luminosity" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+              </parameters>
+            </compFilter>
+          </compImplementation>
+        </compNode>
+        <compNode>
+          <uid v="101200097" />
+          <connections>
+            <connection>
+              <identifier v="input" />
+              <connRef v="101200008" />
+              <connRefOutput v="101200009" />
+            </connection>
+          </connections>
+          <GUILayout>
+            <gpos v="800 512 0" />
+          </GUILayout>
+          <compOutputs>
+            <compOutput>
+              <uid v="101200098" />
+              <comptype v="2" />
+            </compOutput>
+          </compOutputs>
+          <compImplementation>
+            <compFilter>
+              <filter v="pixelprocessor" />
+              <parameters>
+                <parameter>
+                  <name v="colorswitch" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <constantValueBool v="0" />
+                  </paramValue>
+                </parameter>
+                <parameter>
+                  <name v="perpixel" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200096" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200075" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float2" />
+                          <type v="512" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float2" />
+                              <constantValue>
+                                <constantValueString v="$pos" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200076" />
+                          <connections>
+                            <connection>
+                              <identifier v="pos" />
+                              <connRef v="101200075" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="224 0 0" />
+                          </GUILayout>
+                          <function v="samplecol" />
+                          <type v="2048" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="samplecol" />
+                              <constantValue>
+                                <constantValueInt2 v="0 1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200077" />
+                          <connections>
+                            <connection>
+                              <identifier v="vector" />
+                              <connRef v="101200076" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="448 0 0" />
+                          </GUILayout>
+                          <function v="swizzle1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="swizzle1" />
+                              <constantValue>
+                                <constantValueInt1 v="0" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200078" />
+                          <connections>
+                            <connection>
+                              <identifier v="vector" />
+                              <connRef v="101200076" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="448 160 0" />
+                          </GUILayout>
+                          <function v="swizzle1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="swizzle1" />
+                              <constantValue>
+                                <constantValueInt1 v="2" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200079" />
+                          <connections>
+                            <connection>
+                              <identifier v="vector" />
+                              <connRef v="101200076" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="448 320 0" />
+                          </GUILayout>
+                          <function v="swizzle1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="swizzle1" />
+                              <constantValue>
+                                <constantValueInt1 v="1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200080" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200079" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200078" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="672 0 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200081" />
+                          <GUILayout>
+                            <gpos v="0 160 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0.17" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200082" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200080" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200081" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="896 0 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200083" />
+                          <GUILayout>
+                            <gpos v="0 320 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="20" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200084" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200082" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200083" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1120 0 0" />
+                          </GUILayout>
+                          <function v="mul" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200085" />
+                          <GUILayout>
+                            <gpos v="0 480 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200086" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200085" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200084" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1344 0 0" />
+                          </GUILayout>
+                          <function v="max" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200087" />
+                          <GUILayout>
+                            <gpos v="0 640 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200088" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200087" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200086" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1568 0 0" />
+                          </GUILayout>
+                          <function v="min" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200089" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200079" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200077" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="672 160 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200090" />
+                          <GUILayout>
+                            <gpos v="0 800 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="40" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200091" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200089" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200090" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="896 160 0" />
+                          </GUILayout>
+                          <function v="mul" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200092" />
+                          <GUILayout>
+                            <gpos v="0 960 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200093" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200092" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200091" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1120 160 0" />
+                          </GUILayout>
+                          <function v="max" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200094" />
+                          <GUILayout>
+                            <gpos v="0 1120 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200095" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200094" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200093" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1344 160 0" />
+                          </GUILayout>
+                          <function v="min" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200096" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200088" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200095" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1792 0 0" />
+                          </GUILayout>
+                          <function v="mul" />
+                          <type v="256" />
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+              </parameters>
+            </compFilter>
+          </compImplementation>
+        </compNode>
+        <compNode>
+          <uid v="101200099" />
+          <connections>
+            <connection>
+              <identifier v="source" />
+              <connRef v="101200067" />
+              <connRefOutput v="101200068" />
+            </connection>
+            <connection>
+              <identifier v="destination" />
+              <connRef v="101200064" />
+              <connRefOutput v="101200065" />
+            </connection>
+            <connection>
+              <identifier v="opacity" />
+              <connRef v="101200097" />
+              <connRefOutput v="101200098" />
+            </connection>
+          </connections>
+          <GUILayout>
+            <gpos v="1024 320 0" />
+          </GUILayout>
+          <compOutputs>
+            <compOutput>
+              <uid v="101200100" />
+              <comptype v="1" />
+            </compOutput>
+          </compOutputs>
+          <compImplementation>
+            <compFilter>
+              <filter v="blend" />
+              <parameters />
+            </compFilter>
+          </compImplementation>
+        </compNode>
+        <compNode>
+          <uid v="101200102" />
+          <connections>
+            <connection>
+              <identifier v="input1" />
+              <connRef v="101200008" />
+              <connRefOutput v="101200009" />
+            </connection>
+          </connections>
+          <GUILayout>
+            <gpos v="1312 128 0" />
+          </GUILayout>
+          <compOutputs>
+            <compOutput>
+              <uid v="101200103" />
+              <comptype v="1" />
+            </compOutput>
+          </compOutputs>
+          <compImplementation>
+            <compFilter>
+              <filter v="hsl" />
+              <parameters>
+                <parameter>
+                  <name v="hue" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200105" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200105" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float1" />
+                              <constantValue>
+                                <constantValueString v="paint_hue" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+                <parameter>
+                  <name v="saturation" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200107" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200107" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float1" />
+                              <constantValue>
+                                <constantValueString v="paint_saturation" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+                <parameter>
+                  <name v="luminosity" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200109" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200109" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float1" />
+                              <constantValue>
+                                <constantValueString v="paint_luminosity" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+              </parameters>
+            </compFilter>
+          </compImplementation>
+        </compNode>
+        <compNode>
+          <uid v="101200136" />
+          <connections>
+            <connection>
+              <identifier v="input" />
+              <connRef v="101200008" />
+              <connRefOutput v="101200009" />
+            </connection>
+          </connections>
+          <GUILayout>
+            <gpos v="1312 512 0" />
+          </GUILayout>
+          <compOutputs>
+            <compOutput>
+              <uid v="101200137" />
+              <comptype v="2" />
+            </compOutput>
+          </compOutputs>
+          <compImplementation>
+            <compFilter>
+              <filter v="pixelprocessor" />
+              <parameters>
+                <parameter>
+                  <name v="colorswitch" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <constantValueBool v="0" />
+                  </paramValue>
+                </parameter>
+                <parameter>
+                  <name v="perpixel" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200135" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200110" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float2" />
+                          <type v="512" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float2" />
+                              <constantValue>
+                                <constantValueString v="$pos" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200111" />
+                          <connections>
+                            <connection>
+                              <identifier v="pos" />
+                              <connRef v="101200110" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="224 0 0" />
+                          </GUILayout>
+                          <function v="samplecol" />
+                          <type v="2048" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="samplecol" />
+                              <constantValue>
+                                <constantValueInt2 v="0 1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200112" />
+                          <connections>
+                            <connection>
+                              <identifier v="vector" />
+                              <connRef v="101200111" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="448 0 0" />
+                          </GUILayout>
+                          <function v="swizzle1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="swizzle1" />
+                              <constantValue>
+                                <constantValueInt1 v="0" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200113" />
+                          <connections>
+                            <connection>
+                              <identifier v="vector" />
+                              <connRef v="101200111" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="448 160 0" />
+                          </GUILayout>
+                          <function v="swizzle1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="swizzle1" />
+                              <constantValue>
+                                <constantValueInt1 v="2" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200114" />
+                          <connections>
+                            <connection>
+                              <identifier v="vector" />
+                              <connRef v="101200110" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="224 160 0" />
+                          </GUILayout>
+                          <function v="swizzle1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="swizzle1" />
+                              <constantValue>
+                                <constantValueInt1 v="1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200115" />
+                          <GUILayout>
+                            <gpos v="0 160 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0.49" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200116" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200114" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200115" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="448 320 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200117" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200116" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="672 0 0" />
+                          </GUILayout>
+                          <function v="abs" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200118" />
+                          <GUILayout>
+                            <gpos v="0 320 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0.019" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200119" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200118" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200117" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="896 0 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200120" />
+                          <GUILayout>
+                            <gpos v="0 480 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="420" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200121" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200119" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200120" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1120 0 0" />
+                          </GUILayout>
+                          <function v="mul" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200122" />
+                          <GUILayout>
+                            <gpos v="0 640 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200123" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200122" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200121" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1344 0 0" />
+                          </GUILayout>
+                          <function v="max" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200124" />
+                          <GUILayout>
+                            <gpos v="0 800 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200125" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200124" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200123" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1568 0 0" />
+                          </GUILayout>
+                          <function v="min" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200126" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200112" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200113" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="672 160 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200127" />
+                          <GUILayout>
+                            <gpos v="0 960 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0.01" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200128" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200126" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200127" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="896 160 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200129" />
+                          <GUILayout>
+                            <gpos v="0 1120 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="12" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200130" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200128" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200129" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1120 160 0" />
+                          </GUILayout>
+                          <function v="mul" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200131" />
+                          <GUILayout>
+                            <gpos v="0 1280 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200132" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200131" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200130" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1344 160 0" />
+                          </GUILayout>
+                          <function v="max" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200133" />
+                          <GUILayout>
+                            <gpos v="0 1440 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200134" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200133" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200132" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1568 160 0" />
+                          </GUILayout>
+                          <function v="min" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200135" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200125" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200134" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1792 0 0" />
+                          </GUILayout>
+                          <function v="mul" />
+                          <type v="256" />
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+              </parameters>
+            </compFilter>
+          </compImplementation>
+        </compNode>
+        <compNode>
+          <uid v="101200138" />
+          <connections>
+            <connection>
+              <identifier v="source" />
+              <connRef v="101200102" />
+              <connRefOutput v="101200103" />
+            </connection>
+            <connection>
+              <identifier v="destination" />
+              <connRef v="101200099" />
+              <connRefOutput v="101200100" />
+            </connection>
+            <connection>
+              <identifier v="opacity" />
+              <connRef v="101200136" />
+              <connRefOutput v="101200137" />
+            </connection>
+          </connections>
+          <GUILayout>
+            <gpos v="1536 320 0" />
+          </GUILayout>
+          <compOutputs>
+            <compOutput>
+              <uid v="101200139" />
+              <comptype v="1" />
+            </compOutput>
+          </compOutputs>
+          <compImplementation>
+            <compFilter>
+              <filter v="blend" />
+              <parameters />
+            </compFilter>
+          </compImplementation>
+        </compNode>
+        <compNode>
+          <uid v="101200147" />
+          <connections>
+            <connection>
+              <identifier v="input" />
+              <connRef v="101200099" />
+              <connRefOutput v="101200100" />
+            </connection>
+          </connections>
+          <GUILayout>
+            <gpos v="1536 128 0" />
+          </GUILayout>
+          <compOutputs>
+            <compOutput>
+              <uid v="101200148" />
+              <comptype v="1" />
+            </compOutput>
+          </compOutputs>
+          <compImplementation>
+            <compFilter>
+              <filter v="pixelprocessor" />
+              <parameters>
+                <parameter>
+                  <name v="colorswitch" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <constantValueBool v="1" />
+                  </paramValue>
+                </parameter>
+                <parameter>
+                  <name v="perpixel" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200146" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200140" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float2" />
+                          <type v="512" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float2" />
+                              <constantValue>
+                                <constantValueString v="$pos" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200141" />
+                          <connections>
+                            <connection>
+                              <identifier v="vector" />
+                              <connRef v="101200140" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="224 0 0" />
+                          </GUILayout>
+                          <function v="swizzle1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="swizzle1" />
+                              <constantValue>
+                                <constantValueInt1 v="0" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200142" />
+                          <connections>
+                            <connection>
+                              <identifier v="vector" />
+                              <connRef v="101200140" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="224 160 0" />
+                          </GUILayout>
+                          <function v="swizzle1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="swizzle1" />
+                              <constantValue>
+                                <constantValueInt1 v="1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200143" />
+                          <GUILayout>
+                            <gpos v="0 160 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0.036" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200144" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200142" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200143" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="448 0 0" />
+                          </GUILayout>
+                          <function v="add" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200145" />
+                          <connections>
+                            <connection>
+                              <identifier v="componentsin" />
+                              <connRef v="101200141" />
+                            </connection>
+                            <connection>
+                              <identifier v="componentslast" />
+                              <connRef v="101200144" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="672 0 0" />
+                          </GUILayout>
+                          <function v="vector2" />
+                          <type v="512" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200146" />
+                          <connections>
+                            <connection>
+                              <identifier v="pos" />
+                              <connRef v="101200145" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="896 0 0" />
+                          </GUILayout>
+                          <function v="samplecol" />
+                          <type v="2048" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="samplecol" />
+                              <constantValue>
+                                <constantValueInt2 v="0 1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+              </parameters>
+            </compFilter>
+          </compImplementation>
+        </compNode>
+        <compNode>
+          <uid v="101200162" />
+          <connections>
+            <connection>
+              <identifier v="input" />
+              <connRef v="101200138" />
+              <connRefOutput v="101200139" />
+            </connection>
+          </connections>
+          <GUILayout>
+            <gpos v="1632 528 0" />
+          </GUILayout>
+          <compOutputs>
+            <compOutput>
+              <uid v="101200163" />
+              <comptype v="2" />
+            </compOutput>
+          </compOutputs>
+          <compImplementation>
+            <compFilter>
+              <filter v="pixelprocessor" />
+              <parameters>
+                <parameter>
+                  <name v="colorswitch" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <constantValueBool v="0" />
+                  </paramValue>
+                </parameter>
+                <parameter>
+                  <name v="perpixel" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200161" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200149" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float2" />
+                          <type v="512" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float2" />
+                              <constantValue>
+                                <constantValueString v="$pos" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200150" />
+                          <connections>
+                            <connection>
+                              <identifier v="vector" />
+                              <connRef v="101200149" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="224 0 0" />
+                          </GUILayout>
+                          <function v="swizzle1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="swizzle1" />
+                              <constantValue>
+                                <constantValueInt1 v="1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200151" />
+                          <GUILayout>
+                            <gpos v="0 160 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0.4875" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200152" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200150" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200151" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="448 0 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200153" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200152" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="672 0 0" />
+                          </GUILayout>
+                          <function v="abs" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200154" />
+                          <GUILayout>
+                            <gpos v="0 320 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0.017" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200155" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200154" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200153" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="896 0 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200156" />
+                          <GUILayout>
+                            <gpos v="0 480 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="250" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200157" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200155" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200156" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1120 0 0" />
+                          </GUILayout>
+                          <function v="mul" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200158" />
+                          <GUILayout>
+                            <gpos v="0 640 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200159" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200158" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200157" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1344 0 0" />
+                          </GUILayout>
+                          <function v="max" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200160" />
+                          <GUILayout>
+                            <gpos v="0 800 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200161" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200160" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200159" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1568 0 0" />
+                          </GUILayout>
+                          <function v="min" />
+                          <type v="256" />
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+              </parameters>
+            </compFilter>
+          </compImplementation>
+        </compNode>
+        <compNode>
+          <uid v="101200164" />
+          <connections>
+            <connection>
+              <identifier v="source" />
+              <connRef v="101200147" />
+              <connRefOutput v="101200148" />
+            </connection>
+            <connection>
+              <identifier v="destination" />
+              <connRef v="101200138" />
+              <connRefOutput v="101200139" />
+            </connection>
+            <connection>
+              <identifier v="opacity" />
+              <connRef v="101200162" />
+              <connRefOutput v="101200163" />
+            </connection>
+          </connections>
+          <GUILayout>
+            <gpos v="1824 320 0" />
+          </GUILayout>
+          <compOutputs>
+            <compOutput>
+              <uid v="101200165" />
+              <comptype v="1" />
+            </compOutput>
+          </compOutputs>
+          <compImplementation>
+            <compFilter>
+              <filter v="blend" />
+              <parameters>
+                <parameter>
+                  <name v="opacitymult" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200166" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200166" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float1" />
+                              <constantValue>
+                                <constantValueString v="paint_fade" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+              </parameters>
+            </compFilter>
+          </compImplementation>
+        </compNode>
+        <compNode>
+          <uid v="101200195" />
+          <connections>
+            <connection>
+              <identifier v="input" />
+              <connRef v="101200164" />
+              <connRefOutput v="101200165" />
+            </connection>
+          </connections>
+          <GUILayout>
+            <gpos v="2128 320 0" />
+          </GUILayout>
+          <compOutputs>
+            <compOutput>
+              <uid v="101200196" />
+              <comptype v="1" />
+            </compOutput>
+          </compOutputs>
+          <compImplementation>
+            <compFilter>
+              <filter v="pixelprocessor" />
+              <parameters>
+                <parameter>
+                  <name v="colorswitch" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <constantValueBool v="1" />
+                  </paramValue>
+                </parameter>
+                <parameter>
+                  <name v="perpixel" />
+                  <relativeTo v="0" />
+                  <paramValue>
+                    <dynamicValue>
+                      <rootnode v="101200194" />
+                      <paramNodes>
+                        <paramNode>
+                          <uid v="101200168" />
+                          <GUILayout>
+                            <gpos v="0 0 0" />
+                          </GUILayout>
+                          <function v="get_float2" />
+                          <type v="512" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float2" />
+                              <constantValue>
+                                <constantValueString v="$pos" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200169" />
+                          <connections>
+                            <connection>
+                              <identifier v="vector" />
+                              <connRef v="101200168" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="224 0 0" />
+                          </GUILayout>
+                          <function v="swizzle1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="swizzle1" />
+                              <constantValue>
+                                <constantValueInt1 v="0" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200170" />
+                          <connections>
+                            <connection>
+                              <identifier v="vector" />
+                              <connRef v="101200168" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="224 160 0" />
+                          </GUILayout>
+                          <function v="swizzle1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="swizzle1" />
+                              <constantValue>
+                                <constantValueInt1 v="1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200171" />
+                          <GUILayout>
+                            <gpos v="0 160 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0.49" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200172" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200170" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200171" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="448 0 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200173" />
+                          <GUILayout>
+                            <gpos v="0 320 0" />
+                          </GUILayout>
+                          <function v="get_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="get_float1" />
+                              <constantValue>
+                                <constantValueString v="road_width" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200174" />
+                          <GUILayout>
+                            <gpos v="0 480 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0.275" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200175" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200173" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200174" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="224 320 0" />
+                          </GUILayout>
+                          <function v="mul" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200176" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200172" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200175" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="672 0 0" />
+                          </GUILayout>
+                          <function v="div" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200177" />
+                          <GUILayout>
+                            <gpos v="0 640 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200178" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200177" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200170" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="448 160 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200179" />
+                          <GUILayout>
+                            <gpos v="0 800 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0.49" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200180" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200179" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200175" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="448 320 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200181" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200178" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200180" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="672 160 0" />
+                          </GUILayout>
+                          <function v="div" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200182" />
+                          <GUILayout>
+                            <gpos v="0 960 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200183" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200182" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200170" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="448 480 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200184" />
+                          <GUILayout>
+                            <gpos v="0 1120 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0.51" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200185" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200184" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200175" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="448 640 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200186" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200183" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200185" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="672 320 0" />
+                          </GUILayout>
+                          <function v="div" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200187" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200186" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200176" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="896 0 0" />
+                          </GUILayout>
+                          <function v="min" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200188" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200181" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200187" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1120 0 0" />
+                          </GUILayout>
+                          <function v="max" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200189" />
+                          <GUILayout>
+                            <gpos v="0 1280 0" />
+                          </GUILayout>
+                          <function v="const_float1" />
+                          <type v="256" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="const_float1" />
+                              <constantValue>
+                                <constantValueFloat1 v="0.275" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200190" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200189" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200175" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="448 800 0" />
+                          </GUILayout>
+                          <function v="sub" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200191" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200188" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200190" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1344 0 0" />
+                          </GUILayout>
+                          <function v="mul" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200192" />
+                          <connections>
+                            <connection>
+                              <identifier v="a" />
+                              <connRef v="101200170" />
+                            </connection>
+                            <connection>
+                              <identifier v="b" />
+                              <connRef v="101200191" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1568 0 0" />
+                          </GUILayout>
+                          <function v="add" />
+                          <type v="256" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200193" />
+                          <connections>
+                            <connection>
+                              <identifier v="componentsin" />
+                              <connRef v="101200169" />
+                            </connection>
+                            <connection>
+                              <identifier v="componentslast" />
+                              <connRef v="101200192" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="1792 0 0" />
+                          </GUILayout>
+                          <function v="vector2" />
+                          <type v="512" />
+                        </paramNode>
+                        <paramNode>
+                          <uid v="101200194" />
+                          <connections>
+                            <connection>
+                              <identifier v="pos" />
+                              <connRef v="101200193" />
+                            </connection>
+                          </connections>
+                          <GUILayout>
+                            <gpos v="2016 0 0" />
+                          </GUILayout>
+                          <function v="samplecol" />
+                          <type v="2048" />
+                          <funcDatas>
+                            <funcData>
+                              <name v="samplecol" />
+                              <constantValue>
+                                <constantValueInt2 v="0 1" />
+                              </constantValue>
+                            </funcData>
+                          </funcDatas>
+                        </paramNode>
+                      </paramNodes>
+                    </dynamicValue>
+                  </paramValue>
+                </parameter>
+              </parameters>
+            </compFilter>
+          </compImplementation>
+        </compNode>
+        <compNode>
+          <uid v="101200198" />
+          <connections>
+            <connection>
+              <identifier v="inputNodeOutput" />
+              <connRef v="101200195" />
+              <connRefOutput v="101200196" />
+            </connection>
+          </connections>
+          <GUILayout>
+            <gpos v="2384 320 0" />
+          </GUILayout>
+          <compImplementation>
+            <compOutputBridge>
+              <output v="101200007" />
+            </compOutputBridge>
+          </compImplementation>
+        </compNode>
+      </compNodes>
+      <baseParameters>
+        <parameter>
+          <name v="outputsize" />
+          <relativeTo v="0" />
+          <paramValue>
+            <constantValueInt2 v="11 10" />
+          </paramValue>
+        </parameter>
+        <parameter>
+          <name v="tiling" />
+          <relativeTo v="0" />
+          <paramValue>
+            <constantValueInt32 v="1" />
+          </paramValue>
+        </parameter>
+      </baseParameters>
+      <GUIObjects>
+        <GUIObject>
+          <type v="COMMENT" />
+          <GUILayout>
+            <gpos v="-80 208 -100" />
+            <size v="190 256" />
+          </GUILayout>
+          <GUIName v="" />
+          <uid v="101200010" />
+          <title v="01   /   Ink master" />
+          <frameColor v="0.24 0.47 0.58 0.24" />
+          <isTitleVisible v="1" />
+          <isFrameVisible v="1" />
+        </GUIObject>
+        <GUIObject>
+          <type v="COMMENT" />
+          <GUILayout>
+            <gpos v="192 16 -100" />
+            <size v="432 640" />
+          </GUILayout>
+          <GUIName v="" />
+          <uid v="101200066" />
+          <title v="02   /   Stone  +  asphalt" />
+          <frameColor v="0.32 0.52 0.57 0.24" />
+          <isTitleVisible v="1" />
+          <isFrameVisible v="1" />
+        </GUIObject>
+        <GUIObject>
+          <type v="COMMENT" />
+          <GUILayout>
+            <gpos v="704 16 -100" />
+            <size v="432 640" />
+          </GUILayout>
+          <GUIName v="" />
+          <uid v="101200101" />
+          <title v="03   /   Leaf clusters" />
+          <frameColor v="0.47 0.65 0.24 0.24" />
+          <isTitleVisible v="1" />
+          <isFrameVisible v="1" />
+        </GUIObject>
+        <GUIObject>
+          <type v="COMMENT" />
+          <GUILayout>
+            <gpos v="1216 16 -100" />
+            <size v="720 640" />
+          </GUILayout>
+          <GUIName v="" />
+          <uid v="101200167" />
+          <title v="04   /   Worn paint  +  fade" />
+          <frameColor v="0.85 0.52 0.15 0.24" />
+          <isTitleVisible v="1" />
+          <isFrameVisible v="1" />
+        </GUIObject>
+        <GUIObject>
+          <type v="COMMENT" />
+          <GUILayout>
+            <gpos v="2032 208 -100" />
+            <size v="208 256" />
+          </GUILayout>
+          <GUIName v="" />
+          <uid v="101200197" />
+          <title v="05   /   Width" />
+          <frameColor v="0.32 0.57 0.62 0.24" />
+          <isTitleVisible v="1" />
+          <isFrameVisible v="1" />
+        </GUIObject>
+      </GUIObjects>
+      <options>
+        <option>
+          <name v="defaultParentSize" />
+          <value v="11x10" />
+        </option>
+      </options>
+      <root>
+        <rootOutputs>
+          <rootOutput>
+            <output v="101200007" />
+            <format v="0" />
+            <usertag v="" />
+          </rootOutput>
+        </rootOutputs>
+      </root>
+    </graph>
+  </content>
+</package>

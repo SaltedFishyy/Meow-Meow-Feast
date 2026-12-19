@@ -12,6 +12,8 @@ namespace MMF.Combat
         [SerializeField] private MonsterDefinition _definition = null;
         private MonsterTargeting _targeting;
         private MonsterAttack _attack;
+        private EnemyBrain _brain;
+        internal EnemyDefinition Enemy => _definition as EnemyDefinition;
         private BoxCollider2D _collider;
         private Rigidbody2D _body;
         private SpriteRenderer _renderer;
@@ -22,6 +24,12 @@ namespace MMF.Combat
         internal int Health => _health;
         internal SpriteRenderer Body => _renderer;
         internal Color BaseColor => _definition.Color;
+        internal static event Action<Monster, int> Damaged;
+        internal void BeginGrip()
+        {
+            ClearHitPush();
+            _attack?.InterruptGrip();
+        }
         internal void ClearHitPush() => _knockback = Vector2.zero;
         internal int MaxHealth => _definition.Health;
         private float _flashRemaining;
@@ -49,6 +57,7 @@ namespace MMF.Combat
             _body = GetComponent<Rigidbody2D>();
             _targeting = GetComponent<MonsterTargeting>();
             _attack = GetComponent<MonsterAttack>();
+            _brain = GetComponent<EnemyBrain>();
             _collider = GetComponent<BoxCollider2D>();
             _renderer = GetComponentInChildren<SpriteRenderer>();
             _filter = new ContactFilter2D { useTriggers = false };
@@ -85,12 +94,16 @@ namespace MMF.Combat
 
         private void FixedUpdate()
         {
-            Vector2 target = _targeting.TargetPosition(_body.position);
+            Vector2 target = _brain == null ? _targeting.TargetPosition(_body.position) : _body.position;
             bool hasExternalMotion = _shoved || _knockback.sqrMagnitude > 0f;
-            if (_skillTarget != null && _skillTarget.IsStunned && !hasExternalMotion) return;
+            bool held = _skillTarget != null && _skillTarget.HeldBy != null;
+            if (_skillTarget != null && (held || _skillTarget.IsStunned) && !hasExternalMotion) return;
             Vector2 attackDisplacement = Vector2.zero;
-            bool attackControlsMovement = _attack != null && _attack.isActiveAndEnabled &&
-                _attack.Step(_body.position, hasExternalMotion, out attackDisplacement);
+            bool attackControlsMovement = _brain != null
+                ? _brain.Step(_body.position, hasExternalMotion || held || _skillTarget.IsStunned,
+                    out target, out attackDisplacement)
+                : !held && _attack != null && _attack.isActiveAndEnabled &&
+                    _attack.Step(_body.position, hasExternalMotion, out attackDisplacement);
             bool sliding = !hasExternalMotion && !attackControlsMovement;
             Vector2 displacement;
             if (_knockback.sqrMagnitude > 0f)
@@ -142,7 +155,10 @@ namespace MMF.Combat
             movement = LimitDynamicContact(movement);
             if (attackControlsMovement && !hasExternalMotion &&
                 movement.sqrMagnitude < attackDisplacement.sqrMagnitude - ContactGap * ContactGap)
-                _attack.StopLunge();
+            {
+                if (_brain != null) _brain.StopTravel();
+                else _attack.StopLunge();
+            }
             _body.MovePosition(_body.position + movement);
         }
 
@@ -238,14 +254,22 @@ namespace MMF.Combat
             _shoved = true;
         }
 
+        internal void Flash(float seconds)
+        {
+            _flashRemaining = seconds;
+            _renderer.color = seconds > 0 ? Color.white : _definition.Color;
+        }
+
         /// <summary>Applies positive damage and pushes along the supplied attack direction.</summary>
         public void TakeHit(int damage, Vector2 direction)
         {
             if (_health <= 0 || damage <= 0 || !isActiveAndEnabled) return;
-            _health = damage >= _health ? 0 : _health - damage;
-            _flashRemaining = _definition.FlashDuration;
-            _renderer.color = _flashRemaining > 0f ? Color.white : _definition.Color;
-            _knockback = direction.normalized * _definition.KnockbackDistance;
+            int lost = Mathf.Min(_health, damage);
+            _health -= lost;
+            Damaged?.Invoke(this, lost);
+            Flash(_definition.FlashDuration);
+            if (Enemy == null || !Enemy.Immovable)
+                _knockback = direction.normalized * _definition.KnockbackDistance;
             if (_health > 0) return;
             gameObject.SetActive(false);
             Died?.Invoke(this);

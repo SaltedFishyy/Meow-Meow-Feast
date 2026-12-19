@@ -6,6 +6,10 @@ namespace AbilityStudio.Model
     [Serializable, SkillModule("Effects/Pull", DisplayName = "拉拽")]
     public sealed class PullEffect : EffectModule
     {
+        [SerializeField] private int grip;
+        public int Grip { get => grip; set => grip = value; }
+        [SerializeField] private float buffer = .15f;
+        public float Buffer { get => buffer; set => buffer = value; }
         [SerializeField] private float stopDistance = 1.5f;
         [SerializeField] private float duration = 0.45f;
         /// <summary>Distance to leave between target and caster.</summary>

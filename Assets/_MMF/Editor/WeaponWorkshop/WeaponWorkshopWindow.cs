@@ -16,19 +16,24 @@ namespace MMF.Editor.WeaponWorkshop
         private static void SharePreviewSettings()
         {
             MMF.Data.PlayerTuning player = null;
-            PlaygroundSimulation.MovementSettings = () =>
+            MMF.Data.PlayerTuning Player()
             {
                 if (player == null) player = AssetDatabase.LoadAssetAtPath<MMF.Data.PlayerTuning>("Assets/_MMF/Data/Tuning/PlayerTuning.asset");
-                return player == null ? null : (player.MaxSpeed, player.AccelerationTime, player.DecelerationTime);
-            };
+                return player;
+            }
+            PlaygroundSimulation.MovementSettings = () => Player() == null ? null :
+                (player.MaxSpeed, player.AccelerationTime, player.DecelerationTime);
+            PlaygroundSimulation.DashSettings = () => Player() == null ? null :
+                (player.DashDistance, player.DashDuration, player.DashCooldown);
             PlaygroundSimulation.PracticeSettings = skill =>
             {
-                if (skill == null || (skill.Id != "demo_fork" && skill.Id != "demo_fryingpan")) return null;
+                if (skill == null || (skill.Id != "demo_fork" && skill.Id != "demo_fryingpan" && skill.Id != "demo_knife" && skill.Id != "demo_tongs")) return null;
                 var monster = AssetDatabase.LoadAssetAtPath<MMF.Data.MonsterDefinition>("Assets/_MMF/Data/Monsters/CursedDumpling.asset");
                 // Burst knockback replaces the monster's ordinary hit push in the main scene.
-                return monster == null ? null : (monster.Size * .5f, skill.Id == "demo_fryingpan" ? 0f : monster.KnockbackDistance, monster.FlashDuration);
+                return monster == null ? null : (monster.Size * .5f, skill.Id == "demo_fork" ? monster.KnockbackDistance : 0f, monster.FlashDuration);
             };
             MMF.Data.CameraTuning camera = null;
+            PlaygroundPreviewRenderer.OrthographicPreview = skill => skill != null && (skill.Id == "demo_knife" || skill.Id == "demo_tongs");
             PlaygroundPreviewRenderer.CameraSettings = () =>
             {
                 if (camera == null) camera = AssetDatabase.LoadAssetAtPath<MMF.Data.CameraTuning>("Assets/_MMF/Data/Tuning/CameraTuning.asset");

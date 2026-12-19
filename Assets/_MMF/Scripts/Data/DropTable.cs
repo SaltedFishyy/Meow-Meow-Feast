@@ -28,8 +28,12 @@ namespace MMF.Data
         public void Roll(Func<float> random01, List<ItemDefinition> results)
         {
             foreach (Entry entry in _entries)
-                if (random01() < entry.Chance && entry.Item != null)
+            {
+                // Random.value includes 1. Keep one draw per entry, even for guaranteed drops.
+                float roll = random01();
+                if ((entry.Chance >= 1f || roll < entry.Chance) && entry.Item != null)
                     results.Add(entry.Item);
+            }
         }
     }
 }

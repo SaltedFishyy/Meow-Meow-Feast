@@ -15,6 +15,8 @@ namespace MMF.Combat
 
         private void Awake()
         {
+            if (TryGetComponent<EnemyEncounter>(out var encounter))
+                encounter.Spawn(_spawnPoints, out _monsters, out _spawnPoints);
             _remaining = new float[_monsters.Length];
             foreach (Collider2D door in _doorBlockers)
             foreach (Collider2D player in _playerColliders)
@@ -37,7 +39,11 @@ namespace MMF.Combat
         private void OnDied(Monster monster)
         {
             for (int i = 0; i < _monsters.Length; i++)
-                if (_monsters[i] == monster) { _remaining[i] = _definition.RespawnDelay; return; }
+                if (_monsters[i] == monster)
+                {
+                    _remaining[i] = monster.Enemy != null ? monster.Enemy.RespawnDelay : _definition.RespawnDelay;
+                    return;
+                }
         }
 
         private void OnDestroy()

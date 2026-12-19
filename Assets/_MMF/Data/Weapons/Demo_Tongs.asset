@@ -38,8 +38,15 @@ MonoBehaviour:
   effects:
   - rid: 498897237848358929
   - rid: 498897237848358930
+  - rid: 498897237092597916
+  - rid: 498897237092597917
+  - rid: 498897237092597918
+  - rid: 498897237092597919
+  - rid: 498897237092597920
   positions: []
-  responses: []
+  responses:
+  - rid: 498897237092597921
+  - rid: 498897237092597922
   bindings:
   - sourceId: skill_core
     targetId: c59af8d977694733ad6fe9ba2c66b50d
@@ -65,6 +72,50 @@ MonoBehaviour:
     targetId: cb948c4761dd47968a94406cf3ab3ba5
     input: targets
     sourcePort: 
+  - sourceId: 89e2422a99044374b9a1bf153c298b2f
+    targetId: 3abaf8ac675147bfb6b3204fc6a31af1
+    input: charge
+    sourcePort: charge
+  - sourceId: 89e2422a99044374b9a1bf153c298b2f
+    targetId: 3abaf8ac675147bfb6b3204fc6a31af1
+    input: widthCharge
+    sourcePort: charge
+  - sourceId: 89e2422a99044374b9a1bf153c298b2f
+    targetId: cb948c4761dd47968a94406cf3ab3ba5
+    input: charge
+    sourcePort: charge
+  - sourceId: 76df338e3b184b86b45c33a4d7c0bba5
+    targetId: db3bd9c31a224a3bb4bff2061f8eea2e
+    input: targets
+    sourcePort: 
+  - sourceId: 623153eb67114526903b5af5a1634854
+    targetId: 704abdde38e74eea8445da3586135acf
+    input: targets
+    sourcePort: tip
+  - sourceId: db3bd9c31a224a3bb4bff2061f8eea2e
+    targetId: 704abdde38e74eea8445da3586135acf
+    input: mark
+    sourcePort: mark
+  - sourceId: 623153eb67114526903b5af5a1634854
+    targetId: ccdfa08f6a3244c497526f0ee522a35e
+    input: targets
+    sourcePort: 
+  - sourceId: 623153eb67114526903b5af5a1634854
+    targetId: e7ca6819643e464ab1e9f19b63e06d57
+    input: grip
+    sourcePort: grip
+  - sourceId: 623153eb67114526903b5af5a1634854
+    targetId: da7372f6879d4ce49984db04a7a0a2ea
+    input: targets
+    sourcePort: 
+  - sourceId: 3abaf8ac675147bfb6b3204fc6a31af1
+    targetId: 4d58385665ad415fb99ab9e7d3f87a92
+    input: grip
+    sourcePort: grip
+  - sourceId: 3abaf8ac675147bfb6b3204fc6a31af1
+    targetId: 0c659bd8984e4c4eaf415ac4d7c78ecc
+    input: targets
+    sourcePort: 
   boardLayout:
   - moduleId: skill_core
     position: {x: 0, y: 200}
@@ -73,16 +124,109 @@ MonoBehaviour:
   - moduleId: 623153eb67114526903b5af5a1634854
     position: {x: 780, y: 0}
   - moduleId: 89e2422a99044374b9a1bf153c298b2f
-    position: {x: 390, y: 720}
+    position: {x: 390, y: 1350}
   - moduleId: 3abaf8ac675147bfb6b3204fc6a31af1
-    position: {x: 780, y: 720}
+    position: {x: 810, y: 1350}
   - moduleId: 76df338e3b184b86b45c33a4d7c0bba5
-    position: {x: 1220, y: 720}
+    position: {x: 1260, y: 1350}
   - moduleId: cb948c4761dd47968a94406cf3ab3ba5
-    position: {x: 1630, y: 720}
+    position: {x: 1720, y: 1620}
+  - moduleId: db3bd9c31a224a3bb4bff2061f8eea2e
+    position: {x: 1720, y: 1230}
+  - moduleId: 704abdde38e74eea8445da3586135acf
+    position: {x: 2190, y: 600}
+  - moduleId: ccdfa08f6a3244c497526f0ee522a35e
+    position: {x: 1260, y: 0}
+  - moduleId: e7ca6819643e464ab1e9f19b63e06d57
+    position: {x: 1260, y: 430}
+  - moduleId: da7372f6879d4ce49984db04a7a0a2ea
+    position: {x: 1720, y: 0}
+  - moduleId: 4d58385665ad415fb99ab9e7d3f87a92
+    position: {x: 1260, y: 1780}
+  - moduleId: 0c659bd8984e4c4eaf415ac4d7c78ecc
+    position: {x: 1720, y: 1990}
   references:
     version: 2
     RefIds:
+    - rid: 498897237092597916
+      type: {class: GripMark, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: db3bd9c31a224a3bb4bff2061f8eea2e
+        duration: 1.5
+    - rid: 498897237092597917
+      type: {class: CrushEffect, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 704abdde38e74eea8445da3586135acf
+        tipDamage: 15
+        minDamage: 20
+        fullDamage: 30
+    - rid: 498897237092597918
+      type: {class: KnockbackEffect, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: ccdfa08f6a3244c497526f0ee522a35e
+        minDistance: 0.15
+        distance: 0.15
+        directionMode: 0
+        easing: 1
+        duration: 0.1
+    - rid: 498897237092597919
+      type: {class: PinchFeedback, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: da7372f6879d4ce49984db04a7a0a2ea
+        triggerMode: 0
+        minInterval: 0
+        amount: 0.2
+        duration: 0.12
+        deathTime: 0.28
+        height: 0.36
+        distance: 0.4
+        stop: 0.03
+        bodyStop: 0.015
+        boostStop: 0.065
+        shake: 0.04
+        hit: {fileID: 8300000, guid: 43b1046a5e724b84a91e9591a9b86796, type: 3}
+        body: {fileID: 8300000, guid: b62f7c5f6ed1ec1458e307601a4686c8, type: 3}
+        crush: {fileID: 8300000, guid: 6e4a28c2afbc06f4bbb368c2d93bf3c2, type: 3}
+    - rid: 498897237092597920
+      type: {class: PinchFeedback, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 0c659bd8984e4c4eaf415ac4d7c78ecc
+        triggerMode: 0
+        minInterval: 0
+        amount: 0.2
+        duration: 0.12
+        deathTime: 0.28
+        height: 0.36
+        distance: 0.4
+        stop: 0.025
+        bodyStop: 0.015
+        boostStop: 0.065
+        shake: 0.04
+        hit: {fileID: 8300000, guid: db442fb5184c37040a8ccc17a4e0a563, type: 3}
+        body: {fileID: 0}
+        crush: {fileID: 0}
+    - rid: 498897237092597921
+      type: {class: GripMotion, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: e7ca6819643e464ab1e9f19b63e06d57
+        openWidth: 1
+        settle: 0.12
+        open: {fileID: 0}
+        extend: {fileID: 8300000, guid: eea3a1dd2846910499c0e092797f1ae5, type: 3}
+        ready: {fileID: 0}
+        miss: {fileID: 8300000, guid: 5d93ae4dc1af69343baa32f7615b8775, type: 3}
+        reel: {fileID: 0}
+    - rid: 498897237092597922
+      type: {class: GripMotion, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 4d58385665ad415fb99ab9e7d3f87a92
+        openWidth: 1
+        settle: 0.12
+        open: {fileID: 8300000, guid: 35aec049abb55db4f86aa242332828b2, type: 3}
+        extend: {fileID: 8300000, guid: eea3a1dd2846910499c0e092797f1ae5, type: 3}
+        ready: {fileID: 8300000, guid: 9804c9cd53454e74ab36764267170f64, type: 3}
+        miss: {fileID: 8300000, guid: 5d93ae4dc1af69343baa32f7615b8775, type: 3}
+        reel: {fileID: 8300000, guid: bffe2e22f144ca84587b3be6372279f4, type: 3}
     - rid: 498897237848358925
       type: {class: InstantRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
       data:
@@ -90,6 +234,7 @@ MonoBehaviour:
         baseDamage: 2
         cooldown: 1
         distance: 8
+        repeat: 1
     - rid: 498897237848358926
       type: {class: ChargeRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
       data:
@@ -97,24 +242,29 @@ MonoBehaviour:
         baseDamage: 2
         cooldown: 1
         distance: 8
-        duration: 1
+        duration: 0.65
     - rid: 498897237848358927
       type: {class: LineThrustAttack, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
       data:
         moduleId: 623153eb67114526903b5af5a1634854
         castOriginOffset: {x: 0, y: 0, z: 0}
-        windup: 0.1
-        activeTime: 0.1
-        recovery: 0.15
+        windup: 0.08
+        activeTime: 0.06
+        recovery: 0.11
         movePercent: 100
         chargedDamagePercent: 100
         maxTargets: 0
+        motion: 0
+        inputBuffer: 0.12
         releaseMode: 0
         settings:
           rid: 498897237848358931
         damageMode: 0
+        minWidth: 1.2
+        aimMode: 1
+        priority: 0
         length: 3
-        width: 1.5
+        width: 1.8
         minLength: 3
         tipLength: 1.5
     - rid: 498897237848358928
@@ -122,31 +272,39 @@ MonoBehaviour:
       data:
         moduleId: 3abaf8ac675147bfb6b3204fc6a31af1
         castOriginOffset: {x: 0, y: 0, z: 0}
-        windup: 0
-        activeTime: 0.1
+        windup: 0.08
+        activeTime: 0
         recovery: 0.3
-        movePercent: 50
+        movePercent: 70
         chargedDamagePercent: 200
         maxTargets: 1
+        motion: 0
+        inputBuffer: 0
         releaseMode: 0
         settings:
           rid: 498897237848358932
         damageMode: 0
+        minWidth: 1.2
+        aimMode: 0
+        priority: 1
         length: 8
-        width: 3
-        minLength: 3
+        width: 2
+        minLength: 4
         tipLength: 1.5
     - rid: 498897237848358929
       type: {class: PullEffect, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
       data:
         moduleId: 76df338e3b184b86b45c33a4d7c0bba5
-        stopDistance: 1.5
-        duration: 0.45
+        grip: 1
+        buffer: 0.15
+        stopDistance: 1.8
+        duration: 0.3
     - rid: 498897237848358930
       type: {class: StunEffect, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
       data:
         moduleId: cb948c4761dd47968a94406cf3ab3ba5
-        duration: 2
+        minDuration: 0.8
+        duration: 1.2
     - rid: 498897237848358931
       type: {class: ChargeRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
       data:
@@ -160,6 +318,6 @@ MonoBehaviour:
       data:
         moduleId: a786100a0e7349189c8b0395dc891556
         baseDamage: 10
-        cooldown: 0.6
+        cooldown: 1.5
         distance: 8
         duration: 2

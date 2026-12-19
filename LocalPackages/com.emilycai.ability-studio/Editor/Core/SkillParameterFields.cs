@@ -38,7 +38,7 @@ namespace AbilityStudio.Editor
                         }
                         Number(root, skill, prefix + ".recovery", "后摇（秒）");
                         Number(root, skill, prefix + ".inputBuffer", "瞬发输入缓存（秒）");
-                        Choice(root, skill, prefix + ".motion", "武器动作", "无", "砧板下砸", "砧板推击");
+                        if (!(module is ProjectileAttack)) Choice(root, skill, prefix + ".motion", "武器动作", "无", "砧板下砸", "砧板推击");
                         Number(root, skill, prefix + ".movePercent", "攻击移速（%）");
                         Number(root, skill, prefix + ".chargedDamagePercent", "蓄满伤害（%）");
                     }
@@ -112,7 +112,50 @@ namespace AbilityStudio.Editor
                     root.Add(new HelpBox("仅治疗范围内存活友方（含自身），不超过生命上限。百分比模式下 100 表示 100%。基础数值使用所属技能范围的基础伤害。", HelpBoxMessageType.Info));
                 }
                 else if (module is DamageEffect) Number(root, skill, prefix + ".multiplierPercent", "基础伤害倍率（%）");
-                else if (module is PierceResponse) Integer(root, skill, prefix + ".count", "穿透次数");
+                else if (module is PierceResponse)
+                {
+                    Integer(root, skill, prefix + ".count", "固定／蓄满穿透次数");
+                    if (!skill.IntegratedAttacks) Integer(root, skill, prefix + ".minCount", "起始穿透次数（接比例）");
+                    root.Add(new Label("命中上限为穿透次数加一"));
+                }
+                else if (module is ProjectileLook)
+                {
+                    Asset(root, skill, prefix + ".sprite", "水平向右图片（默认叉子）", typeof(Sprite));
+                    Number(root, skill, prefix + ".scale", "外观倍率");
+                    Number(root, skill, prefix + ".angle", "朝向偏移（度）");
+                    Number(root, skill, prefix + ".spin", "旋转（度/秒）");
+                }
+                else if (module is ProjectileTrail trail)
+                {
+                    Number(root, skill, prefix + ".length", "长度（米）");
+                    Number(root, skill, prefix + ".width", "宽度（米）");
+                    Number(root, skill, prefix + ".fade", "消散时间（秒）");
+                    var field = new UnityEditor.UIElements.ColorField("颜色") { name = prefix + ".tint" };
+                    string id = trail.ModuleId;
+                    bool Matches(SerializedObject so) => (so.FindProperty(prefix)?.managedReferenceValue as ProjectileTrail)?.ModuleId == id;
+                    field.SetValueWithoutNotify(trail.Tint);
+                    field.RegisterValueChangedCallback(evt => { if (skill == null) return; using var so = new SerializedObject(skill); if (Matches(so)) SkillAssetCommands.SetParameter(skill, field.name, evt.newValue); });
+                    field.schedule.Execute(() => { if (skill == null || IsEditing(field)) return; using var so = new SerializedObject(skill); if (Matches(so)) field.SetValueWithoutNotify(so.FindProperty(field.name).colorValue); }).Every(150);
+                    root.Add(field);
+                }
+                else if (module is ProjectileChargePose)
+                {
+                    Number(root, skill, prefix + ".pullback", "蓄力后拉（米）");
+                    Number(root, skill, prefix + ".glow", "高光强度（0–1）");
+                }
+                else if (module is ProjectileReady || module is ProjectileLaunchSound)
+                {
+                    Asset(root, skill, prefix + ".clip", "音效资源", typeof(AudioClip));
+                    Number(root, skill, prefix + ".volume", "音量（0–1）");
+                    Number(root, skill, prefix + ".pitch", "音调（0.1–3）");
+                    if (module is ProjectileReady) Number(root, skill, prefix + ".duration", "闪光时间（秒）");
+                }
+                else if (module is ProjectileSkewer)
+                {
+                    Number(root, skill, prefix + ".spacing", "串烧间距（米）");
+                    Number(root, skill, prefix + ".distance", "惯性距离（米）");
+                    Number(root, skill, prefix + ".duration", "消散时间（秒）");
+                }
                 else if (module is ChainResponse)
                 { Integer(root, skill, prefix + ".count", "连锁次数"); Number(root, skill, prefix + ".distance", "搜索距离（米）"); }
                 else if (module is ReturnResponse) Number(root, skill, prefix + ".speedMultiplier", "返回速度倍率");
@@ -122,7 +165,15 @@ namespace AbilityStudio.Editor
                 else if (module is MousePosition) root.Add(new Label("施法时的鼠标地面位置"));
                 else if (module is ProjectileAttack)
                 {
-                    Number(root, skill, prefix + ".speed", "速度（米/秒）");
+                    Choice(root, skill, prefix + ".aimMode", "瞄准时点", "按下锁定", "出手跟随鼠标");
+                    Choice(root, skill, prefix + ".targetMode", "伤害权限", "随角色位置", "发射时锁定");
+                    if (!skill.IntegratedAttacks)
+                    {
+                        Number(root, skill, prefix + ".minSpeed", "起始弹速（米/秒）", true);
+                        Number(root, skill, prefix + ".minRange", "起始射程（米）", true);
+                        Number(root, skill, prefix + ".minSize", "起始半径（米）", true);
+                    }
+                    Number(root, skill, prefix + ".speed", "固定／蓄满弹速（米/秒）");
                     Number(root, skill, prefix + ".range", "距离（米）");
                     Number(root, skill, prefix + ".size", "投射物尺寸（半径，米）");
                     root.Q<FloatField>(prefix + ".size").tooltip = "同时控制投射物外观和碰撞半径；例如 0.5 米对应直径 1 米。修改后对新发射的投射物生效。";

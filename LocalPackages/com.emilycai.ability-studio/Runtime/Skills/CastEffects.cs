@@ -6,6 +6,7 @@ namespace AbilityStudio.Runtime
     // Immutable routing/parameter snapshot owned by a cast, never by the board.
     internal sealed class CastEffects
     {
+        internal SkillProjectile Projectile;
         internal float BaseDamage;
         internal SkillDefinition Skill;
         internal Vector3 Direction, Origin;

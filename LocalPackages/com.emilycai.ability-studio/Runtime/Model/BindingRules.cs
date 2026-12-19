@@ -7,6 +7,7 @@ namespace AbilityStudio.Model
         public const string Trigger = "trigger", Normal = "normal", Special = "special", Cast = "cast", Endpoint = "endpoint";
         public const string Release = "release";
         public const string Charge = "charge";
+        public const string Pierced = "pierced", Terminal = "terminal", FullFirst = "fullFirst";
         public const string BodyTargets = "body";
         public const string TipTargets = "tip";
         /// <summary>Area center or attack origin.</summary>
@@ -45,7 +46,9 @@ namespace AbilityStudio.Model
             if (input == Cast) return skill.WeaponMode && !skill.IntegratedAttacks && source is ReleaseModule && target is AttackModule && sourcePort == "";
             if ((source is ReleaseModule || (skill.IntegratedAttacks && source is AttackModule)) && sourcePort == Endpoint) return skill.WeaponMode && ((input == Position && target is AttackModule) || (input == Destination && target is PullEffect));
             if (input == Release) return !skill.WeaponMode && source is ReleaseModule && targetId == SkillDefinition.CoreLayoutId && sourcePort == "";
-            if (input == Charge) return !skill.IntegratedAttacks && source is ChargeRelease && (target is LineThrustAttack || target is CircleAttack || target is ConeAttack) && sourcePort == Charge;
+            if (input == Charge) return !skill.IntegratedAttacks && source is ChargeRelease && (target is LineThrustAttack || target is CircleAttack || target is ConeAttack || target is ProjectileAttack || target is PierceResponse) && sourcePort == Charge;
+            if (source is ProjectileAttack && input == Targets && (sourcePort == Pierced || sourcePort == Terminal || sourcePort == FullFirst))
+                return target is HitFeedbackEffect;
             if (sourcePort != "" && !(source is LineThrustAttack && input == Targets && (sourcePort == BodyTargets || sourcePort == TipTargets))) return false;
             if (input == Projectile) return source is ProjectileAttack && target is HitResponseModule;
             bool isPosition = source is PositionModule || sourceId == SkillDefinition.CoreLayoutId;

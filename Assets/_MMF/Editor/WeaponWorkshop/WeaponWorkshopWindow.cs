@@ -21,6 +21,12 @@ namespace MMF.Editor.WeaponWorkshop
                 if (player == null) player = AssetDatabase.LoadAssetAtPath<MMF.Data.PlayerTuning>("Assets/_MMF/Data/Tuning/PlayerTuning.asset");
                 return player == null ? null : (player.MaxSpeed, player.AccelerationTime, player.DecelerationTime);
             };
+            PlaygroundSimulation.PracticeSettings = skill =>
+            {
+                if (skill == null || skill.Id != "demo_fork") return null;
+                var monster = AssetDatabase.LoadAssetAtPath<MMF.Data.MonsterDefinition>("Assets/_MMF/Data/Monsters/CursedDumpling.asset");
+                return monster == null ? null : (monster.Size * .5f, monster.KnockbackDistance, monster.FlashDuration);
+            };
             MMF.Data.CameraTuning camera = null;
             PlaygroundPreviewRenderer.CameraSettings = () =>
             {

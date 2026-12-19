@@ -78,7 +78,12 @@ namespace AbilityStudio.Runtime
         /// <inheritdoc/>
         public Vector3 Position => transform.position;
         /// <inheritdoc/>
-        public float Radius => _radius;
+        public float Radius => _practice?.radius ?? _radius;
+        private (float radius, float push, float flash)? _practice;
+        private float _pendingDamage;
+        /// <summary>Optional host hit response, independent of the designer's practice health budget.</summary>
+        public void SetPracticeSettings((float radius, float push, float flash)? settings) => _practice = settings;
+        public float FlashRemaining { get; private set; }
         /// <inheritdoc/>
         public int Team => _team;
         /// <inheritdoc/>
@@ -98,7 +103,21 @@ namespace AbilityStudio.Runtime
         private void Awake() { _spawn = Position; CurrentHp = _maxHp; }
         /// <inheritdoc/>
         public void ApplyDamage(float amount, ISkillCaster source)
-        { float actual = Mathf.Min(CurrentHp, Mathf.Max(0, amount)); CurrentHp -= actual; Damaged?.Invoke(actual); }
+        {
+            if (_practice.HasValue && IsAlive && source != null)
+            {
+                _pendingDamage = Mathf.Min(CurrentHp, _pendingDamage + Mathf.Max(0, amount));
+                amount = Mathf.Floor(_pendingDamage); _pendingDamage -= amount;
+                if (amount <= 0) return;
+                FlashRemaining = _practice.Value.flash;
+                if (amount < CurrentHp)
+                {
+                    Vector2 delta = Position - source.Position;
+                    transform.position += (Vector3)(delta.normalized * _practice.Value.push);
+                }
+            }
+            float actual = Mathf.Min(CurrentHp, Mathf.Max(0, amount)); CurrentHp -= actual; Damaged?.Invoke(actual);
+        }
         /// <summary>Sets the friendly-fire group for runtime-created actors.</summary>
         public void SetTeam(int team) => _team = team;
         /// <inheritdoc/>
@@ -121,6 +140,7 @@ namespace AbilityStudio.Runtime
             if (!float.IsFinite(deltaTime) || deltaTime <= 0) return;
             StunRemaining = Mathf.Max(0, StunRemaining - deltaTime);
             SlowRemaining = Mathf.Max(0, SlowRemaining - deltaTime);
+            FlashRemaining = Mathf.Max(0, FlashRemaining - deltaTime);
             TickBleed(deltaTime);
             if (!IsMoving) return;
             _moveTime = Mathf.Min(_moveDuration, _moveTime + deltaTime);
@@ -134,7 +154,7 @@ namespace AbilityStudio.Runtime
             if (health > 0 && float.IsFinite(health)) CurrentHp = _maxHp = health;
         }
         /// <summary>Restores health and original placement.</summary>
-        public void ResetTarget() { _displacementCompleted = null; CurrentHp = _maxHp; ClearBleed(); StunRemaining = 0; SlowRemaining = 0; _slowReduction = 0; _moveDuration = 0; _moveTime = 0; transform.position = _spawn; }
+        public void ResetTarget() { FlashRemaining = _pendingDamage = 0; _displacementCompleted = null; CurrentHp = _maxHp; ClearBleed(); StunRemaining = 0; SlowRemaining = 0; _slowReduction = 0; _moveDuration = 0; _moveTime = 0; transform.position = _spawn; }
     }
 }
 

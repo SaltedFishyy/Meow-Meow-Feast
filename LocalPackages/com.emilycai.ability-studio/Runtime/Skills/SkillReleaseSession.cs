@@ -65,6 +65,7 @@ namespace AbilityStudio.Runtime
             _chargeSpeed = skill.AreaGraph ? skill.AttacksFor(selectedSlot).Min(a => a.MovePercent) / 100f : 1f;
             _skill = skill; _releaseId = charge.ModuleId; _duration = charge.Duration;
             _elapsed = 0; _generation = _executor.Generation; _kind = selectedSlot; _weaponMode = skill.WeaponMode;
+            _executor.BeginCharge(skill, selectedSlot, caster, aim, this);
             return CastResult.Charging;
         }
         private bool Valid => IsCharging && _generation == _executor.Generation && _skill.WeaponMode == _weaponMode && (_weaponMode || _skill.Kind == _kind) &&
@@ -87,7 +88,9 @@ namespace AbilityStudio.Runtime
             }
             if (!IsCharging) return;
             if (!Valid) { Cancel(); return; }
+            bool wasFull = _elapsed >= _duration;
             if (float.IsFinite(deltaTime) && deltaTime > 0) _elapsed = Mathf.Min(_duration, _elapsed + deltaTime);
+            if (!wasFull && _elapsed >= _duration) _executor.ChargeReady(_skill, _kind);
         }
         /// <summary>Snapshots charge and uses the current aim exactly once on release.</summary>
         public CastResult Release(Vector3 aim)

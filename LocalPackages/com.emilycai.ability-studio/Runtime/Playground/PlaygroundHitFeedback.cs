@@ -31,12 +31,14 @@ namespace AbilityStudio.Playground
         {
             if (_executor == null) return;
             _executor.FeedbackRequested += Present;
+            _executor.ProjectileSound += PlaySound;
             _executor.ResetPerformed += Clear;
         }
         private void Unsubscribe()
         {
             if (_executor == null) return;
             _executor.FeedbackRequested -= Present;
+            _executor.ProjectileSound -= PlaySound;
             _executor.ResetPerformed -= Clear;
         }
         private void Unbind() { Unsubscribe(); Clear(); _executor = null; _camera = null; }
@@ -73,14 +75,15 @@ namespace AbilityStudio.Playground
                 instance.SetActive(true);
                 Track(instance, vfx.Lifetime);
             }
-            else if (request.Effect is HitAudioFeedback audio && audio.Clip != null)
-            {
-                var instance = new GameObject("命中音效（预览）");
-                instance.transform.position = request.Position;
-                var source = instance.AddComponent<AudioSource>();
-                PlayImpact(source, audio);
-                Track(instance, audio.Clip.length / audio.Pitch);
-            }
+            else if (request.Effect is HitAudioFeedback audio) PlaySound(audio);
+        }
+        private void PlaySound(HitAudioFeedback audio)
+        {
+            if (audio.Clip == null || audio.Volume <= 0) return;
+            var instance = new GameObject("命中音效（预览）");
+            var source = instance.AddComponent<AudioSource>();
+            PlayImpact(source, audio);
+            Track(instance, audio.Clip.length / audio.Pitch);
         }
         /// <summary>Plays one already resolved hit with the same 2D mix in editor and gameplay.</summary>
         public static void PlayImpact(AudioSource source, HitAudioFeedback audio)

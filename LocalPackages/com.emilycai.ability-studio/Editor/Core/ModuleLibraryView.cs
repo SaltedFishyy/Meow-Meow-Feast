@@ -98,7 +98,7 @@ namespace AbilityStudio.Editor
                 });
                 button.RegisterCallback<MouseUpEvent>(_ => { armed = false; button.ReleaseMouse(); });
                 button.RegisterCallback<MouseCaptureOutEvent>(_ => armed = false);
-                var group = typeof(HitFeedbackEffect).IsAssignableFrom(type) ? feedbackGroup : typeof(ReleaseModule).IsAssignableFrom(type) ? releaseGroup : typeof(AttackModule).IsAssignableFrom(type) ? areaGroup : typeof(HitResponseModule).IsAssignableFrom(type) ? responseGroup : effectGroup;
+                var group = typeof(HitFeedbackEffect).IsAssignableFrom(type) || typeof(ProjectileVisualModule).IsAssignableFrom(type) ? feedbackGroup : typeof(ReleaseModule).IsAssignableFrom(type) ? releaseGroup : typeof(AttackModule).IsAssignableFrom(type) ? areaGroup : typeof(HitResponseModule).IsAssignableFrom(type) ? responseGroup : effectGroup;
                 row.AddToClassList("module-row"); row.Add(button); group.Add(row);
                 void Refresh()
                 {

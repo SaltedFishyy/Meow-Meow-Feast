@@ -43,11 +43,13 @@ namespace AbilityStudio.Editor
             SceneManager.MoveGameObjectToScene(_staging, world.Scene);
             _staging.transform.SetParent(world.Root.transform, false);
             world.Executor.FeedbackRequested += Present;
+            world.Executor.ProjectileSound += PlaySound;
             world.Executor.ResetPerformed += Clear;
         }
         /// <summary>Associates a visual body, never a main-game target.</summary>
         public void RegisterBody(ISkillTarget target, Transform body) => _bodies[target] = body;
-        internal void DrawMelee() => _melee.Draw();
+        /// <summary>Updates local weapon poses, flight and impact visuals using the simulation clock.</summary>
+        public void DrawWeapons() => _melee.Draw();
         private void Present(HitFeedbackRequest request)
         {
             if (request.Effect is CameraShakeFeedback shake)
@@ -184,6 +186,7 @@ namespace AbilityStudio.Editor
         public void Dispose()
         {
             if (_disposed) return; _disposed = true;
+            _world.Executor.ProjectileSound -= PlaySound;
             _world.Executor.FeedbackRequested -= Present; _world.Executor.ResetPerformed -= Clear;
             _melee.Dispose();
             Clear();

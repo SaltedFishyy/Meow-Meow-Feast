@@ -7,14 +7,20 @@ namespace AbilityStudio.Runtime
     public sealed class SkillProjectile
     {
         internal ISkillCaster Caster;
-        internal Vector3 Direction;
+        /// <summary>Current normalized flight direction.</summary>
+        public Vector3 Direction { get; internal set; }
+        public ProjectileStyle Style { get; internal set; }
+        public float Charge { get; internal set; }
+        internal IEnumerable<ISkillTarget> LaunchTargets;
+        internal CastEffects Pierced, Terminal, FullFirst;
         internal Vector3 Aim;
-        internal float Speed;
+        public float Speed { get; internal set; }
         internal float Remaining;
         internal float Damage;
         internal CastEffects Effects;
         internal int Pierces, Chains;
-        internal float ChainDistance, ReturnMultiplier, OriginalRange;
+        internal float ChainDistance, ReturnMultiplier;
+        public float OriginalRange { get; internal set; }
         internal readonly HashSet<ISkillTarget> HitTargets = new HashSet<ISkillTarget>();
         /// <summary>Whether this shot is on its return leg.</summary>
         public bool Returning { get; internal set; }

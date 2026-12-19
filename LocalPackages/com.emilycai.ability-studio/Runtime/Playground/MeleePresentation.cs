@@ -22,6 +22,7 @@ namespace AbilityStudio.Playground
         private readonly Sprite _board, _shadow, _square;
         private readonly Material _ink;
         private readonly BoardSwing _swing;
+        private readonly ProjectilePresentation _projectiles;
         private readonly bool _editor;
 
         /// <summary>Creates a private rendering root in the supplied game or preview scene.</summary>
@@ -38,6 +39,7 @@ namespace AbilityStudio.Playground
             _square.hideFlags = HideFlags.HideAndDontSave;
             _ink = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.HideAndDontSave };
             _swing = new BoardSwing(SpriteView("砧板", _board, 24));
+            _projectiles = new ProjectilePresentation(executor, clock, _ink, _square, SpriteView, Remove, appearance);
             executor.AttackStarted += Begin;
             executor.FeedbackRequested += Present;
             executor.ResetPerformed += Clear;
@@ -67,7 +69,8 @@ namespace AbilityStudio.Playground
             switch (hit.Effect)
             {
                 case HitStopFeedback stop:
-                    _swing.StopAtContact(_clock.Time, stop.Duration);
+                    if (hit.Projectile != null) _projectiles.Hold(hit.Projectile, stop.Duration);
+                    else _swing.StopAtContact(_clock.Time, stop.Duration);
                     break;
                 case LaunchFeedback _:
                     var look = _appearance(hit.Target);
@@ -100,6 +103,7 @@ namespace AbilityStudio.Playground
             double now = _clock.Time;
             var camera = _camera.transform;
             _swing.Draw(now, camera);
+            _projectiles.Draw(now, camera);
             for (int i = _poses.Count - 1; i >= 0; --i)
             {
                 var pose = _poses[i];
@@ -140,7 +144,15 @@ namespace AbilityStudio.Playground
             line.startColor = line.endColor = new Color(1, .84f, .43f, 1-t);
             line.widthMultiplier = .12f * (1-t);
             var center = (line.loop ? hit.Origin : hit.Position) + Vector3.back * .08f;
-            if (line.loop)
+            if (hit.Projectile != null)
+            {
+                var side = Vector3.Cross(Vector3.forward, hit.Direction);
+                var point = center + hit.Direction * (hit.Projectile.Radius + .4f * t);
+                float spread = .12f + .32f * t;
+                for (int i = -2; i <= 2; i++)
+                    line.SetPosition(i + 2, point + side * (spread * i * .5f) - hit.Direction * (spread * (i % 2 == 0 ? 1 : 0)));
+            }
+            else if (line.loop)
             {
                 float radius = hit.Radius * (1 - .7f * (1-t) * (1-t));
                 for (int i = 0; i < line.positionCount; ++i)
@@ -178,6 +190,7 @@ namespace AbilityStudio.Playground
 
         private void Clear()
         {
+            _projectiles.Clear();
             while (_poses.Count > 0) Restore(_poses.Count-1);
             if (_root != null)
             {
@@ -195,6 +208,7 @@ namespace AbilityStudio.Playground
             _executor.FeedbackRequested -= Present;
             _executor.ResetPerformed -= Clear;
             Clear();
+            _projectiles.Dispose();
             Remove(_root); Remove(_ink); Remove(_square);
             Remove(_board.texture); Remove(_board); Remove(_shadow.texture); Remove(_shadow);
         }

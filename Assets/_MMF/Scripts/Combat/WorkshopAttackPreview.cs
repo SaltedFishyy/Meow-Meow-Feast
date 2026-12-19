@@ -56,8 +56,9 @@ namespace MMF.Combat
             }
             else if (area is ProjectileAttack shot)
             {
-                Rectangle(origin, direction, shot.Range, shot.Size * 2, Color.cyan);
-                var line = Line(2, false, Color.cyan); Point(line, 0, origin); Point(line, 1, origin + direction * shot.Range);
+                var flight = SkillChargeGeometry.Ballistics(skill, shot, charge);
+                Rectangle(origin, direction, flight.range, flight.radius * 2, Color.cyan);
+                var line = Line(2, false, Color.cyan); Point(line, 0, origin); Point(line, 1, origin + direction * flight.range);
             }
             // The endpoint marks maximum mouse-targeted cast distance, independently of shape reach.
             Circle(SkillPositions.AreaEndpoint(skill, area, _controller, aim), .12f, Color.yellow);

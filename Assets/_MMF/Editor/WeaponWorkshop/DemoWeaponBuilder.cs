@@ -100,20 +100,99 @@ namespace MMF.Editor.WeaponWorkshop
 
         private static void Fork(SkillDefinition skill)
         {
-            var shot = new ProjectileAttack { Range = 8, Speed = 12, Size = .3f, MovePercent = 80, Windup = .15f, Recovery = .15f };
-            Branch(skill, BindingRules.Normal, shot, shot.Range, 12, .3f);
-            Pierce(skill, shot, 2, 0);
-            var heavy = new ProjectileAttack { Range = 12, Speed = 20, Size = .6f };
-            Branch(skill, BindingRules.Special, heavy, heavy.Range, 12, 2.5f, 1.2f, 25);
-            Pierce(skill, heavy, 5, 720);
+            var shot = new ProjectileAttack();
+            var heavy = new ProjectileAttack();
+            Branch(skill, BindingRules.Normal, shot, 8, 12, .4f);
+            Branch(skill, BindingRules.Special, heavy, 12, 12, 2.5f, .8f, 25);
+            ConfigureFork(skill, shot, new PierceResponse(), false);
+            ConfigureFork(skill, heavy, new PierceResponse(), true);
         }
 
-        private static void Pierce(SkillDefinition skill, ProjectileAttack shot, int count, int y)
+        /// <summary>Applies the fork preset once without changing the equipped weapon.</summary>
+        [MenuItem("MMF/叉子/应用方案 B")]
+        public static void UpgradeFork()
         {
-            var pierce = new PierceResponse { Count = count };
-            skill.AddResponse(pierce);
-            skill.SetBinding(shot.ModuleId, pierce.ModuleId, BindingRules.Projectile);
-            skill.SetBoardPosition(pierce.ModuleId, new Vector2(1220, y));
+            var skill = AssetDatabase.LoadAssetAtPath<SkillDefinition>(Folder + "Demo_Fork.asset");
+            if (skill == null) { Create("Fork", "叉子", Fork); return; }
+            if (skill.Responses.Any(r => r is ProjectileVisualModule))
+            {
+                Debug.Log("叉子已有投射物表现，保留现有连线与参数。");
+                return;
+            }
+            if (skill.Id != "demo_fork" || !skill.AreaGraph || skill.IntegratedAttacks ||
+                !(skill.ReleaseFor(SkillKind.NormalAttack) is InstantRelease) || !(skill.ReleaseFor(SkillKind.SpecialAttack) is ChargeRelease) ||
+                skill.Responses.Count != 2 || skill.Bindings.Count != 6 || skill.Effects.Count != 0 || skill.Attacks.Count() != 2)
+                throw new InvalidOperationException("叉子原有连线已改变，未修改。");
+            var draft = UnityEngine.Object.Instantiate(skill);
+            try
+            {
+                draft.name = skill.name;
+                foreach (var slot in new[] { SkillKind.NormalAttack, SkillKind.SpecialAttack })
+                {
+                    var shot = (ProjectileAttack)draft.AttacksFor(slot).Single();
+                    var pierce = draft.Responses.OfType<PierceResponse>().Single(r =>
+                        draft.BindingSource(r.ModuleId, BindingRules.Projectile) == shot.ModuleId);
+                    ConfigureFork(draft, shot, pierce, slot == SkillKind.SpecialAttack);
+                }
+                var errors = SkillValidator.Validate(draft);
+                if (errors.Count > 0) throw new InvalidOperationException(string.Join(" / ", errors));
+                Undo.RegisterCompleteObjectUndo(skill, "叉子方案 B");
+                EditorUtility.CopySerialized(draft, skill);
+                EditorUtility.SetDirty(skill);
+                AssetDatabase.SaveAssetIfDirty(skill);
+                Debug.Log("叉子方案 B 已应用，当前装备未变。");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(draft); }
+        }
+
+        private static void ConfigureFork(SkillDefinition skill, ProjectileAttack shot, PierceResponse pierce, bool heavy)
+        {
+            int y = heavy ? 1270 : 0;
+            var release = skill.ReleaseForAttack(shot);
+            skill.SetBoardPosition(release.ModuleId, new Vector2(390, y));
+            skill.SetBoardPosition(shot.ModuleId, new Vector2(780, y));
+            shot.AimMode = shot.TargetMode = 1;
+            shot.Windup = heavy ? 0 : .08f;
+            shot.Recovery = heavy ? 0 : .12f;
+            shot.MovePercent = heavy ? 100 : 90;
+            shot.InputBuffer = heavy ? 0 : .1f;
+            shot.Settings.Cooldown = heavy ? 2.5f : .4f;
+            shot.Speed = heavy ? 24 : 16;
+            shot.Range = heavy ? 12 : 8;
+            shot.Size = heavy ? .6f : .3f;
+            pierce.Count = heavy ? 5 : 2;
+            if (heavy)
+            {
+                ((ChargeRelease)release).Duration = .8f;
+                shot.MinSpeed = 14; shot.MinRange = 8; shot.MinSize = .3f;
+                pierce.MinCount = 1;
+                skill.SetBinding(release.ModuleId, shot.ModuleId, BindingRules.Charge, BindingRules.Charge);
+                skill.SetBinding(release.ModuleId, pierce.ModuleId, BindingRules.Charge, BindingRules.Charge);
+            }
+            void Response(HitResponseModule node, int column, int row)
+            {
+                if (!skill.Responses.Contains(node)) skill.AddResponse(node);
+                skill.SetBinding(shot.ModuleId, node.ModuleId, BindingRules.Projectile);
+                skill.SetBoardPosition(node.ModuleId, new Vector2(1210 + 425 * column, y + 385 * row));
+            }
+            void Feedback(HitFeedbackEffect node, string port, int column, int row)
+            {
+                Effect(skill, shot, node, y + 385 * row, 1210 + 425 * column);
+                if (port != "") skill.SetBinding(shot.ModuleId, node.ModuleId, BindingRules.Targets, port);
+            }
+            Response(pierce, 0, 0);
+            Response(new ProjectileLook(), 0, 1);
+            Response(new ProjectileTrail { Length = heavy ? 2.2f : 1.35f, Width = heavy ? .18f : .1f }, 0, 2);
+            Response(new ProjectileLaunchSound { Clip = ForkAudio.Get(ForkAudio.Cue.Throw), Pitch = heavy ? .86f : 1.14f }, 1, 0);
+            Response(new ProjectileSkewer(), 1, 1);
+            Feedback(new ImpactFeedback { TriggerMode = 0, Duration = .1f }, "", 1, 2);
+            Feedback(new HitAudioFeedback { Clip = ForkAudio.Get(ForkAudio.Cue.Pierce), Volume = .48f }, BindingRules.Pierced, 2, 0);
+            Feedback(new HitAudioFeedback { Clip = ForkAudio.Get(ForkAudio.Cue.Stop), Volume = .74f }, BindingRules.Terminal, 2, 1);
+            if (!heavy) return;
+            Response(new ProjectileChargePose(), 0, 3);
+            Response(new ProjectileReady { Clip = ForkAudio.Get(ForkAudio.Cue.Ready) }, 1, 3);
+            Feedback(new HitStopFeedback { Duration = .04f }, BindingRules.FullFirst, 2, 2);
+            Feedback(new CameraShakeFeedback { Strength = .038f, Duration = .1f, Frequency = 12 }, BindingRules.FullFirst, 2, 3);
         }
 
         private static void Board(SkillDefinition skill)

@@ -7,11 +7,13 @@ namespace AbilityStudio.Runtime
     {
         /// <summary>Creates a request with cast-time parameters and hit-time context.</summary>
         public HitFeedbackRequest(HitFeedbackEffect effect, ISkillCaster caster, ISkillTarget target, Vector3 position,
-            Vector3 direction = default, Vector3 knockback = default, float radius = 0, Vector3 origin = default)
+            Vector3 direction = default, Vector3 knockback = default, float radius = 0, Vector3 origin = default, SkillProjectile projectile = null)
         {
             Effect = effect; Caster = caster; Target = target; Position = position;
-            Direction = direction; Knockback = knockback; Radius = radius; Origin = origin;
+            Direction = direction; Knockback = knockback; Radius = radius; Origin = origin; Projectile = projectile;
         }
+        /// <summary>Flight that caused this impact, when applicable.</summary>
+        public SkillProjectile Projectile { get; }
         /// <summary>Locked ground direction, independent of later pointer motion.</summary>
         public Vector3 Direction { get; }
         /// <summary>Intended displacement before collision, including on a lethal hit.</summary>

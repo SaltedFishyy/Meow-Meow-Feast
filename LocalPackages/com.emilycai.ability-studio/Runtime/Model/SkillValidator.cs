@@ -50,6 +50,14 @@ namespace AbilityStudio.Model
                 if (attack != null && !System.Enum.IsDefined(typeof(DamageMode), attack.DamageMode)) errors.Add("请选择有效的伤害结算方式。");
                 if (attack is ProjectileAttack p)
                 {
+                    if (p.AimMode < 0 || p.AimMode > 1 || p.TargetMode < 0 || p.TargetMode > 1) errors.Add("投射物瞄准或目标规则无效。");
+                    if (skill.BindingSource(p.ModuleId, BindingRules.Charge) is string chargeId)
+                    {
+                        if (chargeId != (skill.WeaponMode ? skill.ReleaseForAttack(p) : skill.ActiveRelease)?.ModuleId)
+                            errors.Add("弹道比例须来自本次攻击的蓄力释放。");
+                        if (!Positive(p.MinSpeed) || p.MinSpeed > p.Speed || !Positive(p.MinRange) || p.MinRange > p.Range ||
+                            !Positive(p.MinSize) || p.MinSize > p.Size) errors.Add("起始弹速、射程与半径须为正数且不超过蓄满值。");
+                    }
                     if (!Positive(p.Speed) || !Positive(p.Range) || !Positive(p.Size)) errors.Add("投射物速度、距离和尺寸（半径）必须是有限正数。");
                 }
                 else if (attack is CircleAttack circle)
@@ -75,10 +83,32 @@ namespace AbilityStudio.Model
                 if (position is SkillEndpointPosition endpoint) { if (!Positive(endpoint.Distance)) errors.Add("终点距离必须是有限正数。"); }
                 else if (!(position is SelfPosition) && !(position is MousePosition)) errors.Add("位置来源缺失或不受支持。");
             }
+            var visuals = new HashSet<(string, System.Type)>();
+            bool Sound(float gain, float pitch) => NonNegative(gain) && gain <= 1 && Finite(pitch) && pitch >= .1f && pitch <= 3;
             foreach (var response in skill.Responses)
             {
                 if (response is PierceResponse pierce)
-                { if (pierce.Count < 1 || pierce.Count > 64) errors.Add("穿透次数必须为 1 到 64 的整数。"); }
+                {
+                    if (pierce.Count < 1 || pierce.Count > 64) errors.Add("穿透次数必须为 1 到 64 的整数。");
+                    if (skill.BindingSource(pierce.ModuleId, BindingRules.Charge) is string chargeId)
+                    {
+                        if (pierce.MinCount < 0 || pierce.MinCount > pierce.Count) errors.Add("起始穿透次数须在 0 和蓄满次数之间。");
+                        if (skill.FindModule(skill.BindingSource(pierce.ModuleId, BindingRules.Projectile)) is ProjectileAttack owner &&
+                            chargeId != (skill.WeaponMode ? skill.ReleaseForAttack(owner) : skill.ActiveRelease)?.ModuleId)
+                            errors.Add("穿透比例须来自对应投射物的蓄力释放。");
+                    }
+                }
+                else if (response is ProjectileVisualModule visual)
+                {
+                    var owner = skill.BindingSource(visual.ModuleId, BindingRules.Projectile);
+                    if (owner != null && !visuals.Add((owner, visual.GetType()))) errors.Add("同一投射物的同类表现只能连接一次。");
+                    if (visual is ProjectileLook look && (!Positive(look.Scale) || !Finite(look.Angle) || !Finite(look.Spin))) errors.Add("外观倍率须为正数，角度和转速须为有限值。");
+                    if (visual is ProjectileTrail trail && (!Positive(trail.Length) || !Positive(trail.Width) || !Positive(trail.Fade))) errors.Add("拖尾长度、宽度和消散时间须为正数。");
+                    if (visual is ProjectileChargePose pose && (!NonNegative(pose.Pullback) || !NonNegative(pose.Glow) || pose.Glow > 1)) errors.Add("后拉距离须为非负数，亮度须为 0–1。");
+                    if (visual is ProjectileSkewer skewer && (!Positive(skewer.Spacing) || !NonNegative(skewer.Distance) || !Positive(skewer.Duration))) errors.Add("串烧间距和时间须为正数，惯性距离须为非负数。");
+                    if (visual is ProjectileLaunchSound launch && !Sound(launch.Volume, launch.Pitch)) errors.Add("发射音量须为 0–1，音调须为 0.1–3。");
+                    if (visual is ProjectileReady ready && (!Sound(ready.Volume, ready.Pitch) || !Positive(ready.Duration))) errors.Add("蓄满音量须为 0–1，音调须为 0.1–3，闪光时间须为正数。");
+                }
                 else if (response is ChainResponse chain)
                 { if (chain.Count < 1 || chain.Count > 64 || !Positive(chain.Distance)) errors.Add("连锁次数必须为 1 到 64 的整数，搜索距离必须为有限正数。"); }
                 else if (response is ReturnResponse back)

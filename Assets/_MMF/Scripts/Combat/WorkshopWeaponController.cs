@@ -9,7 +9,7 @@ namespace MMF.Combat
 {
     /// <summary>Routes the equipped workshop weapon through the shared executor in the main scene.</summary>
     [DisallowMultipleComponent]
-    public sealed class WorkshopWeaponController : MonoBehaviour, ISkillCaster, ISkillTarget, IHealable, ISkillClock, ITargetProvider
+    public sealed class WorkshopWeaponController : MonoBehaviour, ISkillCaster, ISkillTarget, IHealable, ISkillClock, ITargetProvider, ILaunchAim, ILaunchTargets
     {
         private WorkshopLoadout _loadout;
         private SkillDefinition _weapon;
@@ -46,15 +46,22 @@ namespace MMF.Combat
         public bool IsAlive => isActiveAndEnabled && (_health == null || !_health.IsDown);
         public float MaxHp => _health == null ? 0 : _health.Max;
         public double Time => UnityEngine.Time.timeAsDouble;
-        public IEnumerable<ISkillTarget> Targets
+        public Vector3 LaunchAim(Vector3 fallback) =>
+            _input != null && _input.TryGetMouseWorldPosition(out var point) ? (Vector3)point : fallback;
+
+        public IEnumerable<ISkillTarget> Targets => CaptureLaunchTargets();
+
+        public IEnumerable<ISkillTarget> CaptureLaunchTargets()
         {
-            get
-            {
-                // Preserve the main game's harmless attacks inside the truck.
-                if (_attack.Truck != null && _attack.Truck.Contains(Position)) yield break;
-                foreach (var target in MonsterSkillTarget.Active)
-                    if (target != null && target.gameObject.scene == gameObject.scene) yield return target;
-            }
+            // Evaluate permission now. The roster itself must stay live as enemies spawn and die.
+            if (_attack.Truck != null && _attack.Truck.Contains(Position)) return System.Array.Empty<ISkillTarget>();
+            return OutsideTargets();
+        }
+
+        private IEnumerable<ISkillTarget> OutsideTargets()
+        {
+            foreach (var target in MonsterSkillTarget.Active)
+                if (target != null && target.gameObject.scene == gameObject.scene) yield return target;
         }
         private void Awake()
         {

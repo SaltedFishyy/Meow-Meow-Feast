@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AbilityStudio.Model;
 using AbilityStudio.Runtime;
 using UnityEditor.SceneManagement;
@@ -9,7 +10,7 @@ using UnityEngine.SceneManagement;
 namespace AbilityStudio.Editor
 {
     /// <summary>Isolated, manually ticked editor world using the same combat runtime as gameplay.</summary>
-    public sealed class PlaygroundSimulation : IDisposable, ISkillClock, ISkillCaster, ISkillTarget, IHealable
+    public sealed class PlaygroundSimulation : IDisposable, ISkillClock, ISkillCaster, ISkillTarget, IHealable, ILaunchAim
     {
         /// <summary>Health adapter for the preview caster.</summary>
         public CombatTarget Health { get; }
@@ -30,6 +31,9 @@ namespace AbilityStudio.Editor
         private Vector2 _velocity;
         /// <summary>Optional host movement tuning, sampled live without running main-scene physics.</summary>
         public static Func<(float speed, float acceleration, float deceleration)?> MovementSettings { get; set; }
+        /// <summary>Optional host collision radius, hit push and flash, sampled on bind.</summary>
+        public static Func<SkillDefinition, (float radius, float push, float flash)?> PracticeSettings { get; set; }
+        private (float radius, float push, float flash)? _practice;
         /// <summary>Input branch currently selected for previews and casts.</summary>
         public SkillKind PreviewSlot { get; private set; }
         /// <summary>Whether the isolated preview is holding a charged attack.</summary>
@@ -55,6 +59,7 @@ namespace AbilityStudio.Editor
         /// <inheritdoc/>
         public int Team => 0;
         /// <summary>Current ground aim.</summary>
+        public Vector3 LaunchAim(Vector3 fallback) => Aim;
         public Vector3 Aim { get; private set; } = new Vector3(0, 3, 0);
         /// <summary>Whether dummies patrol, respecting statuses and displacement.</summary>
         public bool MoveDummies { get; set; }
@@ -84,6 +89,8 @@ namespace AbilityStudio.Editor
         public void Bind(SkillDefinition skill)
         {
             Skill = skill;
+            _practice = PracticeSettings?.Invoke(skill);
+            foreach (var target in _targets) target.SetPracticeSettings(_practice);
             PreviewSlot = skill == null ? SkillKind.NormalAttack : skill.WeaponMode
                 ? (skill.ReleaseFor(SkillKind.NormalAttack) != null ? SkillKind.NormalAttack : SkillKind.SpecialAttack) : skill.Kind;
             Reset();
@@ -96,6 +103,7 @@ namespace AbilityStudio.Editor
             var go = new GameObject("Dummy " + (_targets.Count + 1)) { hideFlags = HideFlags.HideAndDontSave };
             SceneManager.MoveGameObjectToScene(go, Scene); go.transform.SetParent(Root.transform);
             var target = go.AddComponent<CombatTarget>(); target.ResetTarget(); go.transform.position = point;
+            target.SetPracticeSettings(_practice);
             if (_practiceHealth > 0) target.SetPracticeHealth(_practiceHealth);
             _targets.Add(target); _spawns.Add(point); _provider.Add(target); return target;
         }
@@ -112,12 +120,25 @@ namespace AbilityStudio.Editor
         {
             if (IsCharging) return CastResult.Busy;
             PreviewSlot = Skill != null && !Skill.WeaponMode ? Skill.Kind : slot;
-            return _release.Press(Skill, this, Aim, PreviewSlot);
+            var result = _release.Press(Skill, this, Aim, PreviewSlot);
+            if (result != CastResult.Charging) RestoreGuide();
+            return result;
         }
         /// <summary>Releases a held attack with the current pointer aim.</summary>
-        public CastResult Release() => _release.Release(Aim);
+        public CastResult Release()
+        {
+            var result = _release.Release(Aim);
+            RestoreGuide();
+            return result;
+        }
+        private void RestoreGuide()
+        {
+            if (PreviewSlot == SkillKind.SpecialAttack && Skill?.ReleaseFor(SkillKind.NormalAttack) != null &&
+                Skill.AttacksFor(PreviewSlot).Any(a => a is ProjectileAttack p && p.AimMode == 1))
+                PreviewSlot = SkillKind.NormalAttack;
+        }
         /// <summary>Cancels input without spending cooldown or affecting other worlds.</summary>
-        public void Cancel() => _release.Cancel();
+        public void Cancel() { _release.Cancel(); RestoreGuide(); }
         /// <summary>Advances one deterministic time step. Input is a normalized XY movement intention.</summary>
         public void Tick(float delta, Vector2 movement = default)
         {

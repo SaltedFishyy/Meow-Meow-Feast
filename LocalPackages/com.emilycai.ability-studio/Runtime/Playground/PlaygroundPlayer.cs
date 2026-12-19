@@ -7,7 +7,7 @@ using System.Collections.Generic;
 namespace AbilityStudio.Playground
 {
     /// <summary>Optional WASD/mouse adapter; casting stays in SkillExecutor.</summary>
-    public sealed class PlaygroundPlayer : MonoBehaviour, ISkillCaster, ISkillTarget, IHealable
+    public sealed class PlaygroundPlayer : MonoBehaviour, ISkillCaster, ISkillTarget, IHealable, ILaunchAim
     {
         [SerializeField] private SkillDefinition _skill;
         [SerializeField] private SkillRuntimeHost _runtime;
@@ -56,6 +56,7 @@ namespace AbilityStudio.Playground
         public SkillDefinition Skill => _skill;
         /// <summary>Current world-space aim.</summary>
         public Vector3 AimPoint => _aim;
+        public Vector3 LaunchAim(Vector3 fallback) => _aim;
         /// <summary>UI can suppress casts over its interactive panel.</summary>
         public bool PointerOverHud { get; set; }
         /// <summary>UI can suppress movement while typing in runtime controls.</summary>

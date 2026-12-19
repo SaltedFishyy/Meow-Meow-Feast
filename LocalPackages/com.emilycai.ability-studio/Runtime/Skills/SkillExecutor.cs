@@ -19,6 +19,27 @@ namespace AbilityStudio.Runtime
         private readonly Dictionary<(ISkillCaster, SkillDefinition, string), double> _feedbackReady = new Dictionary<(ISkillCaster, SkillDefinition, string), double>();
         /// <summary>Presentation-only hit requests; subscribing does not change combat resolution.</summary>
         public event Action<HitFeedbackRequest> FeedbackRequested;
+        /// <summary>Held pose for an accepted charge or a delayed throw.</summary>
+        public event Action<ProjectileStyle, SkillReleaseSession> ProjectilePreparing;
+        /// <summary>Fired before any swept hits, including point-blank kills.</summary>
+        public event Action<SkillProjectile> ProjectileLaunched;
+        /// <summary>Non-impact one-shots use the same audio mix as hit feedback.</summary>
+        public event Action<HitAudioFeedback> ProjectileSound;
+
+        internal void BeginCharge(SkillDefinition skill, SkillKind slot, ISkillCaster caster, Vector3 aim, SkillReleaseSession session)
+        {
+            foreach (var attack in skill.AttacksFor(slot))
+                if (attack is ProjectileAttack projectile)
+                    ProjectilePreparing?.Invoke(new ProjectileStyle(skill, projectile, caster, aim), session);
+        }
+
+        internal void ChargeReady(SkillDefinition skill, SkillKind slot)
+        {
+            foreach (var attack in skill.AttacksFor(slot))
+                foreach (var response in skill.Responses)
+                    if (response is ProjectileReady ready && ready.Clip != null && skill.BindingSource(ready.ModuleId, BindingRules.Projectile) == attack.ModuleId)
+                        ProjectileSound?.Invoke(new HitAudioFeedback { Clip = ready.Clip, Volume = ready.Volume, Pitch = ready.Pitch });
+        }
         /// <summary>Starts the weapon pose on a committed action, including misses.</summary>
         public event Action<ISkillCaster, AttackModule, Vector3> AttackStarted;
         /// <summary>Presentation adapters clear transient objects and restore camera offsets on reset.</summary>
@@ -83,8 +104,11 @@ namespace AbilityStudio.Runtime
             internal readonly HashSet<ISkillTarget> Struck = new();
             internal readonly List<(ISkillTarget target, bool tip, float distance)> Candidates = new();
             internal Vector3 Position, Direction;
-            internal CastEffects Effects, BodyEffects, TipEffects;
+            internal CastEffects Effects, BodyEffects, TipEffects, Pierced, Terminal;
             internal DamageMode DamageMode;
+            internal ProjectileStyle Style;
+            internal float Charge;
+            internal CastEffects FullFirst;
             internal int Pierces, Chains;
             internal float ChainDistance, ReturnMultiplier;
         }
@@ -95,16 +119,32 @@ namespace AbilityStudio.Runtime
             if (skill.AreaGraph && skill.ReleaseForAttack(attack) is ChargeRelease)
                 baseDamage *= Mathf.Lerp(1f, attack.ChargedDamagePercent / 100f, chargeRatio);
             var snapshot = new AttackSnapshot { Module = CloneAttack(attack), Position = SkillPositions.AttackPosition(skill, attack, caster, aim), DamageMode = attack.DamageMode,
-                Effects = SnapshotEffects(skill, attack.ModuleId, caster, aim, "", explicitDamage, baseDamage, attack),
-                BodyEffects = SnapshotEffects(skill, attack.ModuleId, caster, aim, BindingRules.BodyTargets, explicitDamage, baseDamage, attack),
-                TipEffects = SnapshotEffects(skill, attack.ModuleId, caster, aim, BindingRules.TipTargets, explicitDamage, baseDamage, attack) };
+                Effects = SnapshotEffects(skill, attack.ModuleId, caster, aim, "", explicitDamage, baseDamage, attack) };
+            CastEffects Route(string port) => SnapshotEffects(skill, attack.ModuleId, caster, aim, port, explicitDamage, baseDamage, attack);
+            if (attack is LineThrustAttack)
+            {
+                snapshot.BodyEffects = Route(BindingRules.BodyTargets);
+                snapshot.TipEffects = Route(BindingRules.TipTargets);
+            }
             var direction = aim - SkillPositions.AreaOrigin(skill, attack, caster, aim); direction.z = 0; snapshot.Direction = direction.normalized;
+            if (attack is ProjectileAttack projectile)
+            {
+                var ballistics = SkillChargeGeometry.Ballistics(skill, projectile, chargeRatio);
+                var copy = (ProjectileAttack)snapshot.Module;
+                copy.Speed = ballistics.speed; copy.Range = ballistics.range; copy.Size = ballistics.radius;
+                snapshot.Style = new ProjectileStyle(skill, projectile, caster, aim);
+                snapshot.Charge = chargeRatio;
+                snapshot.Pierced = Route(BindingRules.Pierced);
+                snapshot.Terminal = Route(BindingRules.Terminal);
+                if (chargeRatio >= 1 && (skill.WeaponMode ? skill.ReleaseForAttack(attack) : skill.ActiveRelease) is ChargeRelease)
+                    snapshot.FullFirst = Route(BindingRules.FullFirst);
+            }
             if (attack is LineThrustAttack rectangle) ((LineThrustAttack)snapshot.Module).Length = SkillChargeGeometry.Length(skill, rectangle, chargeRatio);
             if (attack is CircleAttack circle) ((CircleAttack)snapshot.Module).Radius = SkillChargeGeometry.Radius(skill, circle, chargeRatio);
             if (attack is ConeAttack cone) ((ConeAttack)snapshot.Module).Range = SkillChargeGeometry.Range(skill, cone, chargeRatio);
             foreach (var response in skill.Responses.Where(r => skill.BindingSource(r.ModuleId, BindingRules.Projectile) == attack.ModuleId))
             {
-                if (response is PierceResponse pierce) snapshot.Pierces = (int)Math.Min(int.MaxValue, (long)snapshot.Pierces + pierce.Count);
+                if (response is PierceResponse pierce) snapshot.Pierces = (int)Math.Min(int.MaxValue, (long)snapshot.Pierces + SkillChargeGeometry.Pierces(skill, pierce, chargeRatio));
                 if (response is ChainResponse chain) { snapshot.Chains = (int)Math.Min(int.MaxValue, (long)snapshot.Chains + chain.Count); snapshot.ChainDistance = Mathf.Max(snapshot.ChainDistance, chain.Distance); }
                 if (response is ReturnResponse back) snapshot.ReturnMultiplier = Mathf.Max(snapshot.ReturnMultiplier, back.SpeedMultiplier);
             }
@@ -130,7 +170,7 @@ namespace AbilityStudio.Runtime
         {
             switch (module)
             {
-                case ProjectileAttack p: return new ProjectileAttack { Speed = p.Speed, Range = p.Range, Size = p.Size };
+                case ProjectileAttack p: return new ProjectileAttack { TargetMode = p.TargetMode };
                 case CircleAttack c: return new CircleAttack { Radius = c.Radius };
                 case LineThrustAttack r: return new LineThrustAttack { Length = r.Length, Width = r.Width, MinLength = r.MinLength, TipLength = r.TipLength };
                 case ConeAttack c: return new ConeAttack { Range = c.Range, AngleDegrees = c.AngleDegrees };
@@ -210,6 +250,7 @@ namespace AbilityStudio.Runtime
                 if (snapshot.Module is CircleAttack circle) snapshot.Effects.Radius = circle.Radius;
                 AttackStarted?.Invoke(caster, selectedAttacks[index], snapshot.Direction);
                 if (!skill.AreaGraph || snapshot.FirstHit <= _clock.Time) Sample(snapshot);
+                else if (snapshot.Style != null) ProjectilePreparing?.Invoke(snapshot.Style, null);
             }
             return CastResult.Success;
         }
@@ -249,10 +290,31 @@ namespace AbilityStudio.Runtime
             snapshot.Started = true;
             if (attack is ProjectileAttack projectile)
             {
-                _projectiles.Add(new SkillProjectile { Caster = caster, Position = position, Direction = direction,
+                if (snapshot.Style.FollowAim && snapshot.Style.Windup > 0 && caster is ILaunchAim pointer)
+                {
+                    var point = pointer.LaunchAim(aimPoint);
+                    var delta = GroundDelta(position, point);
+                    if (float.IsFinite(delta.sqrMagnitude) && delta.sqrMagnitude >= .0001f)
+                    { direction = delta.normalized; aimPoint = point; }
+                }
+                var shot = new SkillProjectile { Caster = caster, Position = position, Direction = direction,
+                    Style = snapshot.Style, Charge = snapshot.Charge,
+                    Pierced = snapshot.Pierced, Terminal = snapshot.Terminal, FullFirst = snapshot.FullFirst,
+                    LaunchTargets = projectile.TargetMode == 1 && _targets is ILaunchTargets world ? world.CaptureLaunchTargets() : null,
                     Aim = aimPoint, Speed = projectile.Speed, Remaining = projectile.Range, Radius = projectile.Size,
                     Damage = automaticDamage, Effects = effects, OriginalRange = projectile.Range,
-                    Pierces = snapshot.Pierces, Chains = snapshot.Chains, ChainDistance = snapshot.ChainDistance, ReturnMultiplier = snapshot.ReturnMultiplier });
+                    Pierces = snapshot.Pierces, Chains = snapshot.Chains, ChainDistance = snapshot.ChainDistance, ReturnMultiplier = snapshot.ReturnMultiplier };
+                void BindFlight(CastEffects route)
+                {
+                    route.Direction = direction; route.Origin = position; route.Projectile = shot;
+                }
+                BindFlight(effects); BindFlight(shot.Pierced); BindFlight(shot.Terminal);
+                if (shot.FullFirst != null) BindFlight(shot.FullFirst);
+                _projectiles.Add(shot);
+                ProjectileLaunched?.Invoke(shot);
+                var sound = shot.Style.Launch;
+                if (sound?.Clip != null)
+                    ProjectileSound?.Invoke(new HitAudioFeedback { Clip = sound.Clip, Volume = sound.Volume, Pitch = sound.Pitch });
                 return;
             }
             if (snapshot.Limit > 0 && snapshot.Struck.Count >= snapshot.Limit) return;
@@ -324,7 +386,7 @@ namespace AbilityStudio.Runtime
                         displacement = (away.sqrMagnitude > .0001f ? away.normalized : caster.Rotation * Vector3.right) * launch.Distance;
                     }
                     FeedbackRequested?.Invoke(new HitFeedbackRequest(feedback.Snapshot(), caster, target, point,
-                        effects.Direction, displacement, effects.Radius, effects.Origin));
+                        effects.Direction, displacement, effects.Radius, effects.Origin, effects.Projectile));
                     continue;
                 }
                 Vector3? destination = effects.Destinations.TryGetValue(effect, out var value) ? value : (Vector3?)null;
@@ -343,10 +405,10 @@ namespace AbilityStudio.Runtime
         }
         private static Vector3 GroundDelta(Vector3 from, Vector3 to)
         { var delta = to - from; delta.z = 0; return delta; }
-        private static bool HasHealing(CastEffects effects) => effects.Modules.Any(effect => effect is HealEffect);
-        private IEnumerable<ISkillTarget> TargetsIncludingCaster(ISkillCaster caster)
+        private static bool HasHealing(CastEffects effects) => effects != null && effects.Modules.Any(effect => effect is HealEffect);
+        private IEnumerable<ISkillTarget> TargetsIncludingCaster(ISkillCaster caster, IEnumerable<ISkillTarget> launchTargets = null)
         {
-            foreach (var target in _targets.Targets) yield return target;
+            foreach (var target in launchTargets ?? _targets.Targets) yield return target;
             if (caster is ISkillTarget self) yield return self;
         }
         private static bool ValidTarget(SkillProjectile shot, ISkillTarget target) =>
@@ -395,7 +457,7 @@ namespace AbilityStudio.Runtime
             {
                 if (shot.Finished) continue;
                 if (shot.Caster is UnityEngine.Object obj && obj == null) { shot.Finished = true; continue; }
-                var candidates = TargetsIncludingCaster(shot.Caster).Distinct().ToArray();
+                var candidates = TargetsIncludingCaster(shot.Caster, shot.LaunchTargets).Distinct().ToArray();
                 float time = deltaTime;
                 while (time > 0 && !shot.Finished)
                 {
@@ -432,7 +494,20 @@ namespace AbilityStudio.Runtime
                         shot.HitTargets.Add(first);
                         ApplyHit(shot.Caster, first, shot.Position, shot.Aim, shot.Damage, shot.Effects);
                         if (_generation != generation) return;
+                        if (shot.FullFirst != null)
+                        {
+                            ApplyEffects(shot.Caster, first, shot.Position, shot.Aim, shot.FullFirst);
+                            if (_generation != generation) return;
+                            shot.FullFirst = null;
+                        }
+                        bool pierced = !shot.Returning && shot.Pierces > 0 && shot.Remaining > .000001f;
                         ContinueAfterHit(shot, candidates);
+                        if (pierced || shot.Finished || shot.Remaining <= .000001f)
+                        {
+                            var route = pierced ? shot.Pierced : shot.Terminal;
+                            if (route.Modules.Count > 0) ApplyEffects(shot.Caster, first, shot.Position, shot.Aim, route);
+                        }
+                        if (_generation != generation) return;
                         Hit?.Invoke(shot, first);
                         if (_generation != generation) return;
                     }

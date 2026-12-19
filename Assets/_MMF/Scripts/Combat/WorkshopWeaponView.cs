@@ -40,7 +40,7 @@ namespace MMF.Combat
             }
             for (int i = 0; i < _shots.Count; i++)
             {
-                bool active = i < _executor.Projectiles.Count; _shots[i].SetActive(active);
+                bool active = i < _executor.Projectiles.Count && !_executor.Projectiles[i].Style.CustomView; _shots[i].SetActive(active);
                 if (!active) continue;
                 var shot = _executor.Projectiles[i]; _shots[i].transform.position = shot.Position;
                 _shots[i].transform.localScale = new Vector3(shot.Radius * 2 / transform.lossyScale.x, shot.Radius * 2 / transform.lossyScale.y, 1);

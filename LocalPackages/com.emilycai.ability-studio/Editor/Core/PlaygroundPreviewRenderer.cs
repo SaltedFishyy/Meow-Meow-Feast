@@ -22,7 +22,7 @@ namespace AbilityStudio.Editor
         private readonly Material _blue, _orange, _cyan, _gray, _yellow, _red, _purple;
         private readonly GameObject _player;
         private readonly List<GameObject> _shadows = new();
-        private readonly Material _shadow;
+        private readonly Material _shadow, _white;
         /// <summary>Host camera pitch and vertical FOV in degrees. The preview remains scene-independent.</summary>
         public static Func<Vector2> CameraSettings { get; set; }
         private bool _disposed;
@@ -44,6 +44,7 @@ namespace AbilityStudio.Editor
                 _blue = Material(new Color(.15f, .65f, 1)); _orange = Material(new Color(1, .4f, .12f));
                 _cyan = Material(new Color(.12f, .9f, .8f)); _gray = Material(new Color(.2f, .27f, .32f));
                 _yellow = Material(Color.yellow); _red = Material(new Color(.9f, .15f, .2f)); _purple = Material(new Color(.65f, .4f, 1));
+                _white = Material(Color.white);
                 _shadow = Material(new Color(.036f, .052f, .067f));
                 Body("Floor", PrimitiveType.Quad, new Vector3(0, 0, .04f), new Vector3(28, 22, 1), Material(new Color(.065f, .1f, .13f)));
                 for (int x = -14; x <= 14; x += 2) Body("Grid", PrimitiveType.Quad, new Vector3(x, 0, .02f), new Vector3(.025f, 22, 1), _gray);
@@ -55,7 +56,7 @@ namespace AbilityStudio.Editor
                 Simulation.Executor.AreaCast += (p, r) => Flash(Circle(p, r));
                 Simulation.Executor.RectangleCast += (p, d, l, w) => Flash(Rectangle(p, d, l, w));
                 Simulation.Executor.ConeCast += (p, d, r, a) => Flash(Cone(p, d, r, a));
-                Simulation.Executor.Hit += (shot, target) => Flash(Circle(target.Position, target.Radius + .2f));
+                Simulation.Executor.Hit += (shot, target) => { if (!shot.Style.CustomView) Flash(Circle(target.Position, target.Radius + .2f)); };
             }
             catch { Dispose(); throw; }
         }
@@ -147,12 +148,12 @@ namespace AbilityStudio.Editor
                 body.SetActive(target.IsAlive);
                 body.transform.localScale = new Vector3(target.Radius * 2, target.Radius * 2, 1);
                 _feedback.RegisterBody(target, body.transform);
-                body.GetComponent<Renderer>().sharedMaterial = target.IsStunned ? _yellow : target.IsBleeding ? _red : target.IsSlowed ? _purple : _orange;
+                body.GetComponent<Renderer>().sharedMaterial = target.FlashRemaining > 0 ? _white : target.IsStunned ? _yellow : target.IsBleeding ? _red : target.IsSlowed ? _purple : _orange;
             }
             while (_shots.Count < world.Executor.Projectiles.Count) _shots.Add(Body("Projectile", PrimitiveType.Quad, Vector3.zero, Vector3.one, _cyan));
             for (int i = 0; i < _shots.Count; i++)
             {
-                bool active = i < world.Executor.Projectiles.Count; _shots[i].SetActive(active); if (!active) continue;
+                bool active = i < world.Executor.Projectiles.Count && !world.Executor.Projectiles[i].Style.CustomView; _shots[i].SetActive(active); if (!active) continue;
                 var shot = world.Executor.Projectiles[i]; _shots[i].transform.position = shot.Position + Vector3.back * .2f;
                 _shots[i].transform.localScale = Vector3.one * shot.Radius * 2;
             }
@@ -169,7 +170,12 @@ namespace AbilityStudio.Editor
                     if (attack is CircleAttack c) Line(count++, Circle(p, SkillChargeGeometry.Radius(world.Skill, c, world.ChargeRatio)), _blue);
                     else if (attack is LineThrustAttack r) Line(count++, Rectangle(p, direction, SkillChargeGeometry.Length(world.Skill, r, world.ChargeRatio), r.Width), _blue);
                     else if (attack is ConeAttack cone) Line(count++, Cone(p, direction, SkillChargeGeometry.Range(world.Skill, cone, world.ChargeRatio), cone.AngleDegrees), _blue);
-                    else if (attack is ProjectileAttack shot) Line(count++, new[] { p + Vector3.back * .08f, p + direction * shot.Range + Vector3.back * .08f }, _blue);
+                    else if (attack is ProjectileAttack shot)
+                    {
+                        var flight = SkillChargeGeometry.Ballistics(world.Skill, shot, world.IsCharging ? world.ChargeRatio : 1);
+                        if (shot.AimMode == 1) Line(count++, Rectangle(p, direction, flight.range, flight.radius * 2), _blue);
+                        Line(count++, new[] { p + Vector3.back * .08f, p + direction * flight.range + Vector3.back * .08f }, _blue);
+                    }
                 }
                 var release = world.Skill.ReleaseFor(world.PreviewSlot);
                 var endpoint = world.Skill.WeaponMode && release != null
@@ -188,7 +194,7 @@ namespace AbilityStudio.Editor
             _flashes.RemoveAll(f => f.until < world.Time);
             foreach (var flash in _flashes) Line(count++, flash.points, _orange);
             for (int i = count; i < _lines.Count; i++) _lines[i].enabled = false;
-            _feedback.DrawMelee();
+            _feedback.DrawWeapons();
             for (int i = 0; i < world.Targets.Count; ++i) Stand(_dummyBodies[i], world.Targets[i].Position, i + 1);
             _preview.BeginPreview(new Rect(0, 0, width, height), GUIStyle.none);
             Texture texture;

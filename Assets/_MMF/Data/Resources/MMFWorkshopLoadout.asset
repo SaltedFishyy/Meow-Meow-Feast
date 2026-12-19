@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a7eb86fe3ecdcf5488259219096f6a1a, type: 3}
   m_Name: MMFWorkshopLoadout
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.WorkshopLoadout
-  _playerOne: {fileID: 11400000, guid: f3b6d877a7b62c24bac069005ffe25bc, type: 2}
+  _playerOne: {fileID: 11400000, guid: 40d07a3f714eda948b5ed5447b252df9, type: 2}
   _showAttackPreview: 0

@@ -16,6 +16,7 @@ namespace AbilityStudio.Editor
     {
         private readonly PreviewRenderUtility _preview;
         private readonly List<Material> _materials = new List<Material>();
+        private readonly List<Material> _enemyColors = new();
         private readonly List<GameObject> _dummyBodies = new List<GameObject>(), _shots = new List<GameObject>();
         private readonly List<LineRenderer> _lines = new List<LineRenderer>();
         private readonly List<(Vector3[] points, double until)> _flashes = new List<(Vector3[], double)>();
@@ -147,14 +148,30 @@ namespace AbilityStudio.Editor
             var world = Simulation;
             SetProjection(width / height);
             Stand(_player, world.Position, 0);
+            _player.GetComponent<Renderer>().sharedMaterial = world.FightingEnemies && world.Health.IsInvincible ? _white : _cyan;
             while (_dummyBodies.Count < world.Targets.Count) _dummyBodies.Add(Body("Dummy body", PrimitiveType.Quad, Vector3.zero, Vector3.one, _orange));
+            for (int i = world.Targets.Count; i < _dummyBodies.Count; i++)
+            {
+                _dummyBodies[i].SetActive(false);
+                if (i + 1 < _shadows.Count) _shadows[i + 1].SetActive(false);
+            }
             for (int i = 0; i < world.Targets.Count; i++)
             {
                 var target = world.Targets[i]; var body = _dummyBodies[i];
                 body.SetActive(target.IsAlive);
                 body.transform.localScale = new Vector3(target.Radius * 2, target.Radius * 2, 1);
                 _feedback.RegisterBody(target, body.transform);
-                body.GetComponent<Renderer>().sharedMaterial = target.FlashRemaining > 0 ? _white : target.IsStunned ? _yellow : target.IsBleeding ? _red : target.IsSlowed ? _purple : _orange;
+                Material tint = _orange;
+                if (world.FightingEnemies)
+                {
+                    var enemy = world.Enemies[i];
+                    if (_enemyColors.Count <= i) _enemyColors.Add(Material(enemy.Settings.Color));
+                    tint = _enemyColors[i];
+                    Color color = enemy.Warning ? Color.yellow : enemy.Settings.Color;
+                    tint.color = color;
+                    if (tint.HasProperty("_BaseColor")) tint.SetColor("_BaseColor", color);
+                }
+                body.GetComponent<Renderer>().sharedMaterial = target.FlashRemaining > 0 ? _white : target.IsStunned ? _yellow : target.IsBleeding ? _red : target.IsSlowed ? _purple : tint;
             }
             while (_shots.Count < world.Executor.Projectiles.Count) _shots.Add(Body("Projectile", PrimitiveType.Quad, Vector3.zero, Vector3.one, _cyan));
             for (int i = 0; i < _shots.Count; i++)
@@ -165,6 +182,9 @@ namespace AbilityStudio.Editor
             }
             var walls = world.Executor.Walls;
             int count = 0;
+            foreach (var enemy in world.Enemies)
+                if (enemy.Warning && enemy.WarningRadius > 0)
+                    Line(count++, Circle(enemy.WarningCenter, enemy.WarningRadius), _red);
             Line(count++, new[] { world.Position + Vector3.back * .1f, walls.Clip(world.Position, world.Position + world.Rotation * Vector3.right * 1.5f) + Vector3.back * .1f }, _cyan);
             if (world.Skill != null && !SkillValidator.HasErrors(world.Skill))
             {

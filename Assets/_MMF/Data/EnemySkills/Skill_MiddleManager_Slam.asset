@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80204c522a7d421a99bdcbce87c671e1, type: 3}
+  m_Name: Skill_MiddleManager_Slam
+  m_EditorClassIdentifier: AbilityStudio.Model::AbilityStudio.Model.SkillDefinition
+  schemaVersion: 1
+  coreRemoved: 0
+  areaGraph: 1
+  attackMode: 0
+  normalKey: 0
+  specialKey: 1
+  id: enemy_middlemanager
+  displayName: "\u4E2D\u5C42\u7ECF\u7406"
+  castOriginOffset: {x: 0, y: 0, z: 0}
+  cooldown: 2.5
+  baseDamage: 2
+  distance: 1.2
+  integratedAttacks: 0
+  weaponMode: 1
+  kind: 0
+  releases:
+  - rid: 498897237092597930
+  coreEndpointMigrated: 0
+  attack:
+    rid: 498897237092597931
+  additionalAttacks: []
+  effects: []
+  positions: []
+  responses: []
+  bindings:
+  - sourceId: skill_core
+    targetId: c848fcfd6b974a209042a8594dc4b2e5
+    input: trigger
+    sourcePort: normal
+  - sourceId: c848fcfd6b974a209042a8594dc4b2e5
+    targetId: 7345363856a247488928885b51de4959
+    input: cast
+    sourcePort: 
+  - sourceId: skill_core
+    targetId: 7345363856a247488928885b51de4959
+    input: position
+    sourcePort: 
+  boardLayout:
+  - moduleId: skill_core
+    position: {x: 0, y: 150}
+  - moduleId: c848fcfd6b974a209042a8594dc4b2e5
+    position: {x: 390, y: 150}
+  - moduleId: 7345363856a247488928885b51de4959
+    position: {x: 780, y: 150}
+  references:
+    version: 2
+    RefIds:
+    - rid: 498897237092597930
+      type: {class: InstantRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: c848fcfd6b974a209042a8594dc4b2e5
+        baseDamage: 2
+        cooldown: 1
+        distance: 8
+        repeat: 0
+    - rid: 498897237092597931
+      type: {class: CircleAttack, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 7345363856a247488928885b51de4959
+        castOriginOffset: {x: 0, y: 0, z: 0}
+        windup: 1
+        activeTime: 0.2
+        recovery: 1.2
+        movePercent: 0
+        chargedDamagePercent: 100
+        maxTargets: 0
+        motion: 0
+        inputBuffer: 0
+        releaseMode: 0
+        settings:
+          rid: 498897237092597932
+        damageMode: 0
+        radius: 1.5
+        minRadius: 1
+    - rid: 498897237092597932
+      type: {class: ChargeRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 7e654133ae7f4fa8a99e8cd75e60a950
+        baseDamage: 2
+        cooldown: 2.5
+        distance: 1.2
+        duration: 2

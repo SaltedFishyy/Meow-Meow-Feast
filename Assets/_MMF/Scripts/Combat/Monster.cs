@@ -12,6 +12,8 @@ namespace MMF.Combat
         [SerializeField] private MonsterDefinition _definition = null;
         private MonsterTargeting _targeting;
         private MonsterAttack _attack;
+        private EnemyBrain _brain;
+        internal EnemyDefinition Enemy => _definition as EnemyDefinition;
         private BoxCollider2D _collider;
         private Rigidbody2D _body;
         private SpriteRenderer _renderer;
@@ -55,6 +57,7 @@ namespace MMF.Combat
             _body = GetComponent<Rigidbody2D>();
             _targeting = GetComponent<MonsterTargeting>();
             _attack = GetComponent<MonsterAttack>();
+            _brain = GetComponent<EnemyBrain>();
             _collider = GetComponent<BoxCollider2D>();
             _renderer = GetComponentInChildren<SpriteRenderer>();
             _filter = new ContactFilter2D { useTriggers = false };
@@ -91,13 +94,16 @@ namespace MMF.Combat
 
         private void FixedUpdate()
         {
-            Vector2 target = _targeting.TargetPosition(_body.position);
+            Vector2 target = _brain == null ? _targeting.TargetPosition(_body.position) : _body.position;
             bool hasExternalMotion = _shoved || _knockback.sqrMagnitude > 0f;
             bool held = _skillTarget != null && _skillTarget.HeldBy != null;
             if (_skillTarget != null && (held || _skillTarget.IsStunned) && !hasExternalMotion) return;
             Vector2 attackDisplacement = Vector2.zero;
-            bool attackControlsMovement = !held && _attack != null && _attack.isActiveAndEnabled &&
-                _attack.Step(_body.position, hasExternalMotion, out attackDisplacement);
+            bool attackControlsMovement = _brain != null
+                ? _brain.Step(_body.position, hasExternalMotion || held || _skillTarget.IsStunned,
+                    out target, out attackDisplacement)
+                : !held && _attack != null && _attack.isActiveAndEnabled &&
+                    _attack.Step(_body.position, hasExternalMotion, out attackDisplacement);
             bool sliding = !hasExternalMotion && !attackControlsMovement;
             Vector2 displacement;
             if (_knockback.sqrMagnitude > 0f)
@@ -149,7 +155,10 @@ namespace MMF.Combat
             movement = LimitDynamicContact(movement);
             if (attackControlsMovement && !hasExternalMotion &&
                 movement.sqrMagnitude < attackDisplacement.sqrMagnitude - ContactGap * ContactGap)
-                _attack.StopLunge();
+            {
+                if (_brain != null) _brain.StopTravel();
+                else _attack.StopLunge();
+            }
             _body.MovePosition(_body.position + movement);
         }
 
@@ -259,7 +268,8 @@ namespace MMF.Combat
             _health -= lost;
             Damaged?.Invoke(this, lost);
             Flash(_definition.FlashDuration);
-            _knockback = direction.normalized * _definition.KnockbackDistance;
+            if (Enemy == null || !Enemy.Immovable)
+                _knockback = direction.normalized * _definition.KnockbackDistance;
             if (_health > 0) return;
             gameObject.SetActive(false);
             Died?.Invoke(this);

@@ -23,6 +23,19 @@ namespace AbilityStudio.Editor
         private Label _status, _result, _feedback;
         private ObjectField _asset;
         private ToolbarToggle _move;
+        private EnemyToolbar _enemies;
+        private ToolbarButton _addDummy;
+        private FloatField _dummyHp;
+
+        /// <summary>Host extension for optional preview opponents. Each window owns its selection.</summary>
+        public abstract class EnemyToolbar : Toolbar
+        {
+            public abstract bool HasEnemies { get; }
+            public abstract void Apply(PlaygroundSimulation simulation);
+            public event Action Changed;
+            protected void NotifyChanged() => Changed?.Invoke();
+        }
+        public static Func<EnemyToolbar> CreateEnemyToolbar { get; set; }
         private readonly List<Label> _labels = new List<Label>();
         private readonly HashSet<KeyCode> _keys = new HashSet<KeyCode>();
         private int _repeatMouse = -1;
@@ -70,7 +83,8 @@ namespace AbilityStudio.Editor
             _asset.style.flexGrow = 1; _asset.RegisterValueChangedCallback(evt => SetSkill(evt.newValue as SkillDefinition));
             toolbar.Add(_asset);
             toolbar.Add(new ToolbarButton(ResetWorld) { text = "重置" });
-            toolbar.Add(new ToolbarButton(() => _preview?.Simulation.AddDummy()) { text = "添加木桩" });
+            _addDummy = new ToolbarButton(() => _preview?.Simulation.AddDummy()) { text = "添加木桩" };
+            toolbar.Add(_addDummy);
             rootVisualElement.Add(toolbar);
             var controls = new Toolbar();
             var pause = new ToolbarToggle { text = "暂停预览", value = _paused };
@@ -97,7 +111,18 @@ namespace AbilityStudio.Editor
                 _move.SetValueWithoutNotify(false);
             });
             controls.Add(health);
+            _dummyHp = health;
             rootVisualElement.Add(controls);
+            if (_enemies == null && CreateEnemyToolbar != null)
+            {
+                _enemies = CreateEnemyToolbar();
+                if (_enemies != null) _enemies.Changed += ResetWorld;
+            }
+            if (_enemies != null)
+            {
+                rootVisualElement.Add(_enemies);
+                UpdateDummyControls();
+            }
             _status = new Label { style = { whiteSpace = WhiteSpace.Normal, paddingLeft = 8, paddingTop = 5, paddingBottom = 5 } };
             rootVisualElement.Add(_status);
             _viewport = new VisualElement { name = "playground-viewport", focusable = true };
@@ -196,8 +221,21 @@ namespace AbilityStudio.Editor
         private void ResetWorld()
         {
             ClearInput(); _failed = false;
-            if (_preview != null) { _preview.Simulation.Reset(); _preview.ClearFlashes(); }
+            if (_preview != null)
+            {
+                if (_enemies == null) _preview.Simulation.Reset();
+                else _enemies.Apply(_preview.Simulation);
+                _preview.ClearFlashes();
+            }
+            UpdateDummyControls();
             _move?.SetValueWithoutNotify(false);
+        }
+        private void UpdateDummyControls()
+        {
+            bool enabled = _enemies?.HasEnemies != true;
+            _addDummy.SetEnabled(enabled);
+            _move.SetEnabled(enabled);
+            _dummyHp.SetEnabled(enabled);
         }
         private void ClearInput()
         {
@@ -220,6 +258,7 @@ namespace AbilityStudio.Editor
                     _preview = new PlaygroundPreviewRenderer();
                     _preview.Simulation.Bind(_skill);
                     _preview.Simulation.SetPracticeHealth(_practiceHealth);
+                    if (_enemies?.HasEnemies == true) _enemies.Apply(_preview.Simulation);
                 }
                 var world = _preview.Simulation;
                 if (!_paused)
@@ -235,6 +274,14 @@ namespace AbilityStudio.Editor
                     "s" + (_skill != null && _skill.DualAttack ? " · 特殊冷却 " + world.Executor.CooldownRemaining(_skill, world, SkillKind.SpecialAttack).ToString("0.0") + "s" : "") + (world.IsCharging ? " · 蓄力 " + (world.ChargeRatio * 100).ToString("0") + "%" : "");
                 if (_skill != null && _skill.Responses.OfType<ComboCounter>().FirstOrDefault() is ComboCounter meter)
                     _status.text += " · 连击 " + world.Executor.ComboHits(world, _skill) + "/" + meter.Limit;
+                int alive = 0;
+                if (world.FightingEnemies)
+                {
+                    for (int i = 0; i < world.Targets.Count; i++) if (world.Targets[i].IsAlive) alive++;
+                    _status.text += $" · 玩家 HP {world.Health.CurrentHp:0.#}/{world.MaxHp:0.#} · 敌人 {alive}/{world.Targets.Count}";
+                    if (!world.IsAlive) _status.text += " · 玩家倒下，点击重置";
+                    else if (alive == 0) _status.text += " · 已清场，点击重置";
+                }
                 _feedback.text = string.IsNullOrEmpty(_preview.Feedback.LastMessage)
                     ? "命中音效使用技能节点设置的音量和音调。" : _preview.Feedback.LastMessage;
                 while (_labels.Count < world.Targets.Count)
@@ -250,9 +297,22 @@ namespace AbilityStudio.Editor
                     var target = world.Targets[i];
                     var point = _preview.Camera.WorldToViewportPoint(target.Position + _preview.Camera.transform.up * (target.Radius * 2 + .45f));
                     label.style.display = target.IsAlive && point.z > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                    if (world.FightingEnemies && alive > 1)
+                    {
+                        // Full names and status lines would obscure each other in a pack.
+                        label.text = $"{target.CurrentHp:0.#}";
+                        label.style.left = point.x * width - label.text.Length * 3.5f;
+                        label.style.top = (1 - point.y) * height;
+                        continue;
+                    }
                     label.style.left = point.x * width - 40; label.style.top = (1 - point.y) * height;
                     label.text = $"{target.CurrentHp:0.#}/{target.MaxHp:0.#} HP" + (target.IsStunned ? $"\n眩晕 {target.StunRemaining:0.0}s" : "") +
                         (target.IsBleeding ? $"\n流血 {target.BleedRemaining:0.0}s" : "") + (target.IsSlowed ? $"\n减速 {target.SlowRemaining:0.0}s" : "");
+                    if (world.FightingEnemies)
+                    {
+                        var enemy = world.Enemies[i];
+                        label.text = (enemy.Warning ? "！" : "") + enemy.Settings.Name + " " + label.text;
+                    }
                 }
                 Repaint();
             }

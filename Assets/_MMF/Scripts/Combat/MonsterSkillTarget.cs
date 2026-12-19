@@ -11,6 +11,7 @@ namespace MMF.Combat
     {
         internal static readonly HashSet<MonsterSkillTarget> Active = new();
         private Monster _monster;
+        private EnemyBrain _brain;
         private Collider2D _collider;
         private float _pendingDamage, _slowPercent, _bleedRate, _bleedProgress, _bleedPending;
         private ISkillCaster _bleedSource;
@@ -25,6 +26,7 @@ namespace MMF.Combat
         public Vector3 GripPosition => _collider.attachedRigidbody != null ? (Vector3)_collider.attachedRigidbody.position : Position;
         public void BeginGrip(GripCast grip, Vector3 delta, float duration, Action completed)
         {
+            if (_monster.Enemy != null && _monster.Enemy.Immovable) return;
             DisplaceTracked(delta, duration, completed);
             HeldBy = grip;
             _moveStart = GripPosition;
@@ -48,7 +50,12 @@ namespace MMF.Combat
         public float MovementSpeedMultiplier => IsSlowed ? 1 - _slowPercent / 100 : 1;
         public float BleedRemaining { get; private set; }
         public bool IsBleeding => BleedRemaining > 0;
-        private void Awake() { _monster = GetComponent<Monster>(); _collider = GetComponent<Collider2D>(); }
+        private void Awake()
+        {
+            _monster = GetComponent<Monster>();
+            _collider = GetComponent<Collider2D>();
+            _brain = GetComponent<EnemyBrain>();
+        }
         private void OnEnable() { _pendingDamage = 0; Active.Add(this); }
         private void OnDisable()
         {
@@ -57,14 +64,23 @@ namespace MMF.Combat
             _bleedProgress = _bleedPending = _moveDuration = 0; _completed = null; _bleedSource = null;
         }
         public void ApplyDamage(float amount, ISkillCaster source)
+            => ReceiveDamage(amount, source, true);
+
+        private void ReceiveDamage(float amount, ISkillCaster source, bool direct)
         {
             if (!IsAlive || !float.IsFinite(amount) || amount <= 0) return;
+            if (direct && _brain != null) _brain.OnWeaponHit(source);
             _pendingDamage = Mathf.Min(CurrentHp, _pendingDamage + amount);
             int points = Mathf.FloorToInt(_pendingDamage); _pendingDamage -= points;
             _monster.TakeHit(points, source == null ? Vector2.zero : (Vector2)(Position - source.Position));
         }
         public void Flash(float seconds) => _monster.Flash(seconds);
-        public void ApplyStun(float duration) { if (float.IsFinite(duration) && duration > 0) StunRemaining = duration; }
+        public void ApplyStun(float duration)
+        {
+            if (!float.IsFinite(duration) || duration <= 0) return;
+            StunRemaining = duration;
+            _brain?.Interrupt();
+        }
         public void ApplySlow(float reductionPercent, float duration)
         {
             if (!float.IsFinite(reductionPercent) || reductionPercent <= 0 || reductionPercent > 100 || !float.IsFinite(duration) || duration <= 0) return;
@@ -79,6 +95,8 @@ namespace MMF.Combat
         public void Displace(Vector3 delta, float duration) => DisplaceTracked(delta, duration, null);
         public void DisplaceTracked(Vector3 delta, float duration, Action completed)
         {
+            if (_monster.Enemy != null && _monster.Enemy.Immovable) return;
+            _brain?.Interrupt();
             if (HeldBy != null) ReleaseGrip();
             _burst = false;
             _moveStart = Position; _moveEnd = Position + new Vector3(delta.x, delta.y, 0);
@@ -103,7 +121,7 @@ namespace MMF.Combat
                 float active = Mathf.Min(dt, BleedRemaining); _bleedProgress += active; _bleedPending += active * _bleedRate;
                 BleedRemaining = Mathf.Max(0, BleedRemaining - active);
                 if (_bleedProgress >= 1 || !IsBleeding)
-                { float damage = _bleedPending; _bleedProgress = _bleedPending = 0; ApplyDamage(damage, _bleedSource); }
+                { float damage = _bleedPending; _bleedProgress = _bleedPending = 0; ReceiveDamage(damage, _bleedSource, false); }
             }
             if (!IsAlive || _moveDuration <= 0) return;
             _moveElapsed = Mathf.Min(_moveDuration, _moveElapsed + dt);

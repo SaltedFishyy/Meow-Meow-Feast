@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-18 · 合并队友 12-16 推到 main 的夹子改动
+
+**做了什么**（你决定"用队友的"）
+- 队友 12-16 直接往 `main` 推了 `2308729 Update weapon tool and weapons`，只改了夹子技能数据（`main` 上旧名字 `Tongs.asset`，`gameplay` 上已改名 `Skill_Tongs.asset`，同一个 GUID）：攻击方式 `attackMode` 1→0，去掉一段释放、一个额外攻击和 4 个效果。说明里的"武器工具"没有代码改动。
+- 把 `origin/main` 合并进 `gameplay`。夹子数据冲突，整份用队友版，只把文件内名字 `m_Name` 改回 `Skill_Tongs`（和文件名一致，避免 Unity 警告）。`gameplay` 上之前对夹子的改动被队友版盖掉。
+- 你本地调的夹子伤害 5 合并前存进了 stash（`user local Tongs damage 5 before merging teammate main 12-16`），没有丢；现在夹子伤害是队友版的 2。
+
+**检查**
+- Unity 重新导入夹子数据没有错误和警告；Play 里夹子左键打团子 10→8，没有报错。
+
+---
+
 ## 2026-12-18 · T018 · 整理：删掉旧的"物品武器挥砍"代码
 
 **做了什么**（Codex 编写，Claude 审查，一次通过；整理任务，行为不变）

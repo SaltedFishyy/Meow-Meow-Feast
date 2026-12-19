@@ -1,21 +1,25 @@
+using MMF.Combat;
 using MMF.Player;
 using MMF.Truck;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace MMF.UI
 {
-    /// <summary>Pauses a failed run and reloads its scene on restart input.</summary>
+    /// <summary>Pauses a finished run and reloads its scene on restart input.</summary>
     public sealed class GameOverScreen : MonoBehaviour
     {
         [SerializeField] private TruckHealth _health = null;
+        [SerializeField] private PurifyGoal _goal = null;
+        [SerializeField] private Text _title = null;
         [SerializeField] private PlayerInputReader _playerInput = null;
         [SerializeField] private InputActionAsset _controls = null;
         [SerializeField] private GameObject _overlay = null;
 
         private InputAction _restart;
-        private bool _failed;
+        private bool _ended;
 
         private void Awake()
         {
@@ -25,18 +29,25 @@ namespace MMF.UI
 
         private void OnEnable()
         {
-            _health.Destroyed += Show;
+            _health.Destroyed += ShowDefeat;
+            _goal.Completed += ShowVictory;
         }
 
         private void OnDisable()
         {
-            _health.Destroyed -= Show;
+            _health.Destroyed -= ShowDefeat;
+            _goal.Completed -= ShowVictory;
             _restart.Disable();
         }
 
-        private void Show()
+        private void ShowDefeat() => Show("失败");
+        private void ShowVictory() => Show("胜利");
+
+        private void Show(string title)
         {
-            _failed = true;
+            if (_ended) return;
+            _ended = true;
+            _title.text = title;
             Time.timeScale = 0f;
             _playerInput.enabled = false;
             _overlay.SetActive(true);
@@ -53,7 +64,7 @@ namespace MMF.UI
         {
             _restart.performed -= Restart;
             _restart.Dispose();
-            if (_failed) Time.timeScale = 1f;
+            if (_ended) Time.timeScale = 1f;
         }
     }
 }

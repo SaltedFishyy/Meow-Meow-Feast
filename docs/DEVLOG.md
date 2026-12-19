@@ -4,6 +4,43 @@
 
 ---
 
+## 2026-12-18 · T020 · 武器子弹抬到身体高度 + 脚下影子
+
+**为什么**：用户说子弹看起来会穿过敌人。查了：命中判定没问题（队友的武器工具按整段路线检查，只看敌人脚下一圈）；是子弹显示成贴地的方块、`sortingOrder = 20` 永远画在最上面，从敌人脚后擦过时在屏幕上划过敌人身体。
+
+**做了什么**（Codex 编写，Claude 审查，一次通过）
+- 新增 `Data/VisualTuning`（数值窗口"画面"组），只有"子弹高度"，默认 0.4 🟡；Play 中改了，飞行中的子弹也马上变。
+- `WorkshopWeaponView`：子弹改用 `UprightVisual.Create` 立起来面向镜头、脚下平铺影子，排序和角色同一套（按地面 Y）；图片再往上抬"子弹高度"。根物体仍在地面判定位置。范围外框不变。
+- `WorkshopWeaponController`：加 `_visualTuning`、`_shadowSprite` 两个序列化引用，传给 view。
+- 生成器：缺失时创建 `VisualTuning.asset`，并在玩家身上建 `WorkshopWeaponController` 填好引用（以前是 `PlayerAttack` 运行时补加，现在场景里就有，`PlayerAttack` 会直接拿到）。
+- 没改 `UprightVisual`、命中判定、`LocalPackages/`。
+
+**审查 / 实测**
+- 编译 0 错误 0 警告；场景生成 3 次，两个新引用都不为空、玩家身上只有 1 个 `WorkshopWeaponController`；EditMode 77 个测试全部通过。
+- Play：对团子打一发，子弹根物体在地面 (2.00, -7.50)，图片抬高约 0.5（0.4 高度 + 子弹半径），屏幕上高出约 18 像素；SortingGroup order 2，和角色一样。Play 中没有报错。
+- 遮挡效果没有截图看，等用户试玩确认。
+
+**遗留**
+- 跑测试时控制台有一条 `WeaponWorkshopWindow.cs:108` 的 `MissingReferenceException`（武器工坊窗口开着时测试销毁了 `SkillDefinition`），和 T020 无关，以前就有。
+
+---
+
+## 2026-12-18 · T019a · 一局能赢：净化够顾客就胜利，顶部显示进度
+
+**做了什么**（Codex 编写，Claude 审查，一次通过）
+- 新增 `Combat/PurifyGoal`：数净化了几个顾客（`Current`）、目标（`Target`，读数值），有 `Changed`、`Completed` 事件（够数时只触发一次）。被打死的顾客不算。
+- `CustomerSpawner` 加 `CustomerPurified` 事件，只在顾客净化完成时触发（被打死不触发）。
+- `CustomerTuning`（"顾客"组）加"净化几个顾客算赢"，默认 5 🟡。Play 中改了立刻生效。
+- 新增 `UI/PurifyProgressLabel`：顶部餐车血条正下方显示"已净化 x/5"，字号和颜色跟血条文字一样。
+- `GameOverScreen`：赢或输都显示同一个遮罩，标题写"胜利"或"失败"；先触发的算数，之后不再改。按 R 重开不变。
+- 生成器：建 `PurifyGoal`、进度文字，填结束画面的新引用。新增 EditMode 测试 `PurifyGoalTests`（数到目标时 `Completed` 只触发一次）。
+
+**审查 / 实测**
+- 编译 0 错误 0 警告；场景生成 3 次，引用 245 个、空 0 个；EditMode 77 个测试全部通过。
+- Play：开局"已净化 0/5"；真的喂一个顾客，顾客消失后变成 1/5；再补 4 次净化，游戏停住、显示"胜利 / 按 R 重新开始"；胜利后餐车再被打也不会变成"失败"。另开一局把餐车打爆，照旧显示"失败"。没有报错。
+
+---
+
 ## 2026-12-18 · 合并队友 12-16 推到 main 的夹子改动
 
 **做了什么**（你决定"用队友的"）

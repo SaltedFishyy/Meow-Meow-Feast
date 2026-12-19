@@ -11,6 +11,8 @@ namespace MMF.Combat
     [DisallowMultipleComponent]
     public sealed class WorkshopWeaponController : MonoBehaviour, ISkillCaster, ISkillTarget, IHealable, ISkillClock, ITargetProvider
     {
+        [SerializeField] private VisualTuning _visualTuning = null;
+        [SerializeField] private Sprite _shadowSprite = null;
         private WorkshopLoadout _loadout;
         private SkillDefinition _weapon;
         private SkillExecutor _executor;
@@ -59,7 +61,7 @@ namespace MMF.Combat
             _input = GetComponent<PlayerInputReader>(); _interactor = GetComponent<PlayerInteractor>();
             _collider = GetComponent<Collider2D>();
             _executor = new SkillExecutor(this, this); _release = new SkillReleaseSession(_executor);
-            var visuals = gameObject.AddComponent<WorkshopWeaponView>(); visuals.Bind(_executor);
+            var visuals = gameObject.AddComponent<WorkshopWeaponView>(); visuals.Bind(_executor, _visualTuning, _shadowSprite);
             var feedback = gameObject.AddComponent<PlaygroundHitFeedback>(); feedback.Bind(_executor, Camera.main);
             gameObject.AddComponent<WorkshopAttackPreview>().Bind(this);
             RefreshWeapon();

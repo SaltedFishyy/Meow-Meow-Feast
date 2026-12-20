@@ -1,4 +1,4 @@
-using MMF.Combat;
+using MMF.Run;
 using MMF.Player;
 using MMF.Truck;
 using UnityEngine;
@@ -12,7 +12,7 @@ namespace MMF.UI
     public sealed class GameOverScreen : MonoBehaviour
     {
         [SerializeField] private TruckHealth _health = null;
-        [SerializeField] private PurifyGoal _goal = null;
+        [SerializeField] private RunController _run = null;
         [SerializeField] private Text _title = null;
         [SerializeField] private PlayerInputReader _playerInput = null;
         [SerializeField] private InputActionAsset _controls = null;
@@ -30,18 +30,18 @@ namespace MMF.UI
         private void OnEnable()
         {
             _health.Destroyed += ShowDefeat;
-            _goal.Completed += ShowVictory;
+            _run.RunCompleted += ShowVictory;
         }
 
         private void OnDisable()
         {
             _health.Destroyed -= ShowDefeat;
-            _goal.Completed -= ShowVictory;
+            _run.RunCompleted -= ShowVictory;
             _restart.Disable();
         }
 
         private void ShowDefeat() => Show("失败");
-        private void ShowVictory() => Show("胜利");
+        private void ShowVictory() => Show("通关");
 
         private void Show(string title)
         {

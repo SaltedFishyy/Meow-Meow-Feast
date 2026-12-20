@@ -1,7 +1,6 @@
 using System;
 using System.Reflection;
 using MMF.Combat;
-using MMF.Data;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -10,10 +9,10 @@ namespace MMF.Tests
 {
     public sealed class PurifyGoalTests
     {
-        [Test]
-        public void CompletedFiresOnlyOnceAtTarget()
+        [TestCase(5)]
+        [TestCase(6)]
+        public void CompletedFiresOnlyOncePerStation(int target)
         {
-            var tuning = ScriptableObject.CreateInstance<CustomerTuning>();
             var root = new GameObject();
             root.SetActive(false);
             try
@@ -22,7 +21,6 @@ namespace MMF.Tests
                 var goal = root.AddComponent<PurifyGoal>();
                 var data = new SerializedObject(goal);
                 data.FindProperty("_spawner").objectReferenceValue = spawner;
-                data.FindProperty("_tuning").objectReferenceValue = tuning;
                 data.ApplyModifiedPropertiesWithoutUndo();
                 typeof(PurifyGoal).GetMethod("OnEnable", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(goal, null);
                 int completed = 0;
@@ -31,7 +29,11 @@ namespace MMF.Tests
                     .GetField("CustomerPurified", BindingFlags.Instance | BindingFlags.NonPublic)
                     .GetValue(spawner);
 
-                Assert.AreEqual(5, goal.Target);
+                int changed = 0;
+                goal.Changed += () => changed++;
+                goal.StartStation(target);
+                Assert.AreEqual(1, changed);
+                Assert.AreEqual(target, goal.Target);
                 Assert.AreEqual(0, goal.Current);
                 for (int i = 1; i < goal.Target; i++)
                 {
@@ -43,11 +45,19 @@ namespace MMF.Tests
                 Assert.AreEqual(1, completed);
                 purified();
                 Assert.AreEqual(1, completed);
+
+                int nextTarget = target == 5 ? 6 : 5;
+                goal.StartStation(nextTarget);
+                Assert.AreEqual(0, goal.Current);
+                Assert.AreEqual(nextTarget, goal.Target);
+                for (int i = 0; i < nextTarget; i++) purified();
+                Assert.AreEqual(2, completed);
+                purified();
+                Assert.AreEqual(2, completed);
             }
             finally
             {
                 UnityEngine.Object.DestroyImmediate(root);
-                UnityEngine.Object.DestroyImmediate(tuning);
             }
         }
     }

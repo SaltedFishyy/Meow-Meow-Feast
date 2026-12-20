@@ -42,6 +42,21 @@ namespace MMF.Combat
             customer.Monster.Died += RemoveCustomer;
         }
 
+        /// <summary>Removes spawned customers and restarts the first arrival delay.</summary>
+        public void ClearAll()
+        {
+            foreach (Customer customer in GetComponentsInChildren<Customer>(true))
+            {
+                if (customer == _template) continue;
+                customer.gameObject.SetActive(false);
+                RemoveCustomer(customer.Monster);
+            }
+            _activeCount = 0;
+            _nextPoint = 0;
+            _elapsed = 0f;
+            _hasSpawned = false;
+        }
+
         private void OnPurified(Monster monster)
         {
             RemoveCustomer(monster);

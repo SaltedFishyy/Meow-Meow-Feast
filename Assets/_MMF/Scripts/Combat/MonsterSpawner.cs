@@ -13,6 +13,22 @@ namespace MMF.Combat
         [SerializeField] private Collider2D[] _playerColliders = null;
         private float[] _remaining;
 
+        /// <summary>Scales respawn delays for subsequent deaths.</summary>
+        public float RespawnMultiplier { get; set; } = 1f;
+
+        /// <summary>Restores all monsters at their spawn points without triggering deaths.</summary>
+        public void ResetAll()
+        {
+            for (int i = 0; i < _monsters.Length; i++)
+            {
+                _remaining[i] = 0f;
+                Monster monster = _monsters[i];
+                monster.gameObject.SetActive(false);
+                monster.transform.position = _spawnPoints[i].position;
+                monster.gameObject.SetActive(true);
+            }
+        }
+
         private void Awake()
         {
             if (TryGetComponent<EnemyEncounter>(out var encounter))
@@ -41,7 +57,8 @@ namespace MMF.Combat
             for (int i = 0; i < _monsters.Length; i++)
                 if (_monsters[i] == monster)
                 {
-                    _remaining[i] = monster.Enemy != null ? monster.Enemy.RespawnDelay : _definition.RespawnDelay;
+                    _remaining[i] = (monster.Enemy != null ? monster.Enemy.RespawnDelay : _definition.RespawnDelay)
+                        * RespawnMultiplier;
                     return;
                 }
         }

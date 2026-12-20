@@ -1,22 +1,19 @@
 using System;
-using MMF.Data;
 using UnityEngine;
 
 namespace MMF.Combat
 {
-    /// <summary>Tracks completed purifications for this run.</summary>
+    /// <summary>Tracks completed purifications for this station.</summary>
     public sealed class PurifyGoal : MonoBehaviour
     {
         [SerializeField] private CustomerSpawner _spawner = null;
-        [SerializeField] private CustomerTuning _tuning = null;
-        private int _lastTarget;
         private bool _completed;
 
-        /// <summary>Customers purified this run.</summary>
+        /// <summary>Customers purified this station.</summary>
         public int Current { get; private set; }
 
-        /// <summary>Live target from customer tuning.</summary>
-        public int Target => _tuning.PurifyGoal;
+        /// <summary>Target for the current station.</summary>
+        public int Target { get; private set; } = 1;
 
         /// <summary>Raised when the count or target changes.</summary>
         public event Action Changed;
@@ -26,7 +23,6 @@ namespace MMF.Combat
 
         private void OnEnable()
         {
-            _lastTarget = Target;
             _spawner.CustomerPurified += CountPurification;
         }
 
@@ -35,23 +31,20 @@ namespace MMF.Combat
             _spawner.CustomerPurified -= CountPurification;
         }
 
-        private void Update()
+        /// <summary>Resets progress and publishes the new station target.</summary>
+        public void StartStation(int target)
         {
-            if (!_completed && Target != _lastTarget)
-                Refresh();
+            Current = 0;
+            Target = target;
+            _completed = false;
+            Changed?.Invoke();
         }
 
         private void CountPurification()
         {
             if (_completed) return;
             Current++;
-            Refresh();
-        }
-
-        private void Refresh()
-        {
-            _lastTarget = Target;
-            _completed = Current >= _lastTarget;
+            _completed = Current >= Target;
             Changed?.Invoke();
             if (_completed) Completed?.Invoke();
         }

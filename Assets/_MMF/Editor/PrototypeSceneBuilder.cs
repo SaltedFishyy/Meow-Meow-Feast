@@ -4,6 +4,7 @@ using MMF.Combat;
 using MMF.Cooking;
 using MMF.Player;
 using MMF.Data;
+using MMF.Run;
 using MMF.UI;
 using MMF.Truck;
 using UnityEditor;
@@ -110,10 +111,10 @@ namespace MMF.Editor
             PlayerAttack attack = backpack.gameObject.AddComponent<PlayerAttack>();
             SetReference(attack, "_truck", truck);
             var workshop = backpack.gameObject.AddComponent<WorkshopWeaponController>();
-            LoadRunTuning();
+            RunTuning runTuning = LoadRunTuning();
             SetReference(workshop, "_visualTuning", LoadVisualTuning());
             SetReference(workshop, "_shadowSprite", AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
-            PurifyGoal goal = CreateMonsters(sprite, truck, backpack, arena);
+            PurifyGoal goal = CreateMonsters(sprite, truck, backpack, arena, out MonsterSpawner monsters);
             FollowCamera follow = camera.gameObject.AddComponent<FollowCamera>();
             SetReference(follow, "_tuning", cameraTuning);
             SetReference(follow, "_target", backpack.transform);
@@ -123,9 +124,18 @@ namespace MMF.Editor
             CreatePlayerHealthBar(row.parent, backpack.GetComponent<PlayerHealth>());
             CreateTruckHealthBar(row.parent, truck.GetComponent<TruckHealth>(), goal);
             CreateFrying(sprite, backpack, truck, row, camera);
-            CreateRouteMap(row.parent);
-            CreateGameOverScreen(row.parent, truck.GetComponent<TruckHealth>(),
-                backpack.GetComponent<PlayerInputReader>(), controls, goal);
+            RouteMapView view = CreateRouteMap(row.parent);
+            TruckHealth health = truck.GetComponent<TruckHealth>();
+            PlayerInputReader playerInput = backpack.GetComponent<PlayerInputReader>();
+            RunController run = new GameObject("Run").AddComponent<RunController>();
+            SetReference(run, "_tuning", runTuning);
+            SetReference(run, "_goal", goal);
+            SetReference(run, "_customers", goal.GetComponent<CustomerSpawner>());
+            SetReference(run, "_monsters", monsters);
+            SetReference(run, "_view", view);
+            SetReference(run, "_truck", health);
+            SetReference(run, "_playerInput", playerInput);
+            CreateGameOverScreen(row.parent, health, playerInput, controls, run);
             SetReference(arena, "_backpackRow", row);
             Canvas.ForceUpdateCanvases();
             arena.RefreshLayout();
@@ -184,7 +194,8 @@ namespace MMF.Editor
             SetReference(visual, "_shader", AssetDatabase.LoadAssetAtPath<Shader>(Root + "/Art/TruckUnlit.shader"));
             return truck;
         }
-        private static PurifyGoal CreateMonsters(Sprite sprite, TruckArea truck, PlayerBackpack player, MapBounds arena)
+        private static PurifyGoal CreateMonsters(Sprite sprite, TruckArea truck, PlayerBackpack player, MapBounds arena,
+            out MonsterSpawner spawner)
         {
             EnsureFolder(Root + "/Data/Monsters");
             string path = Root + "/Data/Monsters/CursedDumpling.asset";
@@ -196,7 +207,7 @@ namespace MMF.Editor
             }
             DropTable drops = LoadMonsterDrops();
             BackpackTuning backpackTuning = LoadBackpackTuning();
-            MonsterSpawner spawner = new GameObject("Monster Spawner").AddComponent<MonsterSpawner>();
+            spawner = new GameObject("Monster Spawner").AddComponent<MonsterSpawner>();
             SetReference(spawner, "_definition", definition);
             SerializedObject truckData = new SerializedObject(truck);
             SerializedProperty doors = truckData.FindProperty("_doorBlockers");
@@ -315,7 +326,6 @@ namespace MMF.Editor
             }
             spawnData.ApplyModifiedPropertiesWithoutUndo();
             PurifyGoal goal = spawner.gameObject.AddComponent<PurifyGoal>();
-            SetReference(goal, "_tuning", tuning);
             SetReference(goal, "_spawner", spawner);
             return goal;
         }
@@ -742,7 +752,7 @@ namespace MMF.Editor
             SetReference(display, "_healthLabel", label);
         }
 
-        private static void CreateRouteMap(Transform canvas)
+        private static RouteMapView CreateRouteMap(Transform canvas)
         {
             RectTransform overlay = UiRect("Route Map Overlay", canvas, Vector2.zero, Vector2.zero);
             overlay.anchorMin = Vector2.zero;
@@ -765,10 +775,11 @@ namespace MMF.Editor
             SetReference(view, "_overlay", overlay.gameObject);
             SetReference(view, "_progress", progress);
             SetReference(view, "_graph", graph);
+            return view;
         }
 
         private static void CreateGameOverScreen(Transform canvas, TruckHealth health,
-            PlayerInputReader playerInput, InputActionAsset controls, PurifyGoal goal)
+            PlayerInputReader playerInput, InputActionAsset controls, RunController run)
         {
             RectTransform overlay = UiRect("Game Over Overlay", canvas, Vector2.zero, Vector2.zero);
             overlay.anchorMin = Vector2.zero;
@@ -783,7 +794,7 @@ namespace MMF.Editor
 
             GameOverScreen screen = canvas.gameObject.AddComponent<GameOverScreen>();
             SetReference(screen, "_health", health);
-            SetReference(screen, "_goal", goal);
+            SetReference(screen, "_run", run);
             SetReference(screen, "_title", title);
             SetReference(screen, "_playerInput", playerInput);
             SetReference(screen, "_controls", controls);

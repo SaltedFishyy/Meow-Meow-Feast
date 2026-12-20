@@ -1,3 +1,4 @@
+using System;
 using MMF.Camp;
 using MMF.Data;
 using UnityEngine;
@@ -19,12 +20,36 @@ namespace MMF.UI
         }
 
         [SerializeField] private CampTuning _tuning;
+        [SerializeField] private GameObject _panel;
+        [SerializeField] private CampStation _campfire;
         [SerializeField] private Text _coins;
         [SerializeField] private Row[] _rows;
         [SerializeField] private Button _depart;
         [SerializeField] private Button _reset;
 
         private CampSave _save;
+
+        /// <summary>Whether the upgrade panel is visible.</summary>
+        public bool IsOpen => _panel.activeSelf;
+
+        /// <summary>Raised when the upgrade panel changes visibility.</summary>
+        public event Action<bool> OpenChanged;
+
+        private void OnEnable() => _campfire.Used += Open;
+        private void OnDisable() => _campfire.Used -= Open;
+
+        /// <summary>Shows the campfire upgrades.</summary>
+        public void Open() => SetOpen(true);
+
+        /// <summary>Hides upgrades while keeping the balance visible.</summary>
+        public void Close() => SetOpen(false);
+
+        private void SetOpen(bool open)
+        {
+            if (IsOpen == open) return;
+            _panel.SetActive(open);
+            OpenChanged?.Invoke(open);
+        }
 
 #if UNITY_EDITOR
         private int _tuningVersion;
@@ -37,8 +62,11 @@ namespace MMF.UI
         }
 
         /// <summary>Assigns scene references during generation.</summary>
-        public void Configure(CampTuning tuning, Text coins, Row[] rows, Button depart, Button reset)
+        public void Configure(CampTuning tuning, Text coins, Row[] rows, Button depart, Button reset,
+            GameObject panel, CampStation campfire)
         {
+            _panel = panel;
+            _campfire = campfire;
             _tuning = tuning;
             _coins = coins;
             _rows = rows;

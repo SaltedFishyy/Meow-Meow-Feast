@@ -33,7 +33,7 @@ namespace MMF.Editor
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.1f, 0.12f, 0.13f);
             var tuning = LoadTuning();
-            BuildWorld(camera, tuning);
+            var campfire = BuildWorld(camera, tuning, out var input);
 
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             var canvas = new GameObject("Camp", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -41,9 +41,15 @@ namespace MMF.Editor
             var scaler = canvas.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1280, 720);
-            Transform root = canvas.transform;
-            Label(root, "营地", 0, 285, 48);
-            Text coins = Label(root, "猫币", 0, 212, 30);
+            Text coins = Label(canvas.transform, "猫币", 0, 0, 30);
+            coins.alignment = TextAnchor.MiddleLeft;
+            var balance = coins.rectTransform;
+            balance.anchorMin = balance.anchorMax = balance.pivot = Vector2.up;
+            balance.anchoredPosition = new Vector2(24, -8);
+            var root = Rect(canvas.transform, "Panel", 0, 0, 920);
+            root.sizeDelta = new Vector2(920, 560);
+            root.gameObject.AddComponent<Image>().color = new Color(0.06f, 0.09f, 0.1f, 0.9f);
+            Label(root, "篝火", 0, 212, 48);
             var rows = new[]
             {
                 CreateRow(root, UpgradeKind.PlayerHealth, "玩家血量", 112),
@@ -51,10 +57,19 @@ namespace MMF.Editor
                 CreateRow(root, UpgradeKind.TruckHealth, "餐车血量", -48),
                 CreateRow(root, UpgradeKind.WeaponDamage, "武器伤害", -128)
             };
-            Button depart = CreateButton(root, "出发", -120, -252);
-            Button reset = CreateButton(root, "重置存档", 120, -252);
-            canvas.AddComponent<CampMenu>().Configure(tuning, coins, rows, depart, reset);
-            canvas.SetActive(false);
+            Button depart = CreateButton(root, "出发", 0, -216);
+            Button reset = CreateButton(root, "重置存档", 370, -232);
+            reset.GetComponent<RectTransform>().sizeDelta = new Vector2(128, 44);
+            reset.GetComponentInChildren<Text>().fontSize = 20;
+            var menu = canvas.AddComponent<CampMenu>();
+            menu.Configure(tuning, coins, rows, depart, reset, root.gameObject, campfire);
+            root.gameObject.SetActive(false);
+            SetReference(input, "_menu", menu);
+            var inputData = new SerializedObject(input);
+            var stations = inputData.FindProperty("_stations");
+            stations.arraySize = 1;
+            stations.GetArrayElementAtIndex(0).objectReferenceValue = campfire;
+            inputData.ApplyModifiedPropertiesWithoutUndo();
 
             if (!EditorSceneManager.SaveScene(scene, CampPath)) return;
             EditorBuildSettings.scenes = new[]
@@ -64,7 +79,7 @@ namespace MMF.Editor
             };
         }
 
-        private static void BuildWorld(Camera camera, CampTuning tuning)
+        private static CampStation BuildWorld(Camera camera, CampTuning tuning, out CampPlayerInput input)
         {
             Vector2 size = new Vector2(tuning.CampWidth, tuning.CampHeight);
             Vector2 half = size * 0.5f;
@@ -88,8 +103,22 @@ namespace MMF.Editor
             AddWall("Bottom", bounds, Vector2.down * (half.y + 0.5f), new Vector2(size.x, 1f));
 
             var fire = new GameObject("Campfire");
-            CreateUprightVisual(fire.transform, "Flame", square, new Color(1f, 0.36f, 0.06f));
-            fire.AddComponent<BoxCollider2D>();
+            var flame = CreateUprightVisual(fire.transform, "Flame", square, new Color(1f, 0.36f, 0.06f));
+            var collider = fire.AddComponent<BoxCollider2D>();
+            var prompt = new GameObject("Upgrade Prompt").AddComponent<TextMesh>();
+            prompt.transform.SetParent(flame.transform.parent, false);
+            prompt.transform.localPosition = Vector3.up * 1.1f;
+            prompt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var renderer = prompt.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = prompt.font.material;
+            renderer.sortingOrder = 6;
+            prompt.anchor = TextAnchor.MiddleCenter;
+            prompt.alignment = TextAlignment.Center;
+            prompt.color = Color.white;
+            prompt.fontSize = 64;
+            prompt.characterSize = 0.08f;
+            prompt.text = "按 E 升级";
+            prompt.gameObject.SetActive(false);
 
             var truck = new GameObject("Truck");
             Vector2 truckSize = new Vector2(6f, 3.5f);
@@ -97,7 +126,13 @@ namespace MMF.Editor
             var visual = CreateUprightVisual(truck.transform, "Truck Visual", square, new Color(0.15f, 0.17f, 0.22f));
             visual.transform.localScale = new Vector3(truckSize.x, truckSize.y, 1f);
             truck.AddComponent<BoxCollider2D>().size = truckSize;
-            BuildPlayer(square);
+            input = BuildPlayer(square);
+            var station = fire.AddComponent<CampStation>();
+            SetReference(station, "_tuning", tuning);
+            SetReference(station, "_collider", collider);
+            SetReference(station, "_player", input.transform);
+            SetReference(station, "_prompt", prompt.gameObject);
+            return station;
         }
 
         private static void AddWall(string name, Transform parent, Vector2 position, Vector2 size)
@@ -107,7 +142,7 @@ namespace MMF.Editor
             wall.size = size;
         }
 
-        private static void BuildPlayer(Sprite square)
+        private static CampPlayerInput BuildPlayer(Sprite square)
         {
             var player = new GameObject("Player");
             player.transform.position = new Vector2(-1.5f, -1.5f);
@@ -120,7 +155,9 @@ namespace MMF.Editor
             player.AddComponent<BoxCollider2D>();
             SetReference(player.AddComponent<PlayerMovement>(), "_tuning", LoadPlayerTuning());
             var controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/_MMF/Input/MMFControls.inputactions");
-            SetReference(player.AddComponent<CampPlayerInput>(), "_controls", controls);
+            var input = player.AddComponent<CampPlayerInput>();
+            SetReference(input, "_controls", controls);
+            return input;
         }
 
         private static CampTuning LoadTuning()

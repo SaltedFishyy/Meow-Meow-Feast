@@ -1,4 +1,5 @@
 using System.IO;
+using MMF.Camp;
 using MMF.Core;
 using MMF.Combat;
 using MMF.Cooking;
@@ -123,6 +124,12 @@ namespace MMF.Editor
             RectTransform row = CreateBackpackContent(sprite, backpack, camera);
             CreatePlayerHealthBar(row.parent, backpack.GetComponent<PlayerHealth>());
             RunController run = new GameObject("Run").AddComponent<RunController>();
+            RunCoins coins = run.gameObject.AddComponent<RunCoins>();
+            SetReference(coins, "_tuning", LoadCampTuning());
+            SetReference(coins, "_customers", goal.GetComponent<CustomerSpawner>());
+            SetReference(coins, "_goal", goal);
+            SetReference(coins, "_run", run);
+            SetReference(coins, "_truck", truck.GetComponent<TruckHealth>());
             CreateTruckHealthBar(row.parent, truck.GetComponent<TruckHealth>(), goal, run);
             CreateFrying(sprite, backpack, truck, row, camera);
             RouteMapView view = CreateRouteMap(row.parent);
@@ -537,6 +544,19 @@ namespace MMF.Editor
             return tuning;
         }
 
+        private static CampTuning LoadCampTuning()
+        {
+            EnsureFolder(Root + "/Data/Tuning");
+            string path = Root + "/Data/Tuning/CampTuning.asset";
+            CampTuning tuning = AssetDatabase.LoadAssetAtPath<CampTuning>(path);
+            if (tuning != null) return tuning;
+            if (File.Exists(path))
+                throw new System.InvalidOperationException("Cannot load existing tuning asset: " + path);
+            tuning = ScriptableObject.CreateInstance<CampTuning>();
+            AssetDatabase.CreateAsset(tuning, path);
+            return tuning;
+        }
+
         private static VisualTuning LoadVisualTuning()
         {
             EnsureFolder(Root + "/Data/Tuning");
@@ -753,6 +773,14 @@ namespace MMF.Editor
             SetReference(display, "_goal", goal);
             SetReference(display, "_healthLabel", label);
             SetReference(display, "_run", run);
+
+            Text coins = UiText("Coin Label", progress.transform, progress.rectTransform.sizeDelta, Vector2.zero, label.fontSize);
+            coins.rectTransform.anchorMin = Vector2.zero;
+            coins.rectTransform.anchorMax = Vector2.right;
+            coins.rectTransform.pivot = new Vector2(0.5f, 1f);
+            CoinLabel coinLabel = coins.gameObject.AddComponent<CoinLabel>();
+            SetReference(coinLabel, "_coins", run.GetComponent<RunCoins>());
+            SetReference(coinLabel, "_healthLabel", label);
         }
 
         private static RouteMapView CreateRouteMap(Transform canvas)

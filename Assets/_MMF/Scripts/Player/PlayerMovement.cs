@@ -31,6 +31,7 @@ namespace MMF.Player
         private bool _blocked;
         private bool _hitReactionControlsMovement;
         private float _speedMultiplier = 1f;
+        private float _upgradeSpeedMultiplier = 1f;
 
         /// <summary>Current movement intent, or zero while movement is blocked.</summary>
         public Vector2 MoveDirection => (_blocked || _hitReactionControlsMovement) ? Vector2.zero : _moveDirection;
@@ -54,6 +55,9 @@ namespace MMF.Player
 
         /// <summary>Unmodified maximum movement speed.</summary>
         public float MaxSpeed => _tuning.MaxSpeed;
+
+        /// <summary>Sets the walking upgrade independently of temporary speed effects.</summary>
+        public void SetUpgradeSpeedMultiplier(float multiplier) => _upgradeSpeedMultiplier = multiplier;
 
         /// <summary>Sets the target speed scale without changing acceleration or input.</summary>
         public void SetSpeedMultiplier(float multiplier)
@@ -103,7 +107,7 @@ namespace MMF.Player
             if (_dash.Active) { StepDash(); return; }
             // Never feed the high dash speed into ordinary deceleration.
             if (_dashVelocity) CancelDash();
-            Vector2 targetVelocity = _moveDirection * (_tuning.MaxSpeed * _speedMultiplier);
+            Vector2 targetVelocity = _moveDirection * (_tuning.MaxSpeed * _speedMultiplier * _upgradeSpeedMultiplier);
             float duration = _moveDirection.sqrMagnitude > 0f
                 ? _tuning.AccelerationTime : _tuning.DecelerationTime;
             _body.linearVelocity = duration <= 0f

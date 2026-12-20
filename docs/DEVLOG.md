@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-19 · T027c 营地升级在局里生效
+
+**做了什么**
+- `CampTuning` 加 4 个每级数值（玩家血 +1 格、速度 +10%、车血 +20、武器伤害 +10%，🟡）。
+- `Scripts/Camp/CampBonuses.cs`（纯算加成）、`Scripts/Camp/CampUpgradeApplier.cs`（"Run" 物体上，`DefaultExecutionOrder(-200)`，开局读一次存档并设置）。
+- 小入口：`PlayerHealth` / `TruckHealth.SetBonusMaxHealth`（开局和复活都按加成后的最大血）；`PlayerMovement.SetUpgradeSpeedMultiplier`（和蓄力 / 推人的减速相乘，互不覆盖）；`WorkshopWeaponController.DamageMultiplier`；`MonsterSkillTarget.ReceiveDamage` 对玩家武器来源乘倍数（含流血）。没动队友的武器包。
+- 生成器接好；新测试 `CampBonusesTests`。
+
+**审查 / 实测**
+- 编译 0 错误 0 警告；场景生成 3 次，引用 272 个、空 0 个；EditMode 222 过，3 个失败仍是队友叉子测试。
+- Play：存档（血 2 级、车 1 级、速度 1 级、伤害 3 级）→ 玩家 7/7、车 120/120、速度 ×1.1、武器打团子 10 → 13；存档全 0 → 5/5、100/100、×1、10 → 10。Console 无报错。测试存档已删。
+
+---
+
 ## 2026-12-19 · T027b 营地场景（菜单）
 
 **做了什么**

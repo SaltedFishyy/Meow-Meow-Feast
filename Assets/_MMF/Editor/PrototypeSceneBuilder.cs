@@ -125,7 +125,14 @@ namespace MMF.Editor
             CreatePlayerHealthBar(row.parent, backpack.GetComponent<PlayerHealth>());
             RunController run = new GameObject("Run").AddComponent<RunController>();
             RunCoins coins = run.gameObject.AddComponent<RunCoins>();
-            SetReference(coins, "_tuning", LoadCampTuning());
+            CampTuning campTuning = LoadCampTuning();
+            SetReference(coins, "_tuning", campTuning);
+            var upgrades = run.gameObject.AddComponent<CampUpgradeApplier>();
+            SetReference(upgrades, "_tuning", campTuning);
+            SetReference(upgrades, "_playerHealth", backpack.GetComponent<PlayerHealth>());
+            SetReference(upgrades, "_truckHealth", truck.GetComponent<TruckHealth>());
+            SetReference(upgrades, "_movement", backpack.GetComponent<PlayerMovement>());
+            SetReference(upgrades, "_weapon", workshop);
             SetReference(coins, "_customers", goal.GetComponent<CustomerSpawner>());
             SetReference(coins, "_goal", goal);
             SetReference(coins, "_run", run);

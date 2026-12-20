@@ -24,9 +24,14 @@ namespace MMF.Truck
         /// <summary>Raised once when damage reduces health to zero.</summary>
         public event Action Destroyed;
 
+        private int _bonusMaxHealth;
+
+        /// <summary>Sets the permanent bonus before health initialization.</summary>
+        public void SetBonusMaxHealth(int bonus) => _bonusMaxHealth = bonus;
+
         private void Awake()
         {
-            Max = _tuning.MaxHealth;
+            Max = _tuning.MaxHealth + _bonusMaxHealth;
             Current = Max;
         }
 

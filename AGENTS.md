@@ -20,6 +20,7 @@ Assets/_MMF/
     Combat/    player attacks, enemies, spawning, damage
     Player/    movement, interaction, carry/drop, role switching
     UI/        HUD, order panel, menus
+    Camp/      camp (between runs): save data, coins, permanent upgrades
     Data/      ScriptableObject definitions (classes only)
   Data/        ScriptableObject *assets* (recipes, ingredients, enemies, tuning)
   Prefabs/

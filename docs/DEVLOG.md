@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-19 · T030a 整理：场景生成器共用方法抽出来
+
+**做了什么**（整理任务，用户同意；行为不变）
+- 新 `Editor/SceneBuild/BuildAssets.cs`：`LoadOrCreateTuning<T>`（取代 12 处几乎一样的读数值文件代码；文件在但读不到就报错，不覆盖调过的值）、`SetReference`、`LoadPlaceholder`、`EnsureFolder`、共用路径常量。
+- 新 `Editor/SceneBuild/BuildObjects.cs`：`CreateSprite`、`CreateWall`、`CreateUprightVisual`。
+- `PrototypeSceneBuilder` 删掉这些方法（1116 → 约 880 行）；`CampSceneBuilder` 不再借 `PrototypeSceneBuilder` 的方法。
+
+**审查 / 实测**
+- 编译 0 错误 0 警告；整理前后两个场景的快照（每个物体、组件、序列化值，约 1.8 万行）**逐行一致**；EditMode 222 过，3 个失败仍是队友叉子测试。
+
+---
+
 ## 2026-12-19 · T028c 餐车按 E 出发
 
 **做了什么**

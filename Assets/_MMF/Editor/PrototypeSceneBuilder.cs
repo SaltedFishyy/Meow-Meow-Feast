@@ -15,18 +15,15 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using static MMF.Editor.BuildAssets;
+using static MMF.Editor.BuildObjects;
 
 namespace MMF.Editor
 {
     /// <summary>Builds the map, truck, follow camera and backpack prototype from source assets.</summary>
     public static class PrototypeSceneBuilder
     {
-        private const string Root = "Assets/_MMF";
         private const string ScenePath = Root + "/Scenes/Prototype.unity";
-        private const string SpritePath = Root + "/Art/Placeholder/WhiteSquare.png";
-        private const string CirclePath = Root + "/Art/Placeholder/WhiteCircle.png";
-        private const string InputPath = Root + "/Input/MMFControls.inputactions";
-        private const int TextureSize = 16;
 
         /// <summary>Rebuilds, saves and opens the prototype scene; safe to invoke repeatedly.</summary>
         [MenuItem("MMF/Build Prototype Scene")]
@@ -67,7 +64,7 @@ namespace MMF.Editor
                 return;
             }
 
-            CameraTuning cameraTuning = LoadCameraTuning();
+            CameraTuning cameraTuning = LoadOrCreateTuning<CameraTuning>("CameraTuning");
             Camera camera = CreateCamera(cameraTuning);
             Light2D light = new GameObject("Global Light 2D").AddComponent<Light2D>();
             light.lightType = Light2D.LightType.Global;
@@ -84,7 +81,7 @@ namespace MMF.Editor
 
             MapBounds arena = bounds.AddComponent<MapBounds>();
             SerializedObject arenaData = new SerializedObject(arena);
-            arenaData.FindProperty("_tuning").objectReferenceValue = LoadMapTuning();
+            arenaData.FindProperty("_tuning").objectReferenceValue = LoadOrCreateTuning<MapTuning>("MapTuning");
             arenaData.FindProperty("_camera").objectReferenceValue = camera;
             arenaData.FindProperty("_ground").objectReferenceValue = ground.transform;
             arenaData.FindProperty("_left").objectReferenceValue = left;
@@ -112,8 +109,8 @@ namespace MMF.Editor
             PlayerAttack attack = backpack.gameObject.AddComponent<PlayerAttack>();
             SetReference(attack, "_truck", truck);
             var workshop = backpack.gameObject.AddComponent<WorkshopWeaponController>();
-            RunTuning runTuning = LoadRunTuning();
-            SetReference(workshop, "_visualTuning", LoadVisualTuning());
+            RunTuning runTuning = LoadOrCreateTuning<RunTuning>("RunTuning");
+            SetReference(workshop, "_visualTuning", LoadOrCreateTuning<VisualTuning>("VisualTuning"));
             SetReference(workshop, "_shadowSprite", AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
             PurifyGoal goal = CreateMonsters(sprite, truck, backpack, arena, out MonsterSpawner monsters);
             FollowCamera follow = camera.gameObject.AddComponent<FollowCamera>();
@@ -125,7 +122,7 @@ namespace MMF.Editor
             CreatePlayerHealthBar(row.parent, backpack.GetComponent<PlayerHealth>());
             RunController run = new GameObject("Run").AddComponent<RunController>();
             RunCoins coins = run.gameObject.AddComponent<RunCoins>();
-            CampTuning campTuning = LoadCampTuning();
+            CampTuning campTuning = LoadOrCreateTuning<CampTuning>("CampTuning");
             SetReference(coins, "_tuning", campTuning);
             var upgrades = run.gameObject.AddComponent<CampUpgradeApplier>();
             SetReference(upgrades, "_tuning", campTuning);
@@ -189,7 +186,7 @@ namespace MMF.Editor
         {
             TruckArea truck = new GameObject("Truck").AddComponent<TruckArea>();
             TruckHealth health = truck.gameObject.AddComponent<TruckHealth>();
-            TruckTuning tuning = LoadTruckTuning();
+            TruckTuning tuning = LoadOrCreateTuning<TruckTuning>("TruckTuning");
             SetReference(health, "_tuning", tuning);
             SetReference(truck, "_tuning", tuning);
             SpriteRenderer floor = CreateSprite("Truck Floor", sprite, new Color(0.7f, 0.67f, 0.52f), 0);
@@ -222,7 +219,7 @@ namespace MMF.Editor
                 AssetDatabase.CreateAsset(definition, path);
             }
             DropTable drops = LoadMonsterDrops();
-            BackpackTuning backpackTuning = LoadBackpackTuning();
+            BackpackTuning backpackTuning = LoadOrCreateTuning<BackpackTuning>("BackpackTuning");
             spawner = new GameObject("Monster Spawner").AddComponent<MonsterSpawner>();
             SetReference(spawner, "_definition", definition);
             SerializedObject truckData = new SerializedObject(truck);
@@ -316,14 +313,7 @@ namespace MMF.Editor
                 square.transform.localScale = Vector3.one * 0.25f;
             }
 
-            EnsureFolder(Root + "/Data/Tuning");
-            string tuningPath = Root + "/Data/Tuning/CustomerTuning.asset";
-            CustomerTuning tuning = AssetDatabase.LoadAssetAtPath<CustomerTuning>(tuningPath);
-            if (tuning == null)
-            {
-                tuning = ScriptableObject.CreateInstance<CustomerTuning>();
-                AssetDatabase.CreateAsset(tuning, tuningPath);
-            }
+            CustomerTuning tuning = LoadOrCreateTuning<CustomerTuning>("CustomerTuning");
 
             SetReference(customer, "_tuning", tuning);
             SetReference(customer, "_definition", definition);
@@ -459,9 +449,9 @@ namespace MMF.Editor
             BoxCollider2D playerCollider = player.AddComponent<BoxCollider2D>();
             playerCollider.size = Vector2.one;
             PlayerHealth health = player.AddComponent<PlayerHealth>();
-            PlayerHealthTuning healthTuning = LoadPlayerHealthTuning();
+            PlayerHealthTuning healthTuning = LoadOrCreateTuning<PlayerHealthTuning>("PlayerHealthTuning");
             SetReference(health, "_tuning", healthTuning);
-            PlayerTuning tuning = LoadPlayerTuning();
+            PlayerTuning tuning = LoadOrCreateTuning<PlayerTuning>("PlayerTuning");
             PlayerMovement movement = player.AddComponent<PlayerMovement>();
             SetReference(movement, "_tuning", tuning);
             PlayerHitReaction hitReaction = player.AddComponent<PlayerHitReaction>();
@@ -477,7 +467,7 @@ namespace MMF.Editor
             SetReference(shove, "_movement", movement);
             SetReference(shove, "_body", body);
             PlayerBackpack backpack = player.AddComponent<PlayerBackpack>();
-            SetReference(backpack, "_tuning", LoadBackpackTuning());
+            SetReference(backpack, "_tuning", LoadOrCreateTuning<BackpackTuning>("BackpackTuning"));
             SpriteRenderer icon = CreateSprite("Held Item", sprite, Color.white, 2);
             icon.transform.SetParent(playerVisual.transform.parent, false);
             icon.transform.localPosition = new Vector3(0f, 0.85f, 0f);
@@ -489,7 +479,7 @@ namespace MMF.Editor
             SetReference(backpack, "_failureSprite", LoadMark(false));
             PlayerInteractor interactor = player.AddComponent<PlayerInteractor>();
             PlayerThrow playerThrow = player.AddComponent<PlayerThrow>();
-            SetReference(playerThrow, "_tuning", LoadThrowTuning());
+            SetReference(playerThrow, "_tuning", LoadOrCreateTuning<ThrowTuning>("ThrowTuning"));
             SetReference(playerThrow, "_backpack", backpack);
             SetReference(playerThrow, "_interactor", interactor);
             GameObject arrow = new GameObject("Throw Arrow");
@@ -529,140 +519,6 @@ namespace MMF.Editor
             SetReference(downedView, "_countdown", countdown);
             SetReference(downedView, "_heldIcon", icon.gameObject);
             return backpack;
-        }
-
-        internal static void SetReference(Object target, string property, Object value)
-        {
-            SerializedObject data = new SerializedObject(target);
-            data.FindProperty(property).objectReferenceValue = value;
-            data.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static RunTuning LoadRunTuning()
-        {
-            EnsureFolder(Root + "/Data/Tuning");
-            string path = Root + "/Data/Tuning/RunTuning.asset";
-            RunTuning tuning = AssetDatabase.LoadAssetAtPath<RunTuning>(path);
-            if (tuning != null) return tuning;
-            if (System.IO.File.Exists(path))
-                throw new System.InvalidOperationException("Cannot load existing tuning asset: " + path);
-            tuning = ScriptableObject.CreateInstance<RunTuning>();
-            AssetDatabase.CreateAsset(tuning, path);
-            return tuning;
-        }
-
-        private static CampTuning LoadCampTuning()
-        {
-            EnsureFolder(Root + "/Data/Tuning");
-            string path = Root + "/Data/Tuning/CampTuning.asset";
-            CampTuning tuning = AssetDatabase.LoadAssetAtPath<CampTuning>(path);
-            if (tuning != null) return tuning;
-            if (File.Exists(path))
-                throw new System.InvalidOperationException("Cannot load existing tuning asset: " + path);
-            tuning = ScriptableObject.CreateInstance<CampTuning>();
-            AssetDatabase.CreateAsset(tuning, path);
-            return tuning;
-        }
-
-        private static VisualTuning LoadVisualTuning()
-        {
-            EnsureFolder(Root + "/Data/Tuning");
-            string path = Root + "/Data/Tuning/VisualTuning.asset";
-            VisualTuning tuning = AssetDatabase.LoadAssetAtPath<VisualTuning>(path);
-            if (tuning != null) return tuning;
-            if (System.IO.File.Exists(path))
-                throw new System.InvalidOperationException("Cannot load existing tuning asset: " + path);
-            tuning = ScriptableObject.CreateInstance<VisualTuning>();
-            AssetDatabase.CreateAsset(tuning, path);
-            return tuning;
-        }
-
-        internal static PlayerTuning LoadPlayerTuning()
-        {
-            EnsureFolder(Root + "/Data/Tuning");
-            string path = Root + "/Data/Tuning/PlayerTuning.asset";
-            PlayerTuning tuning = AssetDatabase.LoadAssetAtPath<PlayerTuning>(path);
-            if (tuning != null) return tuning;
-            tuning = ScriptableObject.CreateInstance<PlayerTuning>();
-            AssetDatabase.CreateAsset(tuning, path);
-            return tuning;
-        }
-
-        private static PlayerHealthTuning LoadPlayerHealthTuning()
-        {
-            EnsureFolder(Root + "/Data/Tuning");
-            string path = Root + "/Data/Tuning/PlayerHealthTuning.asset";
-            PlayerHealthTuning tuning = AssetDatabase.LoadAssetAtPath<PlayerHealthTuning>(path);
-            if (tuning != null) return tuning;
-            tuning = ScriptableObject.CreateInstance<PlayerHealthTuning>();
-            AssetDatabase.CreateAsset(tuning, path);
-            return tuning;
-        }
-
-        private static TruckTuning LoadTruckTuning()
-        {
-            EnsureFolder(Root + "/Data/Tuning");
-            string path = Root + "/Data/Tuning/TruckTuning.asset";
-            TruckTuning tuning = AssetDatabase.LoadAssetAtPath<TruckTuning>(path);
-            if (tuning != null) return tuning;
-            tuning = ScriptableObject.CreateInstance<TruckTuning>();
-            AssetDatabase.CreateAsset(tuning, path);
-            return tuning;
-        }
-
-        private static ThrowTuning LoadThrowTuning()
-        {
-            EnsureFolder(Root + "/Data/Tuning");
-            string path = Root + "/Data/Tuning/ThrowTuning.asset";
-            ThrowTuning tuning = AssetDatabase.LoadAssetAtPath<ThrowTuning>(path);
-            if (tuning != null) return tuning;
-            tuning = ScriptableObject.CreateInstance<ThrowTuning>();
-            AssetDatabase.CreateAsset(tuning, path);
-            return tuning;
-        }
-
-        private static BackpackTuning LoadBackpackTuning()
-        {
-            EnsureFolder(Root + "/Data/Tuning");
-            string path = Root + "/Data/Tuning/BackpackTuning.asset";
-            BackpackTuning tuning = AssetDatabase.LoadAssetAtPath<BackpackTuning>(path);
-            if (tuning != null) return tuning;
-            tuning = ScriptableObject.CreateInstance<BackpackTuning>();
-            AssetDatabase.CreateAsset(tuning, path);
-            return tuning;
-        }
-
-        private static CookingTuning LoadCookingTuning()
-        {
-            EnsureFolder(Root + "/Data/Tuning");
-            string path = Root + "/Data/Tuning/CookingTuning.asset";
-            CookingTuning tuning = AssetDatabase.LoadAssetAtPath<CookingTuning>(path);
-            if (tuning != null) return tuning;
-            tuning = ScriptableObject.CreateInstance<CookingTuning>();
-            AssetDatabase.CreateAsset(tuning, path);
-            return tuning;
-        }
-
-        internal static CameraTuning LoadCameraTuning()
-        {
-            EnsureFolder(Root + "/Data/Tuning");
-            string path = Root + "/Data/Tuning/CameraTuning.asset";
-            CameraTuning tuning = AssetDatabase.LoadAssetAtPath<CameraTuning>(path);
-            if (tuning != null) return tuning;
-            tuning = ScriptableObject.CreateInstance<CameraTuning>();
-            AssetDatabase.CreateAsset(tuning, path);
-            return tuning;
-        }
-
-        private static MapTuning LoadMapTuning()
-        {
-            EnsureFolder(Root + "/Data/Tuning");
-            string path = Root + "/Data/Tuning/MapTuning.asset";
-            MapTuning tuning = AssetDatabase.LoadAssetAtPath<MapTuning>(path);
-            if (tuning != null) return tuning;
-            tuning = ScriptableObject.CreateInstance<MapTuning>();
-            AssetDatabase.CreateAsset(tuning, path);
-            return tuning;
         }
 
         private static ItemDefinition LoadItem(string id, string displayName, Color color, bool feedsCustomer = false)
@@ -855,7 +711,7 @@ namespace MMF.Editor
             stationBody.transform.position = (Vector3)truck.TopLeftCell(Vector2.one);
             stationBody.gameObject.AddComponent<BoxCollider2D>().size = Vector2.one;
             FryingStation station = stationBody.gameObject.AddComponent<FryingStation>();
-            SetReference(station, "_tuning", LoadCookingTuning());
+            SetReference(station, "_tuning", LoadOrCreateTuning<CookingTuning>("CookingTuning"));
             SetReference(station, "_truck", truck);
             SpriteRenderer food = CreateSprite("Pan Contents", sprite, Color.white, 4);
             food.transform.SetParent(station.transform, false); food.transform.localScale = Vector3.one * 0.4f;
@@ -864,7 +720,7 @@ namespace MMF.Editor
             PlayerInteractor interactor = backpack.GetComponent<PlayerInteractor>();
             PanCooking panCooking = station.gameObject.AddComponent<PanCooking>();
             SetReference(panCooking, "_station", station);
-            SetReference(panCooking, "_tuning", LoadCookingTuning());
+            SetReference(panCooking, "_tuning", LoadOrCreateTuning<CookingTuning>("CookingTuning"));
             CreatePanCookingViews(panCooking, station, backpack, camera, LoadMark(true), backpackRow);
             SetReference(interactor, "_station", station); SetReference(interactor, "_truck", truck);
             var preview = new GameObject("Placement Preview").AddComponent<UnityEngine.Rendering.SortingGroup>();
@@ -962,7 +818,7 @@ namespace MMF.Editor
             SetReference(view, "_pan", panCooking);
             SetReference(view, "_station", station);
             SetReference(view, "_player", backpack.transform);
-            SetReference(view, "_tuning", LoadCookingTuning());
+            SetReference(view, "_tuning", LoadOrCreateTuning<CookingTuning>("CookingTuning"));
             SetReference(view, "_canvas", canvas);
             SetReference(view, "_hitRect", hitRect);
             SetReference(view, "_panRect", rect);
@@ -1036,22 +892,6 @@ namespace MMF.Editor
             }
         }
 
-        internal static SpriteRenderer CreateSprite(string name, Sprite sprite, Color color, int order)
-        {
-            SpriteRenderer renderer = new GameObject(name).AddComponent<SpriteRenderer>();
-            renderer.sprite = sprite;
-            renderer.color = color;
-            renderer.sortingOrder = order;
-            return renderer;
-        }
-
-        internal static BoxCollider2D CreateWall(string name, Transform parent)
-        {
-            GameObject wall = new GameObject(name);
-            wall.transform.SetParent(parent, false);
-            return wall.AddComponent<BoxCollider2D>();
-        }
-
         private static void ConfigureTransparencySorting()
         {
             var renderer = AssetDatabase.LoadAssetAtPath<ScriptableObject>("Assets/Settings/Renderer2D.asset");
@@ -1060,57 +900,6 @@ namespace MMF.Editor
             data.FindProperty("m_TransparencySortAxis").vector3Value = Vector3.up;
             if (data.ApplyModifiedPropertiesWithoutUndo())
                 AssetDatabase.SaveAssetIfDirty(renderer);
-        }
-
-        internal static SpriteRenderer CreateUprightVisual(Transform root, string name, Sprite sprite, Color color)
-        {
-            return UprightVisual.Create(root, name, sprite, color, AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
-        }
-
-        internal static Sprite LoadPlaceholder(string path)
-        {
-            if (!File.Exists(path))
-            {
-                Texture2D texture = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, false);
-                try
-                {
-                    Color32[] pixels = new Color32[TextureSize * TextureSize];
-                    for (int i = 0; i < pixels.Length; i++)
-                    {
-                        float x = i % TextureSize + 0.5f - TextureSize * 0.5f;
-                        float y = i / TextureSize + 0.5f - TextureSize * 0.5f;
-                        if (path != CirclePath || x * x + y * y <= TextureSize * TextureSize * 0.25f)
-                            pixels[i] = new Color32(255, 255, 255, 255);
-                    }
-                    texture.SetPixels32(pixels);
-                    texture.Apply();
-                    File.WriteAllBytes(path, texture.EncodeToPNG());
-                }
-                finally
-                {
-                    Object.DestroyImmediate(texture);
-                }
-            }
-
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
-            TextureImporter importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            importer.textureType = TextureImporterType.Sprite;
-            importer.spriteImportMode = SpriteImportMode.Single;
-            importer.spritePixelsPerUnit = TextureSize;
-            importer.filterMode = FilterMode.Point;
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.mipmapEnabled = false;
-            importer.SaveAndReimport();
-            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
-        }
-
-        private static void EnsureFolder(string path)
-        {
-            if (AssetDatabase.IsValidFolder(path))
-                return;
-            string parent = Path.GetDirectoryName(path).Replace('\\', '/');
-            EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
         }
     }
 }

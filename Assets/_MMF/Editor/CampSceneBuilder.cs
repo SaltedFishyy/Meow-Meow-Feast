@@ -11,7 +11,8 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
-using static MMF.Editor.PrototypeSceneBuilder;
+using static MMF.Editor.BuildAssets;
+using static MMF.Editor.BuildObjects;
 
 namespace MMF.Editor
 {
@@ -19,7 +20,6 @@ namespace MMF.Editor
     {
         private const string CampPath = "Assets/_MMF/Scenes/Camp.unity";
         private const string PrototypePath = "Assets/_MMF/Scenes/Prototype.unity";
-        private const string TuningPath = "Assets/_MMF/Data/Tuning/CampTuning.asset";
 
         [MenuItem("MMF/Build Camp Scene")]
         private static void Build()
@@ -32,7 +32,7 @@ namespace MMF.Editor
             camera.orthographic = true;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.1f, 0.12f, 0.13f);
-            var tuning = LoadTuning();
+            var tuning = LoadOrCreateTuning<CampTuning>("CampTuning");
             var campfire = BuildWorld(camera, tuning, out var input, out var truckStation);
 
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -85,15 +85,15 @@ namespace MMF.Editor
             Vector2 size = new Vector2(tuning.CampWidth, tuning.CampHeight);
             Vector2 half = size * 0.5f;
             var view = camera.gameObject.AddComponent<FixedAreaCamera>();
-            SetReference(view, "_tuning", LoadCameraTuning());
+            SetReference(view, "_tuning", LoadOrCreateTuning<CameraTuning>("CameraTuning"));
             var data = new SerializedObject(view);
             data.FindProperty("_area").rectValue = new UnityEngine.Rect(-half, size);
             data.ApplyModifiedPropertiesWithoutUndo();
 
             var light = new GameObject("Global Light 2D").AddComponent<Light2D>();
             light.lightType = Light2D.LightType.Global;
-            Sprite square = LoadPlaceholder("Assets/_MMF/Art/Placeholder/WhiteSquare.png");
-            LoadPlaceholder("Assets/_MMF/Art/Placeholder/WhiteCircle.png");
+            Sprite square = LoadPlaceholder(SpritePath);
+            LoadPlaceholder(CirclePath);
             var ground = CreateSprite("Ground", square, new Color(0.22f, 0.32f, 0.29f), -1);
             ground.transform.localScale = new Vector3(size.x, size.y, 1f);
 
@@ -165,22 +165,11 @@ namespace MMF.Editor
             body.interpolation = RigidbodyInterpolation2D.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
             player.AddComponent<BoxCollider2D>();
-            SetReference(player.AddComponent<PlayerMovement>(), "_tuning", LoadPlayerTuning());
-            var controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/_MMF/Input/MMFControls.inputactions");
+            SetReference(player.AddComponent<PlayerMovement>(), "_tuning", LoadOrCreateTuning<PlayerTuning>("PlayerTuning"));
+            var controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputPath);
             var input = player.AddComponent<CampPlayerInput>();
             SetReference(input, "_controls", controls);
             return input;
-        }
-
-        private static CampTuning LoadTuning()
-        {
-            var tuning = AssetDatabase.LoadAssetAtPath<CampTuning>(TuningPath);
-            if (tuning != null) return tuning;
-            if (!AssetDatabase.IsValidFolder("Assets/_MMF/Data/Tuning"))
-                AssetDatabase.CreateFolder("Assets/_MMF/Data", "Tuning");
-            tuning = ScriptableObject.CreateInstance<CampTuning>();
-            AssetDatabase.CreateAsset(tuning, TuningPath);
-            return tuning;
         }
 
         private static CampMenu.Row CreateRow(Transform root, UpgradeKind kind, string title, int y)

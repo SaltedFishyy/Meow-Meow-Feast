@@ -2,7 +2,6 @@ using System;
 using MMF.Camp;
 using MMF.Data;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace MMF.UI
@@ -24,7 +23,6 @@ namespace MMF.UI
         [SerializeField] private CampStation _campfire;
         [SerializeField] private Text _coins;
         [SerializeField] private Row[] _rows;
-        [SerializeField] private Button _depart;
         [SerializeField] private Button _reset;
 
         private CampSave _save;
@@ -62,7 +60,7 @@ namespace MMF.UI
         }
 
         /// <summary>Assigns scene references during generation.</summary>
-        public void Configure(CampTuning tuning, Text coins, Row[] rows, Button depart, Button reset,
+        public void Configure(CampTuning tuning, Text coins, Row[] rows, Button reset,
             GameObject panel, CampStation campfire)
         {
             _panel = panel;
@@ -70,7 +68,6 @@ namespace MMF.UI
             _tuning = tuning;
             _coins = coins;
             _rows = rows;
-            _depart = depart;
             _reset = reset;
         }
 #endif
@@ -80,7 +77,6 @@ namespace MMF.UI
             _save = CampSaveStore.Load(CampSaveStore.DefaultPath);
             foreach (Row row in _rows)
                 row.Buy.onClick.AddListener(() => Buy(row.Kind));
-            _depart.onClick.AddListener(() => SceneManager.LoadScene("Prototype"));
             _reset.onClick.AddListener(ResetSave);
             Refresh();
         }

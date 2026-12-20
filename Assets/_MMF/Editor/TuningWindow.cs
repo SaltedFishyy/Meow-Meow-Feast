@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using MMF.Data;
 using UnityEditor;
+using UnityEditor.IMGUI.Controls;
 using UnityEditorInternal;
 using UnityEngine;
 
@@ -23,6 +24,8 @@ namespace MMF.Editor
         private readonly Dictionary<ScriptableObject, SerializedObject> _serializedAssets = new Dictionary<ScriptableObject, SerializedObject>();
         private readonly Dictionary<string, ReorderableList> _lists = new Dictionary<string, ReorderableList>();
         private Vector2 _scroll;
+        private SearchField _searchField;
+        [NonSerialized] private string _search = string.Empty;
 
         [MenuItem("MMF/数值")]
         private static void Open()
@@ -32,6 +35,7 @@ namespace MMF.Editor
 
         private void OnEnable()
         {
+            _searchField = new SearchField();
             RefreshAssets();
             Undo.undoRedoPerformed += OnUndoRedo;
         }
@@ -95,33 +99,86 @@ namespace MMF.Editor
         {
             EditorGUIUtility.labelWidth = Mathf.Max(220f, position.width * 0.55f);
             EditorGUILayout.HelpBox("改了马上保存。Play 中改马上生效；标着'下次 Play 生效'的要重新 Play。", MessageType.Info);
+            var current = Event.current;
+            if (current.type == EventType.KeyDown && current.control && current.keyCode == KeyCode.F)
+            {
+                _searchField.SetFocus();
+                current.Use();
+            }
+            _search = _searchField.OnGUI(EditorGUILayout.GetControlRect(), _search);
+            var query = _search.Trim();
+            var searching = query.Length != 0;
+            var found = false;
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
             foreach (var group in _groups)
             {
-                group.Expanded = EditorGUILayout.Foldout(group.Expanded, group.Name, true);
-                if (!group.Expanded)
-                    continue;
+                if (!searching)
+                {
+                    group.Expanded = EditorGUILayout.Foldout(group.Expanded, group.Name, true);
+                    if (!group.Expanded)
+                        continue;
+                }
+                var filter = searching && !Matches(group.Name, query) ? query : null;
+                var showHeader = searching;
                 foreach (var asset in group.Assets)
                 {
-                    if (asset != null)
-                        DrawAsset(asset);
+                    if (asset == null)
+                        continue;
+                    var serialized = GetSerializedAsset(asset);
+                    serialized.Update();
+                    if (filter != null && !HasMatch(serialized, filter))
+                        continue;
+                    if (showHeader)
+                    {
+                        EditorGUILayout.Foldout(true, group.Name, true);
+                        showHeader = false;
+                        found = true;
+                    }
+                    DrawAsset(asset, serialized, filter);
                 }
             }
+            if (searching && !found)
+                EditorGUILayout.LabelField("没有找到");
             EditorGUILayout.EndScrollView();
         }
 
-        private void DrawAsset(ScriptableObject asset)
+        private SerializedObject GetSerializedAsset(ScriptableObject asset)
         {
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            EditorGUILayout.LabelField(asset.name, EditorStyles.boldLabel);
             if (!_serializedAssets.TryGetValue(asset, out var serialized))
             {
                 serialized = new SerializedObject(asset);
                 _serializedAssets.Add(asset, serialized);
             }
+            return serialized;
+        }
+
+        private static bool Matches(string name, string query)
+        {
+            return name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static bool HasMatch(SerializedObject serialized, string query)
+        {
+            var type = serialized.targetObject.GetType();
+            using var property = serialized.GetIterator();
+            if (!property.NextVisible(true))
+                return false;
+            do
             {
-                serialized.Update();
-                var property = serialized.GetIterator();
+                if (property.propertyPath != "m_Script" &&
+                    Matches(GetDisplayName(property, FindField(type, property.name)), query))
+                    return true;
+            }
+            while (property.NextVisible(false));
+            return false;
+        }
+
+        private void DrawAsset(ScriptableObject asset, SerializedObject serialized, string filter)
+        {
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.LabelField(asset.name, EditorStyles.boldLabel);
+            using (var property = serialized.GetIterator())
+            {
                 var enterChildren = true;
                 while (property.NextVisible(enterChildren))
                 {
@@ -129,6 +186,8 @@ namespace MMF.Editor
                     if (property.propertyPath == "m_Script")
                         continue;
                     var field = FindField(asset.GetType(), property.name);
+                    if (filter != null && !Matches(GetDisplayName(property, field), filter))
+                        continue;
                     if (property.propertyType == SerializedPropertyType.Generic || property.isArray
                         && property.propertyType != SerializedPropertyType.String)
                     {
@@ -149,10 +208,14 @@ namespace MMF.Editor
             EditorGUILayout.EndVertical();
         }
 
+        private static string GetDisplayName(SerializedProperty property, FieldInfo field)
+        {
+            return field?.GetCustomAttribute<TuningLabelAttribute>()?.Label ?? property.displayName;
+        }
+
         private static GUIContent GetLabel(SerializedProperty property, FieldInfo field)
         {
-            return new GUIContent(field?.GetCustomAttribute<TuningLabelAttribute>()?.Label
-                ?? property.displayName, field?.GetCustomAttribute<TooltipAttribute>()?.tooltip
+            return new GUIContent(GetDisplayName(property, field), field?.GetCustomAttribute<TooltipAttribute>()?.tooltip
                 ?? property.tooltip);
         }
 

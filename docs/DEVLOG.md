@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-19 · T027b 营地场景（菜单）
+
+**做了什么**
+- 新场景 `Scenes/Camp.unity`，生成器 `MMF/Build Camp Scene`（`CampSceneBuilder`）：标题"营地"、猫币、4 行升级（玩家血量 / 移动速度 / 餐车血量 / 武器伤害：等级 x/3、价格、"升级"按钮，不够钱或满级变灰）、"出发"（进 Prototype）、"重置存档"。营地用标准 uGUI 按钮（`EventSystem` + `InputSystemUIInputModule`），战斗场景不变。
+- `CampSave` 加 4 个等级；`CampTuning` 加"升级价格"列表（默认 5 / 10 / 20，几个就是几级）；`Scripts/Camp/CampUpgrades.cs` 升级规则（纯 C#）；`Scripts/UI/CampMenu.cs` 菜单（每次买 / 重置马上存盘；编辑器里改数值会刷新）。
+- **Build Settings**（用户同意）：Camp 第 0、Prototype 第 1。
+- 新测试 `CampUpgradeTests`。
+
+**审查 / 实测**
+- 编译 0 错误 0 警告；营地生成 3 次引用全不为空；战斗场景生成 3 次引用 267 个、空 0 个；EditMode 216 过，3 个失败仍是队友叉子测试。
+- Play 营地：存档 30 猫币 → 玩家血量升 2 级、餐车血量升 2 级 → 猫币 0、按钮全灰、存档一致；重置 → 全 0；出发 → 进战斗场景正常。截图布局正常。Console 无报错。测试存档已删。
+
+---
+
 ## 2026-12-19 · T027a 存档 + 局里赚猫币
 
 **用户决定**：做营地（GDD §5.13）：输了回营地花猫币永久升级；赢了先不回营地。拆成 T027a～d。

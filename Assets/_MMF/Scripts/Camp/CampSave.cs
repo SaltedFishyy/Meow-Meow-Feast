@@ -9,6 +9,10 @@ namespace MMF.Camp
     public sealed class CampSave
     {
         public int Coins;
+        public int PlayerHealthLevel;
+        public int MoveSpeedLevel;
+        public int TruckHealthLevel;
+        public int WeaponDamageLevel;
     }
 
     /// <summary>Reads and replaces the camp save on disk.</summary>

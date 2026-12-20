@@ -428,7 +428,7 @@ namespace MMF.Editor
             camera.orthographicSize = tuning.InsideSize * Mathf.Sin(tuning.Pitch * Mathf.Deg2Rad);
             camera.farClipPlane = FollowCamera.CameraDistance * 2f;
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.22f, 0.32f, 0.29f);
+            camera.backgroundColor = new Color(0.1f, 0.12f, 0.13f);
             return camera;
         }
 

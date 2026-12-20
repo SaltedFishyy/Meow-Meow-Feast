@@ -11,7 +11,7 @@ namespace MMF.Data
         [SerializeField, TuningLabel("车里镜头大小"), Min(0.01f)] private float _insideSize = 5f;
         [SerializeField, TuningLabel("车外镜头大小"), Min(0.01f)] private float _outsideSize = 9f;
         [SerializeField, TuningLabel("车外镜头固定")] private bool _fixedOutside = true;
-        [SerializeField, TuningLabel("固定镜头四周留边（格）"), Min(0f)] private float _fitMargin = 0.5f;
+        [SerializeField, TuningLabel("固定镜头四周留边（格）"), Min(0f)] private float _fitMargin = 1f;
         [SerializeField, TuningLabel("拉近拉远时间（秒）"), Min(0f)] private float _zoomDuration = 0.5f;
         [SerializeField, TuningLabel("跟随延迟（秒）"), Min(0f)] private float _followTime = 0.2f;
 

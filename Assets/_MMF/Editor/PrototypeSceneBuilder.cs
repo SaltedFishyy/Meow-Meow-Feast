@@ -151,7 +151,7 @@ namespace MMF.Editor
             SetReference(run, "_view", view);
             SetReference(run, "_truck", health);
             SetReference(run, "_playerInput", playerInput);
-            CreateGameOverScreen(row.parent, health, playerInput, controls, run);
+            CreateGameOverScreen(row.parent, health, playerInput, controls, run, coins);
             SetReference(arena, "_backpackRow", row);
             Canvas.ForceUpdateCanvases();
             arena.RefreshLayout();
@@ -817,23 +817,25 @@ namespace MMF.Editor
         }
 
         private static void CreateGameOverScreen(Transform canvas, TruckHealth health,
-            PlayerInputReader playerInput, InputActionAsset controls, RunController run)
+            PlayerInputReader playerInput, InputActionAsset controls, RunController run, RunCoins runCoins)
         {
             RectTransform overlay = UiRect("Game Over Overlay", canvas, Vector2.zero, Vector2.zero);
             overlay.anchorMin = Vector2.zero;
             overlay.anchorMax = Vector2.one;
             overlay.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.72f);
 
-            Text title = UiText("Defeat", overlay, new Vector2(480f, 100f), new Vector2(0f, 36f), 72);
-            title.text = "失败";
-            Text hint = UiText("Restart Hint", overlay, new Vector2(480f, 54f), new Vector2(0f, -50f), 32);
-            hint.text = "按 R 重新开始";
+            Text title = UiText("Defeat", overlay, new Vector2(480f, 100f), new Vector2(0f, 82f), 72);
+            Text coins = UiText("Run Coins", overlay, new Vector2(480f, 54f), Vector2.zero, 30);
+            Text hint = UiText("Restart Hint", overlay, new Vector2(480f, 54f), new Vector2(0f, -60f), 32);
             overlay.gameObject.SetActive(false);
 
             GameOverScreen screen = canvas.gameObject.AddComponent<GameOverScreen>();
             SetReference(screen, "_health", health);
             SetReference(screen, "_run", run);
+            SetReference(screen, "_runCoins", runCoins);
             SetReference(screen, "_title", title);
+            SetReference(screen, "_coins", coins);
+            SetReference(screen, "_hint", hint);
             SetReference(screen, "_playerInput", playerInput);
             SetReference(screen, "_controls", controls);
             SetReference(screen, "_overlay", overlay.gameObject);

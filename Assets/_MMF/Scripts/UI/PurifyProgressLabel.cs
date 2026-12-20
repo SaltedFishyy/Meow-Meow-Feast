@@ -1,4 +1,5 @@
 using MMF.Combat;
+using MMF.Run;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,6 +10,7 @@ namespace MMF.UI
     {
         [SerializeField] private PurifyGoal _goal = null;
         [SerializeField] private Text _healthLabel = null;
+        [SerializeField] private RunController _run = null;
         private Text _label;
 
         private void Awake()
@@ -25,17 +27,21 @@ namespace MMF.UI
         private void OnEnable()
         {
             _goal.Changed += Refresh;
+            if (_run != null) _run.StationStarted += Refresh;
             Refresh();
         }
 
         private void OnDisable()
         {
             _goal.Changed -= Refresh;
+            if (_run != null) _run.StationStarted -= Refresh;
         }
 
         private void Refresh()
         {
-            _label.text = $"已净化 {_goal.Current}/{_goal.Target}";
+            RouteMap map = _run != null ? _run.Map : null;
+            string progress = $"已净化 {_goal.Current}/{_goal.Target}";
+            _label.text = map == null ? progress : $"{progress}　第 {map.CurrentColumn + 1}/{map.Columns.Count} 站";
         }
     }
 }

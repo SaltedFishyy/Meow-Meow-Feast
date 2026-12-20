@@ -122,12 +122,14 @@ namespace MMF.Editor
             SetReference(follow, "_truck", truck);
             RectTransform row = CreateBackpackContent(sprite, backpack, camera);
             CreatePlayerHealthBar(row.parent, backpack.GetComponent<PlayerHealth>());
-            CreateTruckHealthBar(row.parent, truck.GetComponent<TruckHealth>(), goal);
+            RunController run = new GameObject("Run").AddComponent<RunController>();
+            CreateTruckHealthBar(row.parent, truck.GetComponent<TruckHealth>(), goal, run);
             CreateFrying(sprite, backpack, truck, row, camera);
             RouteMapView view = CreateRouteMap(row.parent);
             TruckHealth health = truck.GetComponent<TruckHealth>();
             PlayerInputReader playerInput = backpack.GetComponent<PlayerInputReader>();
-            RunController run = new GameObject("Run").AddComponent<RunController>();
+            StationCleanup cleanup = run.gameObject.AddComponent<StationCleanup>();
+            SetReference(cleanup, "_run", run);
             SetReference(run, "_tuning", runTuning);
             SetReference(run, "_goal", goal);
             SetReference(run, "_customers", goal.GetComponent<CustomerSpawner>());
@@ -720,7 +722,7 @@ namespace MMF.Editor
             SetReference(bar, "_health", health);
         }
 
-        private static void CreateTruckHealthBar(Transform canvas, TruckHealth health, PurifyGoal goal)
+        private static void CreateTruckHealthBar(Transform canvas, TruckHealth health, PurifyGoal goal, RunController run)
         {
             RectTransform rect = UiRect("Truck Health Bar", canvas, Vector2.zero, Vector2.zero);
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);
@@ -750,6 +752,7 @@ namespace MMF.Editor
             PurifyProgressLabel display = progress.gameObject.AddComponent<PurifyProgressLabel>();
             SetReference(display, "_goal", goal);
             SetReference(display, "_healthLabel", label);
+            SetReference(display, "_run", run);
         }
 
         private static RouteMapView CreateRouteMap(Transform canvas)

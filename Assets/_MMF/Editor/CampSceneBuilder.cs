@@ -1,12 +1,17 @@
 using MMF.Camp;
+using MMF.Core;
 using MMF.Data;
+using MMF.Player;
 using MMF.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
+using static MMF.Editor.PrototypeSceneBuilder;
 
 namespace MMF.Editor
 {
@@ -19,6 +24,7 @@ namespace MMF.Editor
         [MenuItem("MMF/Build Camp Scene")]
         private static void Build()
         {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var camera = new GameObject("Main Camera", typeof(AudioListener)).AddComponent<Camera>();
@@ -26,6 +32,8 @@ namespace MMF.Editor
             camera.orthographic = true;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.1f, 0.12f, 0.13f);
+            var tuning = LoadTuning();
+            BuildWorld(camera, tuning);
 
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             var canvas = new GameObject("Camp", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -45,7 +53,8 @@ namespace MMF.Editor
             };
             Button depart = CreateButton(root, "出发", -120, -252);
             Button reset = CreateButton(root, "重置存档", 120, -252);
-            canvas.AddComponent<CampMenu>().Configure(LoadTuning(), coins, rows, depart, reset);
+            canvas.AddComponent<CampMenu>().Configure(tuning, coins, rows, depart, reset);
+            canvas.SetActive(false);
 
             if (!EditorSceneManager.SaveScene(scene, CampPath)) return;
             EditorBuildSettings.scenes = new[]
@@ -53,6 +62,65 @@ namespace MMF.Editor
                 new EditorBuildSettingsScene(CampPath, true),
                 new EditorBuildSettingsScene(PrototypePath, true)
             };
+        }
+
+        private static void BuildWorld(Camera camera, CampTuning tuning)
+        {
+            Vector2 size = new Vector2(tuning.CampWidth, tuning.CampHeight);
+            Vector2 half = size * 0.5f;
+            var view = camera.gameObject.AddComponent<FixedAreaCamera>();
+            SetReference(view, "_tuning", LoadCameraTuning());
+            var data = new SerializedObject(view);
+            data.FindProperty("_area").rectValue = new UnityEngine.Rect(-half, size);
+            data.ApplyModifiedPropertiesWithoutUndo();
+
+            var light = new GameObject("Global Light 2D").AddComponent<Light2D>();
+            light.lightType = Light2D.LightType.Global;
+            Sprite square = LoadPlaceholder("Assets/_MMF/Art/Placeholder/WhiteSquare.png");
+            LoadPlaceholder("Assets/_MMF/Art/Placeholder/WhiteCircle.png");
+            var ground = CreateSprite("Ground", square, new Color(0.22f, 0.32f, 0.29f), -1);
+            ground.transform.localScale = new Vector3(size.x, size.y, 1f);
+
+            Transform bounds = new GameObject("Bounds").transform;
+            AddWall("Left", bounds, Vector2.left * (half.x + 0.5f), new Vector2(1f, size.y));
+            AddWall("Right", bounds, Vector2.right * (half.x + 0.5f), new Vector2(1f, size.y));
+            AddWall("Top", bounds, Vector2.up * (half.y + 0.5f), new Vector2(size.x, 1f));
+            AddWall("Bottom", bounds, Vector2.down * (half.y + 0.5f), new Vector2(size.x, 1f));
+
+            var fire = new GameObject("Campfire");
+            CreateUprightVisual(fire.transform, "Flame", square, new Color(1f, 0.36f, 0.06f));
+            fire.AddComponent<BoxCollider2D>();
+
+            var truck = new GameObject("Truck");
+            Vector2 truckSize = new Vector2(6f, 3.5f);
+            truck.transform.position = new Vector2(half.x - truckSize.x * 0.5f, -half.y + truckSize.y * 0.5f);
+            var visual = CreateUprightVisual(truck.transform, "Truck Visual", square, new Color(0.15f, 0.17f, 0.22f));
+            visual.transform.localScale = new Vector3(truckSize.x, truckSize.y, 1f);
+            truck.AddComponent<BoxCollider2D>().size = truckSize;
+            BuildPlayer(square);
+        }
+
+        private static void AddWall(string name, Transform parent, Vector2 position, Vector2 size)
+        {
+            var wall = CreateWall(name, parent);
+            wall.transform.localPosition = position;
+            wall.size = size;
+        }
+
+        private static void BuildPlayer(Sprite square)
+        {
+            var player = new GameObject("Player");
+            player.transform.position = new Vector2(-1.5f, -1.5f);
+            CreateUprightVisual(player.transform, "Player Visual", square, new Color(1f, 0.69f, 0.24f));
+            var body = player.AddComponent<Rigidbody2D>();
+            body.gravityScale = 0f;
+            body.constraints = RigidbodyConstraints2D.FreezeRotation;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            player.AddComponent<BoxCollider2D>();
+            SetReference(player.AddComponent<PlayerMovement>(), "_tuning", LoadPlayerTuning());
+            var controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/_MMF/Input/MMFControls.inputactions");
+            SetReference(player.AddComponent<CampPlayerInput>(), "_controls", controls);
         }
 
         private static CampTuning LoadTuning()

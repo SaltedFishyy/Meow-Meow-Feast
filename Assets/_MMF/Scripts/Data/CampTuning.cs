@@ -8,6 +8,8 @@ namespace MMF.Data
     [CreateAssetMenu(menuName = "MMF/Camp Tuning", fileName = "CampTuning")]
     public sealed class CampTuning : ScriptableObject
     {
+        [SerializeField, TuningLabel("营地宽（重新生成营地场景生效）"), Min(1)] private float _campWidth = 16f;
+        [SerializeField, TuningLabel("营地高（重新生成营地场景生效）"), Min(1)] private float _campHeight = 12f;
         [SerializeField, TuningLabel("净化 1 个顾客得猫币"), Min(0)] private int _coinsPerPurify = 1;
         [SerializeField, TuningLabel("过 1 站得猫币"), Min(0)] private int _coinsPerStation = 3;
         [SerializeField, TuningLabel("难站多得猫币"), Min(0)] private int _hardStationBonus = 2;
@@ -17,6 +19,8 @@ namespace MMF.Data
         [SerializeField, TuningLabel("餐车血量每级 +几滴"), Min(0)] private int _truckHealthPerLevel = 20;
         [SerializeField, TuningLabel("武器伤害每级 +几成（0.1 = 10%）"), Min(0)] private float _weaponDamagePerLevel = 0.1f;
 
+        public float CampWidth => _campWidth;
+        public float CampHeight => _campHeight;
         public int CoinsPerPurify => _coinsPerPurify;
         public int CoinsPerStation => _coinsPerStation;
         public int HardStationBonus => _hardStationBonus;

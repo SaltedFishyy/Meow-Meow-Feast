@@ -531,7 +531,7 @@ namespace MMF.Editor
             return backpack;
         }
 
-        private static void SetReference(Object target, string property, Object value)
+        internal static void SetReference(Object target, string property, Object value)
         {
             SerializedObject data = new SerializedObject(target);
             data.FindProperty(property).objectReferenceValue = value;
@@ -577,7 +577,7 @@ namespace MMF.Editor
             return tuning;
         }
 
-        private static PlayerTuning LoadPlayerTuning()
+        internal static PlayerTuning LoadPlayerTuning()
         {
             EnsureFolder(Root + "/Data/Tuning");
             string path = Root + "/Data/Tuning/PlayerTuning.asset";
@@ -643,7 +643,7 @@ namespace MMF.Editor
             return tuning;
         }
 
-        private static CameraTuning LoadCameraTuning()
+        internal static CameraTuning LoadCameraTuning()
         {
             EnsureFolder(Root + "/Data/Tuning");
             string path = Root + "/Data/Tuning/CameraTuning.asset";
@@ -1036,7 +1036,7 @@ namespace MMF.Editor
             }
         }
 
-        private static SpriteRenderer CreateSprite(string name, Sprite sprite, Color color, int order)
+        internal static SpriteRenderer CreateSprite(string name, Sprite sprite, Color color, int order)
         {
             SpriteRenderer renderer = new GameObject(name).AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;
@@ -1045,7 +1045,7 @@ namespace MMF.Editor
             return renderer;
         }
 
-        private static BoxCollider2D CreateWall(string name, Transform parent)
+        internal static BoxCollider2D CreateWall(string name, Transform parent)
         {
             GameObject wall = new GameObject(name);
             wall.transform.SetParent(parent, false);
@@ -1062,12 +1062,12 @@ namespace MMF.Editor
                 AssetDatabase.SaveAssetIfDirty(renderer);
         }
 
-        private static SpriteRenderer CreateUprightVisual(Transform root, string name, Sprite sprite, Color color)
+        internal static SpriteRenderer CreateUprightVisual(Transform root, string name, Sprite sprite, Color color)
         {
             return UprightVisual.Create(root, name, sprite, color, AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
         }
 
-        private static Sprite LoadPlaceholder(string path)
+        internal static Sprite LoadPlaceholder(string path)
         {
             if (!File.Exists(path))
             {

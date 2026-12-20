@@ -68,6 +68,7 @@ namespace MMF.Combat
 
         private void ReceiveDamage(float amount, ISkillCaster source, bool direct)
         {
+            if (source is WorkshopWeaponController weapon) amount *= weapon.DamageMultiplier;
             if (!IsAlive || !float.IsFinite(amount) || amount <= 0) return;
             if (direct && _brain != null) _brain.OnWeaponHit(source);
             _pendingDamage = Mathf.Min(CurrentHp, _pendingDamage + amount);

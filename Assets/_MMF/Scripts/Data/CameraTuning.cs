@@ -11,6 +11,7 @@ namespace MMF.Data
         [SerializeField, TuningLabel("车里镜头大小"), Min(0.01f)] private float _insideSize = 5f;
         [SerializeField, TuningLabel("车外镜头大小"), Min(0.01f)] private float _outsideSize = 9f;
         [SerializeField, TuningLabel("车外镜头固定")] private bool _fixedOutside = true;
+        [SerializeField, TuningLabel("固定镜头四周多看（格）"), Min(0f)] private float _fitMargin = 0f;
         [SerializeField, TuningLabel("拉近拉远时间（秒）"), Min(0f)] private float _zoomDuration = 0.5f;
         [SerializeField, TuningLabel("跟随延迟（秒）"), Min(0f)] private float _followTime = 0.2f;
 
@@ -22,6 +23,8 @@ namespace MMF.Data
         public float OutsideSize => _outsideSize;
         /// <summary>Whether the outdoor camera stays centered on the map.</summary>
         public bool FixedOutside => _fixedOutside;
+        /// <summary>Extra ground units added to each map edge before cropping the fixed outdoor view.</summary>
+        public float FitMargin => _fitMargin;
         /// <summary>ZoomDuration used by components.</summary>
         public float ZoomDuration => _zoomDuration;
         /// <summary>FollowTime used by components.</summary>

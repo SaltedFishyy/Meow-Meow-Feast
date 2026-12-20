@@ -12,6 +12,11 @@ namespace MMF.Player
         private PlayerMovement _movement;
         private double _invincibleUntil;
 
+        private int _bonusMaxHealth;
+
+        /// <summary>Sets the permanent bonus before health initialization.</summary>
+        public void SetBonusMaxHealth(int bonus) => _bonusMaxHealth = bonus;
+
         private void Awake() => _movement = GetComponent<PlayerMovement>();
 
         /// <summary>Raised when an accepted hit reduces health.</summary>
@@ -54,7 +59,7 @@ namespace MMF.Player
         private void OnEnable()
         {
             _invincibleUntil = 0;
-            Max = _tuning.MaxHealth;
+            Max = _tuning.MaxHealth + _bonusMaxHealth;
             Current = Max;
             Changed?.Invoke();
         }
@@ -83,7 +88,7 @@ namespace MMF.Player
         public void Revive()
         {
             if (!IsDown) return;
-            Max = _tuning.MaxHealth;
+            Max = _tuning.MaxHealth + _bonusMaxHealth;
             Current = Max;
             Changed?.Invoke();
             StartInvincibility();

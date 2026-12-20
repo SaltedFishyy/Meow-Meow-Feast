@@ -49,6 +49,7 @@ namespace MMF.Combat
             ? BindingRules.Special : BindingRules.Normal;
         private double _nextLoad;
         public bool HasWeapon { get { RefreshWeapon(); return _weapon != null; } }
+        public float DamageMultiplier { get; set; } = 1f;
         public Vector3 Position => transform.position;
         public Quaternion Rotation => _rotation;
         public int Team => 0;

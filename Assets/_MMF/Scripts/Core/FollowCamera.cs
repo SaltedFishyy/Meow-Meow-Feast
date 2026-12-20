@@ -15,7 +15,7 @@ namespace MMF.Core
         private Camera _camera;
         private Vector3 _focus;
         private float _size;
-        private float _halfWidth;
+        private float _widthFactor;
         public const float CameraDistance = 100f;
         private Vector3 _velocity;
         private Vector3 _positionStart;
@@ -30,12 +30,12 @@ namespace MMF.Core
             _inside = _truck.Contains(_target.position);
             _camera.orthographic = true;
             _camera.farClipPlane = CameraDistance * 2f;
-            UpdateProjection(_inside ? _tuning.InsideSize : _tuning.OutsideSize);
-            _zoomStart = _size;
-            _zoomElapsed = _tuning.ZoomDuration;
             Canvas.ForceUpdateCanvases();
             _map.RefreshLayout();
-            ApplyBounds(_inside ? InsidePosition() : (_tuning.FixedOutside ? OutsideCenter() : _target.position));
+            UpdateProjection(1f);
+            _zoomStart = _size;
+            _zoomElapsed = _tuning.ZoomDuration;
+            ApplyBounds(_inside ? InsidePosition(_size) : (_tuning.FixedOutside ? OutsideCenter(_size) : _target.position), 1f, _size);
             _followPosition = _focus;
         }
         private void LateUpdate()
@@ -53,17 +53,18 @@ namespace MMF.Core
             }
             _zoomElapsed += Time.deltaTime;
             float t = _tuning.ZoomDuration <= 0f ? 1f : Mathf.Clamp01(_zoomElapsed / _tuning.ZoomDuration);
-            UpdateProjection(Mathf.Lerp(_zoomStart, _inside ? _tuning.InsideSize : _tuning.OutsideSize, Mathf.SmoothStep(0f, 1f, t)));
+            float blend = Mathf.SmoothStep(0f, 1f, t);
+            float targetSize = UpdateProjection(blend);
             Vector3 target = _target.position;
             target.z = 0f;
             Vector3 position;
             if (_inside)
             {
-                position = InsidePosition();
+                position = InsidePosition(_tuning.FixedOutside ? targetSize : _size);
             }
             else if (_tuning.FixedOutside)
             {
-                position = OutsideCenter();
+                position = OutsideCenter(targetSize);
                 _followPosition = _focus;
                 _velocity = Vector3.zero;
             }
@@ -74,44 +75,71 @@ namespace MMF.Core
                 _followPosition = _tuning.FollowTime <= 0f ? target : Vector3.SmoothDamp(followStart, target, ref _velocity, _tuning.FollowTime);
                 position = _followPosition;
             }
-            if (_positionTransition)
-            {
-                position = Vector3.Lerp(_positionStart, position, Mathf.SmoothStep(0f, 1f, t));
-                _positionTransition = t < 1f;
-            }
-            ApplyBounds(position);
+            ApplyBounds(position, blend, targetSize);
+            _positionTransition = _positionTransition && t < 1f;
         }
-        private Vector3 InsidePosition()
+        private Vector3 InsidePosition(float size)
         {
             Vector3 position = _truck.transform.position;
-            position.y -= _size * _map.BackpackScreenFraction;
+            position.y -= size * _map.BackpackScreenFraction;
             position.z = 0f;
             return position;
         }
-        private Vector3 OutsideCenter()
+        private Vector3 OutsideCenter(float size)
         {
             Vector3 position = _map.WorldRect.center;
+            position.y -= size * _map.BackpackScreenFraction;
             position.z = 0f;
             return position;
         }
-        private void UpdateProjection(float size)
+        private float UpdateProjection(float blend)
         {
             float pitch = _tuning.Pitch * Mathf.Deg2Rad;
             float sin = Mathf.Sin(pitch);
-            float widthFactor = sin * _camera.aspect;
+            _widthFactor = sin * _camera.aspect;
             Rect rect = _map.WorldRect;
-            _size = Mathf.Min(size, Mathf.Min(rect.height * 0.5f, rect.width * 0.5f / widthFactor));
-            _halfWidth = _size * widthFactor;
+            float limit = Mathf.Min(rect.height * 0.5f, rect.width * 0.5f / _widthFactor);
+            float targetSize;
+            if (!_inside && _tuning.FixedOutside)
+            {
+                float margin = _tuning.FitMargin;
+                float visible = Mathf.Max(1f - _map.BackpackScreenFraction, 1f / Mathf.Max(1, _camera.pixelHeight));
+                targetSize = Mathf.Max((rect.width * 0.5f + margin) / _widthFactor,
+                    (rect.height * 0.5f + margin) / visible);
+            }
+            else
+            {
+                targetSize = _inside ? _tuning.InsideSize : _tuning.OutsideSize;
+                if (_tuning.FixedOutside)
+                    targetSize = Mathf.Min(targetSize, limit);
+            }
+            _size = blend >= 1f ? targetSize : Mathf.Lerp(_zoomStart, targetSize, blend);
+            if (!_tuning.FixedOutside)
+                _size = Mathf.Min(_size, limit);
             _camera.orthographicSize = _size * sin;
+            return targetSize;
         }
-        private void ApplyBounds(Vector3 position)
+        private void ApplyBounds(Vector3 position, float blend, float targetSize)
         {
-            Rect rect = _map.WorldRect;
-            position.x = Mathf.Clamp(position.x, rect.xMin + _halfWidth, rect.xMax - _halfWidth);
-            float minY = rect.yMin + _size;
-            if (!_inside && !_tuning.FixedOutside)
-                minY -= 2f * _size * _map.BackpackScreenFraction;
-            position.y = Mathf.Clamp(position.y, minY, rect.yMax - _size);
+            bool fixedBlend = _positionTransition && _tuning.FixedOutside;
+            if (_positionTransition && !fixedBlend)
+                position = Vector3.Lerp(_positionStart, position, blend);
+            if (!_tuning.FixedOutside || _inside)
+            {
+                Rect rect = _map.WorldRect;
+                float size = fixedBlend ? targetSize : _size;
+                float halfWidth = size * _widthFactor;
+                position.x = halfWidth >= rect.width * 0.5f ? rect.center.x
+                    : Mathf.Clamp(position.x, rect.xMin + halfWidth, rect.xMax - halfWidth);
+                float minY = rect.yMin + size;
+                if (!_inside)
+                    minY -= 2f * size * _map.BackpackScreenFraction;
+                float maxY = rect.yMax - size;
+                position.y = minY >= maxY ? (minY + maxY) * 0.5f : Mathf.Clamp(position.y, minY, maxY);
+            }
+            // Bound the destination before blending so an oversized view never snaps to an edge.
+            if (fixedBlend)
+                position = Vector3.Lerp(_positionStart, position, blend);
             position.z = 0f;
             _focus = position;
             Quaternion rotation = Quaternion.Euler(_tuning.Pitch - 90f, 0f, 0f);

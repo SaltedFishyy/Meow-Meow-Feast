@@ -4,6 +4,17 @@
 
 ---
 
+## 2026-12-19 · T030b 整理：战斗场景生成器按区域拆文件
+
+**做了什么**（整理任务，用户同意；行为不变）
+- `PrototypeSceneBuilder` 的方法原样搬进 `Editor/SceneBuild/Prototype/`：`PrototypeMonsters`（怪物、顾客、掉落）、`PrototypePlayer`（玩家、镜头）、`PrototypeCooking`（煎锅台、锅的画面）、`PrototypeHud`（背包栏、血条、路线图、结算）、`PrototypeItems`（食材数据）。
+- `PrototypeSceneBuilder.cs` 只留菜单 `Build()`（按顺序拼起来）、餐车、注册场景、检查引用：**1116 → 232 行**。
+
+**审查 / 实测**
+- 编译 0 错误 0 警告；新旧代码行逐行对比一致（只搬家、改访问修饰符和类名前缀）；两个场景快照和整理前**逐行一致**；EditMode 222 过，3 个失败仍是队友叉子测试。
+
+---
+
 ## 2026-12-19 · T030a 整理：场景生成器共用方法抽出来
 
 **做了什么**（整理任务，用户同意；行为不变）

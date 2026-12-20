@@ -1,0 +1,187 @@
+using System.IO;
+using MMF.Cooking;
+using MMF.Player;
+using MMF.Data;
+using MMF.UI;
+using MMF.Truck;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+using static MMF.Editor.BuildAssets;
+using static MMF.Editor.BuildObjects;
+
+namespace MMF.Editor
+{
+    internal static class PrototypeCooking
+    {
+        internal static void CreateFrying(Sprite sprite, PlayerBackpack backpack, TruckArea truck, RectTransform backpackRow, Camera camera)
+        {
+            ItemDefinition meat = AssetDatabase.LoadAssetAtPath<ItemDefinition>(Root + "/Data/Items/MonsterMeat.asset");
+            ItemDefinition mushroom = AssetDatabase.LoadAssetAtPath<ItemDefinition>(Root + "/Data/Items/Mushroom.asset");
+            ItemDefinition friedMeat = PrototypeItems.LoadItem("FriedMonsterMeat", "煎怪肉", meat.Color * new Color(0.65f, 0.65f, 0.65f, 1f), feedsCustomer: true);
+            ItemDefinition friedMushroom = PrototypeItems.LoadItem("FriedMushroom", "煎蘑菇", mushroom.Color * new Color(0.65f, 0.65f, 0.65f, 1f), feedsCustomer: true);
+            ItemDefinition burnt = PrototypeItems.LoadItem("Burnt", "焦土", new Color(0.15f, 0.08f, 0.04f));
+            // Only set defaults on raw definitions; keep subsequent Inspector tuning.
+            if (meat.FryingResult == null) SetReference(meat, "_fryingResult", friedMeat);
+            if (mushroom.FryingResult == null) SetReference(mushroom, "_fryingResult", friedMushroom);
+            SpriteRenderer stationBody = CreateSprite("Frying Station", sprite, new Color(0.25f, 0.27f, 0.3f), 3);
+            stationBody.transform.position = (Vector3)truck.TopLeftCell(Vector2.one);
+            stationBody.gameObject.AddComponent<BoxCollider2D>().size = Vector2.one;
+            FryingStation station = stationBody.gameObject.AddComponent<FryingStation>();
+            SetReference(station, "_tuning", LoadOrCreateTuning<CookingTuning>("CookingTuning"));
+            SetReference(station, "_truck", truck);
+            SpriteRenderer food = CreateSprite("Pan Contents", sprite, Color.white, 4);
+            food.transform.SetParent(station.transform, false); food.transform.localScale = Vector3.one * 0.4f;
+            food.enabled = false; SetReference(station, "_food", food); SetReference(station, "_burntItem", burnt);
+
+            PlayerInteractor interactor = backpack.GetComponent<PlayerInteractor>();
+            PanCooking panCooking = station.gameObject.AddComponent<PanCooking>();
+            SetReference(panCooking, "_station", station);
+            SetReference(panCooking, "_tuning", LoadOrCreateTuning<CookingTuning>("CookingTuning"));
+            CreatePanCookingViews(panCooking, station, backpack, camera, LoadMark(true), backpackRow);
+            SetReference(interactor, "_station", station); SetReference(interactor, "_truck", truck);
+            var preview = new GameObject("Placement Preview").AddComponent<UnityEngine.Rendering.SortingGroup>();
+            preview.sortingOrder = 1;
+            SpriteRenderer shadow = CreateSprite("Placement Shadow", stationBody.sprite,
+                new Color(stationBody.color.r, stationBody.color.g, stationBody.color.b, 0.5f), 0);
+            SpriteRenderer failure = CreateSprite("Placement Failure", LoadMark(false), Color.red, 1);
+            shadow.transform.SetParent(preview.transform, false);
+            failure.transform.SetParent(preview.transform, false);
+            shadow.enabled = false; failure.enabled = false;
+            SetReference(interactor, "_stationRenderer", stationBody);
+            SetReference(interactor, "_placementShadow", shadow);
+            SetReference(interactor, "_placementFailure", failure);
+            AssetDatabase.SaveAssets();
+        }
+        private static void CreatePanCookingViews(PanCooking panCooking, FryingStation station,
+            PlayerBackpack backpack, Camera camera, Sprite panSprite, RectTransform backpackRow)
+        {
+            RectTransform rect = PrototypeHud.UiRect("Pan Cooking Canvas", station.transform, new Vector2(300f, 300f), Vector2.zero);
+            Canvas canvas = rect.gameObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.worldCamera = camera;
+            canvas.sortingOrder = 50;
+            CanvasScaler scaler = rect.gameObject.AddComponent<CanvasScaler>();
+            scaler.dynamicPixelsPerUnit = 4f;
+
+            PanCookingView worldView = CreatePanCookingView(panCooking, station, backpack, backpackRow,
+                canvas, rect, rect, panSprite);
+
+            Canvas overlay = backpackRow.parent.GetComponent<Canvas>();
+            RectTransform panel = PrototypeHud.UiRect("Right Pan Panel", overlay.transform, Vector2.zero, Vector2.zero);
+            panel.anchorMin = new Vector2(2f / 3f, 0f);
+            panel.anchorMax = Vector2.one;
+            panel.SetAsFirstSibling();
+            Image background = panel.gameObject.AddComponent<Image>();
+            background.color = new Color(0.12f, 0.13f, 0.15f);
+            background.raycastTarget = false;
+            RectTransform rightPan = PrototypeHud.UiRect("Right Pan", panel, rect.sizeDelta, Vector2.zero);
+            rightPan.localScale = Vector3.one * (280f / rect.sizeDelta.x);
+            PanCookingView rightView = CreatePanCookingView(panCooking, station, backpack, backpackRow,
+                overlay, panel, rightPan, panSprite);
+
+            Image dragIcon = PrototypeHud.UiRect("Pan Drag Icon", backpackRow.parent,
+                new Vector2(24f, 24f), Vector2.zero).gameObject.AddComponent<Image>();
+            dragIcon.raycastTarget = false;
+            dragIcon.enabled = false;
+
+            PlayerInputReader input = backpack.GetComponent<PlayerInputReader>();
+            PanDragInput drag = backpack.gameObject.AddComponent<PanDragInput>();
+            SetReference(input, "_panDrag", drag);
+            SetReference(drag, "_input", input);
+            SetReference(drag, "_backpack", backpack);
+            SetReference(drag, "_bar", backpackRow.parent.GetComponent<BackpackBar>());
+            SetReference(drag, "_pan", panCooking);
+            SetReference(drag, "_worldView", worldView);
+            SetReference(drag, "_rightView", rightView);
+            SetReference(drag, "_icon", dragIcon);
+        }
+
+        private static PanCookingView CreatePanCookingView(PanCooking panCooking, FryingStation station,
+            PlayerBackpack backpack, RectTransform backpackRow, Canvas canvas, RectTransform hitRect,
+            RectTransform rect, Sprite panSprite)
+        {
+            Color panColor = new Color(0.3f, 0.32f, 0.35f);
+            Image pan = rect.gameObject.AddComponent<Image>();
+            pan.sprite = panSprite;
+            pan.color = panColor;
+
+            Sprite disk = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
+            RectTransform ring = PrototypeHud.UiRect("Cooking Progress", rect, new Vector2(158f, 158f), Vector2.zero);
+            Image progress = ring.gameObject.AddComponent<Image>();
+            progress.sprite = disk;
+            progress.color = new Color(0.98f, 0.79f, 0.34f);
+            progress.type = Image.Type.Filled;
+            progress.fillMethod = Image.FillMethod.Radial360;
+            progress.fillOrigin = (int)Image.Origin360.Top;
+            Image center = PrototypeHud.UiRect("Ring Center", ring, new Vector2(136f, 136f), Vector2.zero).gameObject.AddComponent<Image>();
+            center.sprite = disk;
+            center.color = panColor;
+            progress.raycastTarget = center.raycastTarget = false;
+
+            Image food = PrototypeHud.UiRect("Food", rect, new Vector2(88f, 88f), Vector2.zero).gameObject.AddComponent<Image>();
+            Text flipHint = PrototypeHud.UiText("Flip Hint", rect, new Vector2(90f, 52f), new Vector2(91f, 48f), 32);
+            flipHint.text = "翻！";
+
+            Image[] smoke = new Image[3];
+            for (int i = 0; i < smoke.Length; i++)
+            {
+                RectTransform smokeRect = PrototypeHud.UiRect("Smoke " + (i + 1), rect, new Vector2(16f, 16f), Vector2.zero);
+                smoke[i] = smokeRect.gameObject.AddComponent<Image>();
+                smoke[i].raycastTarget = false;
+            }
+
+            PanCookingView view = station.gameObject.AddComponent<PanCookingView>();
+            SetReference(view, "_pan", panCooking);
+            SetReference(view, "_station", station);
+            SetReference(view, "_player", backpack.transform);
+            SetReference(view, "_tuning", LoadOrCreateTuning<CookingTuning>("CookingTuning"));
+            SetReference(view, "_canvas", canvas);
+            SetReference(view, "_hitRect", hitRect);
+            SetReference(view, "_panRect", rect);
+            SetReference(view, "_backpackRow", backpackRow);
+            SetReference(view, "_food", food);
+            SetReference(view, "_progressRing", ring);
+            SetReference(view, "_progress", progress);
+            SetReference(view, "_flipHint", flipHint);
+            SerializedObject viewData = new SerializedObject(view);
+            SerializedProperty particles = viewData.FindProperty("_smoke");
+            particles.arraySize = smoke.Length;
+            for (int i = 0; i < smoke.Length; i++)
+                particles.GetArrayElementAtIndex(i).objectReferenceValue = smoke[i];
+            viewData.ApplyModifiedPropertiesWithoutUndo();
+            hitRect.gameObject.SetActive(false);
+            return view;
+        }
+
+        internal static Sprite LoadMark(bool pan)
+        {
+            string path = Root + "/Art/Placeholder/" + (pan ? "Pan" : "Failure") + ".png";
+            if (!File.Exists(path))
+            {
+                const int size = 64;
+                var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                try
+                {
+                    var pixels = new Color32[size * size];
+                    for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        float dx = x - (size - 1) * 0.5f, dy = y - (size - 1) * 0.5f;
+                        bool visible = pan ? dx * dx + dy * dy <= 30f * 30f :
+                            (Mathf.Abs(dx - dy) <= 5f || Mathf.Abs(dx + dy) <= 5f) && Mathf.Abs(dx) < 27f && Mathf.Abs(dy) < 27f;
+                        pixels[y * size + x] = visible ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 0);
+                    }
+                    texture.SetPixels32(pixels); texture.Apply(); File.WriteAllBytes(path, texture.EncodeToPNG());
+                }
+                finally { Object.DestroyImmediate(texture); }
+            }
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite; importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = 64; importer.mipmapEnabled = false;
+            importer.textureCompression = TextureImporterCompression.Uncompressed; importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+    }
+}

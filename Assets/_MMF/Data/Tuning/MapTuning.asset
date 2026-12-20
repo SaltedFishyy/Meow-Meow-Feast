@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: MapTuning
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.MapTuning
   _width: 28
-  _height: 20
+  _height: 22

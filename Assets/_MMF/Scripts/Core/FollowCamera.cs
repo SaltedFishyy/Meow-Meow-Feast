@@ -35,7 +35,7 @@ namespace MMF.Core
             UpdateProjection(1f);
             _zoomStart = _size;
             _zoomElapsed = _tuning.ZoomDuration;
-            ApplyBounds(_inside ? InsidePosition(_size) : (_tuning.FixedOutside ? OutsideCenter(_size) : _target.position), 1f, _size);
+            ApplyBounds(_inside ? InsidePosition(_size) : (_tuning.FixedOutside ? OutsideCenter() : _target.position), 1f, _size);
             _followPosition = _focus;
         }
         private void LateUpdate()
@@ -64,7 +64,7 @@ namespace MMF.Core
             }
             else if (_tuning.FixedOutside)
             {
-                position = OutsideCenter(targetSize);
+                position = OutsideCenter();
                 _followPosition = _focus;
                 _velocity = Vector3.zero;
             }
@@ -85,13 +85,7 @@ namespace MMF.Core
             position.z = 0f;
             return position;
         }
-        private Vector3 OutsideCenter(float size)
-        {
-            Vector3 position = _map.WorldRect.center;
-            position.y -= size * _map.BackpackScreenFraction;
-            position.z = 0f;
-            return position;
-        }
+        private Vector3 OutsideCenter() => _map.WorldRect.center;
         private float UpdateProjection(float blend)
         {
             float pitch = _tuning.Pitch * Mathf.Deg2Rad;
@@ -103,9 +97,8 @@ namespace MMF.Core
             if (!_inside && _tuning.FixedOutside)
             {
                 float margin = _tuning.FitMargin;
-                float visible = Mathf.Max(1f - _map.BackpackScreenFraction, 1f / Mathf.Max(1, _camera.pixelHeight));
-                targetSize = Mathf.Max((rect.width * 0.5f + margin) / _widthFactor,
-                    (rect.height * 0.5f + margin) / visible);
+                targetSize = Mathf.Min((rect.width * 0.5f + margin) / _widthFactor,
+                    rect.height * 0.5f + margin);
             }
             else
             {

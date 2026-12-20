@@ -101,13 +101,40 @@ namespace MMF.Editor.WeaponWorkshop
                     }
                     break;
                 case 2:
-                    Field("_skill", "技能资产");
-                    Field("_attackRange", "攻击触发距离（边到边）");
+                    Field("_attackGap", "公共攻击间隔（秒）");
+                    Field("_warningFlashes", "前摇闪烁次数（0 用默认值）");
+                    Field("_truckSlot", "打车使用技能");
+                    Field("_truckRange", "打车触发距离");
                     Field("_truckDamage", "打车伤害");
+                    if (_selected.Policy == EnemyDefinition.Strategy.Swarm)
+                        Field("_rushLimit", "每名玩家同时遭受冲撞上限");
+                    EditorGUILayout.Space();
+                    EditorGUILayout.LabelField("技能 A · 近身", EditorStyles.boldLabel);
+                    Field("_attackRange", "触发距离上限（边到边）");
                     Field("_pushScale", "击退玩家倍率");
                     Field("_trackSeconds", "前摇内追踪（秒）");
-                    Field("_travel", "生效阶段前冲距离");
+                    Field("_skill", "技能 A 资产");
                     DrawSkill(_selected.Skill);
+                    EditorGUILayout.Space();
+                    EditorGUILayout.LabelField("技能 B · 中距离", EditorStyles.boldLabel);
+                    Field("_rangeB", "触发距离上限（边到边）");
+                    Field("_pushScaleB", "击退玩家倍率");
+                    Field("_skillB", "技能 B 资产");
+                    if (_selected.RangeB <= _selected.AttackRange)
+                        EditorGUILayout.HelpBox("技能 B 的距离上限需大于技能 A。", MessageType.Warning);
+                    if (_selected.SkillB?.Attack is LineThrustAttack line)
+                    {
+                        bool wave = _selected.Policy == EnemyDefinition.Strategy.Tank;
+                        float travel = wave ? line.Length : line.Settings.Distance;
+                        EditorGUILayout.LabelField(wave ? "传播距离（矩形长度）" : "前冲距离（节点距离）", travel.ToString("0.##"));
+                        if (line.ActiveTime > 0)
+                        {
+                            float speed = travel / line.ActiveTime;
+                            EditorGUILayout.LabelField("速度（单位/秒）", _selected.Policy == EnemyDefinition.Strategy.Swarm
+                                ? $"{_selected.Speed:0.##} → {2 * speed - _selected.Speed:0.##}" : speed.ToString("0.##"));
+                        }
+                    }
+                    DrawSkill(_selected.SkillB);
                     break;
                 case 3:
                     using (new EditorGUI.DisabledScope(true)) Field("_drops", "独立掉落表");
@@ -135,7 +162,7 @@ namespace MMF.Editor.WeaponWorkshop
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("对玩家伤害", a.Settings.BaseDamage.ToString("0.##"));
             EditorGUILayout.LabelField("完整周期", $"{a.Windup + a.ActiveTime + a.Recovery + a.Settings.Cooldown:0.##} 秒");
-            EditorGUILayout.HelpBox("伤害、范围和各阶段时长在技能画板中调整。预览展示技能节点，AI 追踪与前冲请在战斗副本中测试。", MessageType.Info);
+            EditorGUILayout.HelpBox("伤害、范围和各阶段时长在技能画板中调整。在 Playground 开启敌人可测试完整攻击。", MessageType.Info);
             using var row = new EditorGUILayout.HorizontalScope();
             if (GUILayout.Button("打开技能画板")) SkillBoardWindow.OpenSkill(skill);
             if (GUILayout.Button("技能预览")) PlaygroundWindow.OpenSkill(skill);

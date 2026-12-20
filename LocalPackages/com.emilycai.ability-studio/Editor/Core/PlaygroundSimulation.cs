@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 namespace AbilityStudio.Editor
 {
     /// <summary>Isolated, manually ticked editor world using the same combat runtime as gameplay.</summary>
-    public sealed class PlaygroundSimulation : IDisposable, ISkillClock, ISkillCaster, ISkillTarget, IHealable, ILaunchAim, IDamageable
+    public sealed class PlaygroundSimulation : IDisposable, ISkillClock, ISkillCaster, ISkillTarget, IHealable, ILaunchAim
     {
         /// <summary>Health adapter for the preview caster.</summary>
         public CombatTarget Health { get; }
@@ -29,24 +29,17 @@ namespace AbilityStudio.Editor
         private readonly List<CombatTarget> _dummies = new();
         private readonly List<CombatTarget> _enemyPool = new();
         private readonly List<Opponent> _enemies = new();
-        private readonly ListTargetProvider _playerOnly = new();
         private readonly float _originalPlayerHealth;
         private float _hitImmunity, _hitPush;
         private double _protectedUntil;
         public bool FightingEnemies { get; private set; }
         internal IReadOnlyList<Opponent> Enemies => _enemies;
-        float IDamageable.CurrentHp => Health.CurrentHp;
-        float IDamageable.Armor => Health.Armor;
-
-        void IDamageable.ApplyDamage(float amount, ISkillCaster source)
+        private void EnemyHit(float amount, Vector2 scaledDirection)
         {
-            if (!(source is Opponent enemy) || !IsAlive || Health.IsInvincible ||
-                Time < _protectedUntil || amount <= 0) return;
-            Health.ApplyDamage(amount, source);
+            if (!IsAlive || Health.IsInvincible || Time < _protectedUntil || amount <= 0) return;
+            Health.ApplyDamage(amount, null);
             _protectedUntil = Time + _hitImmunity;
-            enemy.StopTravel();
-            Vector3 push = (Position - source.Position).normalized * (_hitPush * enemy.Settings.PushScale);
-            Position += Executor.Walls.Limit(Position, push, Radius);
+            Position += Executor.Walls.Limit(Position, scaledDirection * _hitPush, Radius);
             if (!IsAlive) Cancel();
         }
         private readonly bool _ownsScene;
@@ -111,7 +104,6 @@ namespace AbilityStudio.Editor
             SceneManager.MoveGameObjectToScene(Root, Scene);
             Health = Root.AddComponent<CombatTarget>(); Health.SetTeam(Team); Health.ResetTarget();
             _originalPlayerHealth = Health.MaxHp;
-            _playerOnly.Add(this);
             Executor = new SkillExecutor(this, _provider);
             Executor.Walls.Arena = Playground.PlaygroundArena.FloorRect;
             _release = new SkillReleaseSession(Executor);
@@ -157,7 +149,7 @@ namespace AbilityStudio.Editor
                 _provider.Remove(target);
                 target.gameObject.SetActive(false);
             }
-            foreach (var enemy in _enemies) enemy.Cancel();
+            foreach (var enemy in _enemies) enemy.Reset();
             _targets.Clear();
             _enemies.Clear();
             FightingEnemies = selection.Count > 0;
@@ -263,6 +255,7 @@ namespace AbilityStudio.Editor
             Health.IsInvincible = _dash.Active || Time < _protectedUntil;
             SetAim(Aim);
             Executor.Tick(delta);
+            foreach (var enemy in _enemies) enemy.Prepare();
             for (int i = 0; i < _targets.Count; i++)
             {
                 var target = _targets[i];
@@ -322,124 +315,75 @@ namespace AbilityStudio.Editor
             public string Name;
             public Color Color;
             public int Count;
-            public float Health, Radius, Speed, Range, Push, Flash, Track, Travel, PushScale;
+            public float Health, Radius, Speed, Push, Flash;
+            /// <summary>Optional host tint sampled only during the normalized windup.</summary>
+            public Func<float, Color> WarningTint;
             public bool Immovable;
-            public SkillDefinition Skill;
+            public Func<Rect?, Action<float, Vector2>, EnemyActions> CreateActions;
         }
 
-        /// <summary>A manually advanced opponent. No scene AI, input, truck or global timers.</summary>
-        internal sealed class Opponent : ISkillCaster, ISkillClock
+        /// <summary>Host attack callbacks run only on the preview clock.</summary>
+        public abstract class EnemyActions
+        {
+            public bool Warning;
+            public float Progress, WarningRadius, WaveWidth, WaveReach;
+            public Vector3 WarningCenter, Heading, WaveOrigin, WaveFront;
+            public bool Flying;
+            public float Stretch, Turn, Shift;
+            public abstract void Prepare(double time, float gap, bool eligible);
+            public abstract Vector2? Advance(double time, float delta, Vector2 body, Vector2 player,
+                float radius, bool vulnerable, bool controlled);
+            public abstract void Obstacle();
+            public abstract void Reset();
+        }
+
+        internal sealed class Opponent
         {
             private readonly PlaygroundSimulation _world;
             private readonly CombatTarget _body;
-            private readonly SkillExecutor _executor;
-            private Vector3 _heading, _aim;
-            private double _start, _ready;
-            private float _track, _windup, _active, _recovery, _travel, _elapsed;
-            private bool _attacking, _cast, _bump;
             internal EnemySettings Settings { get; }
-            internal bool Warning => _attacking && _elapsed < _windup;
-            internal float WarningRadius { get; private set; }
-            internal Vector3 WarningCenter { get; private set; }
-            public Vector3 Position => _body.Position + (_bump ? _heading * _body.Radius : Vector3.zero);
-            public Quaternion Rotation => Quaternion.FromToRotation(Vector3.right, _heading);
-            public int Team => _body.Team;
-            public double Time { get; private set; }
+            internal EnemyActions Actions { get; }
+            internal bool Warning => Actions.Warning;
+            internal Color Tint => Warning ? Settings.WarningTint?.Invoke(Actions.Progress) ?? Color.yellow : Settings.Color;
+            private bool Controlled => _body.IsStunned || _body.IsMoving || _body.HeldBy != null;
 
             internal Opponent(PlaygroundSimulation world, CombatTarget body, EnemySettings settings)
             {
                 _world = world;
                 _body = body;
                 Settings = settings;
-                _executor = new SkillExecutor(this, world._playerOnly);
-                _executor.Walls.Arena = world.Executor.Walls.Arena;
+                Actions = settings.CreateActions(world.Executor.Walls.Arena, world.EnemyHit);
             }
 
-            internal void Reset()
+            internal void Reset() => Actions.Reset();
+
+            internal void Prepare()
             {
-                Cancel();
-                _ready = 0;
+                float gap = Vector3.Distance(_world.Position, _body.Position) - _body.Radius - _world.Radius;
+                Actions.Prepare(_world.Time, gap, _body.IsAlive && !Controlled && !_world.Health.IsInvincible);
             }
-
-            internal void Cancel()
-            {
-                _attacking = false;
-                _executor.Reset();
-            }
-
-            internal void StopTravel() => _travel = 0;
 
             internal void Tick(float delta)
             {
-                // Reject forced motion before CombatTarget integrates the first step.
                 if (Settings.Immovable && (_body.IsMoving || _body.HeldBy != null)) _body.ReleaseGrip();
-                bool controlled = _body.IsStunned || _body.IsMoving || _body.HeldBy != null;
+                bool controlled = Controlled;
                 _body.Tick(delta);
-                if (controlled || !_body.IsAlive || !_world.IsAlive)
+                var motion = Actions.Advance(_world.Time, delta, _body.Position, _world.Position, _world.Radius,
+                    _world.IsAlive && !_world.Health.IsInvincible && _world.Time >= _world._protectedUntil,
+                    controlled || !_body.IsAlive || !_world.IsAlive);
+                if (motion.HasValue)
                 {
-                    if (_attacking) Cancel();
+                    if (motion.Value != Vector2.zero)
+                    {
+                        Vector3 step = _world.Executor.Walls.Limit(_body.Position, motion.Value, _body.Radius);
+                        if (step.sqrMagnitude + 1e-6f < motion.Value.sqrMagnitude) Actions.Obstacle();
+                        _body.MoveVoluntarily(step);
+                    }
                     return;
                 }
-                if (!_attacking)
-                {
-                    var toPlayer = _world.Position - _body.Position;
-                    float gap = toPlayer.magnitude - _world.Radius - _body.Radius;
-                    if (gap > Settings.Range || _world.Time < _ready)
-                    {
-                        if (gap > 0) Move(toPlayer.normalized * Mathf.Min(gap, Settings.Speed * delta));
-                        return;
-                    }
-                    var area = Settings.Skill?.Attack;
-                    if (area == null) return;
-                    _start = _world.Time;
-                    _windup = area.Windup;
-                    _track = Mathf.Clamp(Settings.Track, 0, _windup);
-                    _active = area.ActiveTime;
-                    _recovery = area.Recovery;
-                    _travel = Settings.Travel;
-                    _ready = _start + _windup + _active + _recovery + area.Settings.Cooldown;
-                    _elapsed = 0;
-                    _bump = area is ConeAttack;
-                    _cast = false;
-                    _attacking = true;
-                    Aim(area);
-                }
-                float previous = _elapsed;
-                _elapsed = (float)(_world.Time - _start);
-                if (!_cast)
-                {
-                    if (previous < _track) Aim(Settings.Skill.Attack);
-                    if (_elapsed < _track) return;
-                    // Give the locked cast the original timestamp so tracking consumes windup.
-                    Time = _start;
-                    if (_executor.TryCast(Settings.Skill, this, _aim, 0, SkillKind.NormalAttack) != CastResult.Success)
-                    {
-                        _attacking = false;
-                        return;
-                    }
-                    _cast = true;
-                }
-                Time = _world.Time;
-                _executor.Tick(delta);
-                if (_active > 0 && _travel > 0)
-                {
-                    float step = Mathf.Clamp(_elapsed - _windup, 0, _active) - Mathf.Clamp(previous - _windup, 0, _active);
-                    if (step > 0) Move(_heading * (_travel * step / _active));
-                }
-                if (_elapsed >= _windup + _active + _recovery) _attacking = false;
-            }
-
-            private void Aim(AttackModule area)
-            {
-                _heading = (_world.Position - _body.Position).normalized;
-                if (_heading == Vector3.zero) _heading = Vector3.down;
-                _aim = Position + _heading * area.Settings.Distance;
-                WarningRadius = 0;
-                if (area is CircleAttack circle)
-                {
-                    WarningRadius = SkillChargeGeometry.Radius(Settings.Skill, circle, 0);
-                    WarningCenter = SkillPositions.AttackPosition(Settings.Skill, area, this, _aim);
-                }
+                var toPlayer = _world.Position - _body.Position;
+                float gap = toPlayer.magnitude - _world.Radius - _body.Radius;
+                if (gap > 0) Move(toPlayer.normalized * Mathf.Min(gap, Settings.Speed * delta));
             }
 
             private void Move(Vector3 step)
@@ -452,7 +396,7 @@ namespace AbilityStudio.Editor
                     float overlap = _body.Radius + other.Radius - offset.magnitude;
                     if (overlap > 0) step += offset.normalized * overlap;
                 }
-                _body.MoveVoluntarily(_executor.Walls.Limit(_body.Position, step, _body.Radius));
+                _body.MoveVoluntarily(_world.Executor.Walls.Limit(_body.Position, step, _body.Radius));
             }
         }
 

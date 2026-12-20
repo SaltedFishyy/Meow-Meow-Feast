@@ -8,6 +8,7 @@ namespace MMF.Truck
     public sealed class TruckHealth : MonoBehaviour
     {
         [SerializeField] private TruckTuning _tuning = null;
+        [SerializeField, HideInInspector] private bool _sandboxRefill;
 
         /// <summary>Remaining truck health.</summary>
         public int Current { get; private set; }
@@ -21,7 +22,7 @@ namespace MMF.Truck
         /// <summary>Raised after damage changes health, with current and maximum health.</summary>
         public event Action<int, int> Changed;
 
-        /// <summary>Raised once when damage reduces health to zero.</summary>
+        /// <summary>Raised on destruction. Sandbox refills never end the run.</summary>
         public event Action Destroyed;
 
         private int _bonusMaxHealth;
@@ -42,7 +43,14 @@ namespace MMF.Truck
             Current = Mathf.Max(0, Current - damage);
             bool destroyed = Current == 0;
             Changed?.Invoke(Current, Max);
-            if (destroyed) Destroyed?.Invoke();
+            if (!destroyed) return;
+            if (_sandboxRefill)
+            {
+                Current = Max;
+                Changed?.Invoke(Current, Max);
+                return;
+            }
+            Destroyed?.Invoke();
         }
     }
 }

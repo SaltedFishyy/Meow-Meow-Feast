@@ -1,6 +1,7 @@
 using AbilityStudio.Runtime;
 using MMF.Data;
 using UnityEngine;
+using Slot = MMF.Data.EnemyDefinition.Slot;
 
 namespace MMF.Combat
 {
@@ -19,6 +20,9 @@ namespace MMF.Combat
         private bool _truckAttack;
         private bool _launched;
         private EnemySkillAttack _attack;
+        private MonsterSkillTarget _status;
+        private int _rushIndex = -1, _intent = -1;
+        internal EnemyShockwave Wave => _attack.Wave;
 
         private void Awake()
         {
@@ -27,12 +31,17 @@ namespace MMF.Combat
             _targeting = GetComponent<MonsterTargeting>();
             _routine = GetComponent<MonsterTruckRoutine>();
             _warning = GetComponent<EnemyTelegraph>();
-            _attack = new EnemySkillAttack(_world, _data);
+            _attack = new EnemySkillAttack(_world, _data, _routine, _body);
+            if (_data.Policy == EnemyDefinition.Strategy.Swarm) _rushIndex = _world.RushSlots.Register();
         }
+
+        // Monster creates its skill target in Awake.
+        private void Start() => _status = GetComponent<MonsterSkillTarget>();
 
         private void OnDisable()
         {
-            _attack?.Cancel(true);
+            _attack?.Cancel(true, Time.fixedTimeAsDouble);
+            if (_rushIndex >= 0) _world.RushSlots.Set(_rushIndex, -1, 0, false);
             _aggro.Select(-1, 0, 0);
         }
 
@@ -59,17 +68,38 @@ namespace MMF.Combat
         internal void Interrupt()
         {
             if (!_attack.Busy) return;
-            _attack.Cancel(false);
+            _attack.Cancel(false, Time.fixedTimeAsDouble);
+            if (_rushIndex >= 0) _world.RushSlots.Set(_rushIndex, -1, 0, false);
             _warning.Clear();
         }
 
-        internal void StopTravel() => _attack.StopTravel();
+        internal void StopTravel() => _attack.Obstacle();
 
-        private bool InRange(Vector2 position, EnemyVictim player)
+        private float Gap(Vector2 position, EnemyVictim player)
         {
+            if (!player.IsAlive) return float.PositiveInfinity;
             var separation = _body.Distance(player.Collider);
-            return player.IsAlive && separation.isValid && separation.distance <= _data.AttackRange &&
-                _attack.Visible(position, player.Position);
+            return separation.isValid && _attack.Visible(position, player.Position)
+                ? separation.distance : float.PositiveInfinity;
+        }
+
+        // The encounter samples all contenders before any monster can claim a rush.
+        internal void Prepare()
+        {
+            Vector2 position = _body.attachedRigidbody.position;
+            if (_data.Policy == EnemyDefinition.Strategy.Tank)
+                _routine.Step(false, AtTruck(position, _targeting.TargetsFront), false, position, Time.fixedDeltaTime);
+            if (_rushIndex < 0) return;
+            if (_attack.Cycle.Rushing)
+            {
+                _world.RushSlots.Set(_rushIndex, _aggro.Target, 0, true);
+                return;
+            }
+            _intent = _attack.Busy || (_status != null && (_status.IsStunned || _status.HeldBy != null))
+                ? -1 : Choose(position);
+            float gap = _intent < 0 ? float.PositiveInfinity : Gap(position, _world.Players[_intent]);
+            bool candidate = _attack.Cycle.Select(gap, Time.fixedTimeAsDouble) == Slot.B;
+            _world.RushSlots.Set(_rushIndex, candidate ? _intent : -1, gap, false);
         }
 
         private bool InSight(int index, Vector2 position, float range)
@@ -98,7 +128,7 @@ namespace MMF.Combat
                 var player = _world.Players[i];
                 if (!player.Available) continue;
                 float distance = Vector2.Distance(position, player.Position);
-                if (distance >= nearest || (tank ? !InRange(position, player) : distance > _data.ChaseStartDistance)) continue;
+                if (distance >= nearest || (tank ? Gap(position, player) > _data.RangeB : distance > _data.ChaseStartDistance)) continue;
                 nearest = distance;
                 best = i;
             }
@@ -110,8 +140,8 @@ namespace MMF.Combat
         {
             Rect rect = _world.Truck.ExteriorRect;
             if (position.y < rect.yMin || position.y > rect.yMax) return false;
-            return front ? position.x >= rect.xMax && _body.bounds.min.x - rect.xMax <= _data.AttackRange :
-                position.x <= rect.xMin && rect.xMin - _body.bounds.max.x <= _data.AttackRange;
+            return front ? position.x >= rect.xMax && _body.bounds.min.x - rect.xMax <= _data.TruckRange :
+                position.x <= rect.xMin && rect.xMin - _body.bounds.max.x <= _data.TruckRange;
         }
 
         private Vector2 Destination(Vector2 position, EnemyVictim player, bool front)
@@ -135,40 +165,41 @@ namespace MMF.Combat
             target = position;
             motion = Vector2.zero;
             bool tank = _data.Policy == EnemyDefinition.Strategy.Tank;
+            double now = Time.fixedTimeAsDouble;
+            if (displaced && !tank) { Interrupt(); return true; }
             if (!_attack.Busy)
             {
                 if (displaced) return true;
-                int index = Choose(position);
+                int index = _rushIndex >= 0 ? _intent : Choose(position);
                 _aggro.Select(index, Time.timeAsDouble, _data.LockSeconds);
                 var player = index < 0 ? null : _world.Players[index];
                 bool front = _targeting.TargetsFront;
                 bool nearTruck = AtTruck(position, front);
                 bool chase = player != null && !tank;
-                _routine.Step(chase, nearTruck, false, position, Time.fixedDeltaTime);
-                bool canHitPlayer = player != null && InRange(position, player);
-                bool canHitTruck = player == null && nearTruck && _routine.CanAttackTruck && _world.Health.CanBeHit;
-                if (!_attack.Ready || !(canHitPlayer || canHitTruck))
+                if (!tank) _routine.Step(chase, nearTruck, false, position, Time.fixedDeltaTime);
+                bool truckDue = (tank || player == null) && nearTruck && _routine.CanAttackTruck && _world.Health.CanBeHit;
+                Slot? slot = truckDue ? _data.TruckSlot :
+                    player == null ? null : _attack.Cycle.Select(Gap(position, player), now);
+                if (!truckDue && slot == Slot.B && _rushIndex >= 0 &&
+                    !_world.RushSlots.Granted(_rushIndex, index, _data.RushLimit)) slot = null;
+                if (!slot.HasValue || !_attack.Cycle.Ready(slot.Value, now))
                 {
                     if (!chase && nearTruck && !_routine.IsWandering) return true;
                     target = Destination(position, chase ? player : null, front);
                     return false;
                 }
-                _truckAttack = canHitTruck;
+                _truckAttack = truckDue;
                 _launched = false;
-                _attack.Start(position, player, front);
+                _attack.Start(position, truckDue ? null : player, front, slot.Value, now);
                 if (!_attack.Busy) return true;
             }
 
-            motion = _attack.Step(position);
+            motion = _attack.Step(position, now, Time.fixedDeltaTime);
             _warning.Show(_attack);
             if (!_launched && !_attack.Warning)
             {
                 _launched = true;
-                if (_truckAttack)
-                {
-                    if (tank) _routine.Step(true, false, false, position, 0);
-                    else _routine.OnTruckAttackLaunched();
-                }
+                if (_truckAttack && !tank) _routine.OnTruckAttackLaunched();
             }
             return true;
         }

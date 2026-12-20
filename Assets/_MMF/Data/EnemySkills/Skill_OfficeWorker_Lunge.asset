@@ -68,9 +68,9 @@ MonoBehaviour:
       data:
         moduleId: fadb5644e93b413a958cbd349850198e
         castOriginOffset: {x: 0, y: 0, z: 0}
-        windup: 0.5
-        activeTime: 0.15
-        recovery: 0.5
+        windup: 0.65
+        activeTime: 0.3
+        recovery: 0.65
         movePercent: 0
         chargedDamagePercent: 100
         maxTargets: 1
@@ -92,6 +92,6 @@ MonoBehaviour:
       data:
         moduleId: da520c6d139447eea34467224a0da901
         baseDamage: 1
-        cooldown: 1.5
-        distance: 1.2
+        cooldown: 3
+        distance: 3.3
         duration: 2

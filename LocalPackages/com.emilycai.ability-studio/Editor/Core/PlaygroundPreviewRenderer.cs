@@ -167,11 +167,13 @@ namespace AbilityStudio.Editor
                     var enemy = world.Enemies[i];
                     if (_enemyColors.Count <= i) _enemyColors.Add(Material(enemy.Settings.Color));
                     tint = _enemyColors[i];
-                    Color color = enemy.Warning ? Color.yellow : enemy.Settings.Color;
+                    Color color = enemy.Tint;
                     tint.color = color;
                     if (tint.HasProperty("_BaseColor")) tint.SetColor("_BaseColor", color);
                 }
-                body.GetComponent<Renderer>().sharedMaterial = target.FlashRemaining > 0 ? _white : target.IsStunned ? _yellow : target.IsBleeding ? _red : target.IsSlowed ? _purple : tint;
+                body.GetComponent<Renderer>().sharedMaterial = target.FlashRemaining > 0 ? _white :
+                    target.IsStunned ? _yellow : world.FightingEnemies && world.Enemies[i].Warning ? tint :
+                    target.IsBleeding ? _red : target.IsSlowed ? _purple : tint;
             }
             while (_shots.Count < world.Executor.Projectiles.Count) _shots.Add(Body("Projectile", PrimitiveType.Quad, Vector3.zero, Vector3.one, _cyan));
             for (int i = 0; i < _shots.Count; i++)
@@ -183,8 +185,15 @@ namespace AbilityStudio.Editor
             var walls = world.Executor.Walls;
             int count = 0;
             foreach (var enemy in world.Enemies)
-                if (enemy.Warning && enemy.WarningRadius > 0)
-                    Line(count++, Circle(enemy.WarningCenter, enemy.WarningRadius), _red);
+            {
+                var action = enemy.Actions;
+                if (enemy.Warning && action.WarningRadius > 0)
+                    Line(count++, Circle(action.WarningCenter, action.WarningRadius), _red);
+                if (enemy.Warning && action.WaveReach > 0)
+                    Line(count++, Rectangle(action.WaveOrigin, action.Heading, action.WaveReach, action.WaveWidth), _red);
+                if (action.Flying)
+                    Line(count++, Rectangle(action.WaveFront, action.Heading, .06f, action.WaveWidth), _orange);
+            }
             Line(count++, new[] { world.Position + Vector3.back * .1f, walls.Clip(world.Position, world.Position + world.Rotation * Vector3.right * 1.5f) + Vector3.back * .1f }, _cyan);
             if (world.Skill != null && !SkillValidator.HasErrors(world.Skill))
             {
@@ -230,7 +239,16 @@ namespace AbilityStudio.Editor
             foreach (var flash in _flashes) Line(count++, flash.points, _orange);
             for (int i = count; i < _lines.Count; i++) _lines[i].enabled = false;
             _feedback.DrawWeapons();
-            for (int i = 0; i < world.Targets.Count; ++i) Stand(_dummyBodies[i], world.Targets[i].Position, i + 1);
+            for (int i = 0; i < world.Targets.Count; ++i)
+            {
+                var body = _dummyBodies[i];
+                Stand(body, world.Targets[i].Position, i + 1);
+                if (!world.FightingEnemies || !world.Enemies[i].Warning || _feedback.IsRecoiling(body.transform)) continue;
+                var pose = world.Enemies[i].Actions;
+                body.transform.localScale = Vector3.Scale(body.transform.localScale, new Vector3(1 - pose.Stretch, 1 + pose.Stretch, 1));
+                body.transform.localRotation *= Quaternion.Euler(0, 0, pose.Turn * Mathf.Sign(pose.Heading.x));
+                body.transform.position += pose.Heading * pose.Shift + Camera.transform.up * (world.Targets[i].Radius * pose.Stretch);
+            }
             _preview.BeginPreview(new Rect(0, 0, width, height), GUIStyle.none);
             Texture texture;
             try { _preview.Render(true, false); }

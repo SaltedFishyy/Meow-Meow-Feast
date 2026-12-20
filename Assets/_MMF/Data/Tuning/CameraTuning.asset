@@ -16,5 +16,5 @@ MonoBehaviour:
   _insideSize: 7
   _outsideSize: 30
   _fixedOutside: 1
-  _zoomDuration: 0.5
+  _zoomDuration: 2
   _followTime: 0.2

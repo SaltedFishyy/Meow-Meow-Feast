@@ -16,10 +16,16 @@ namespace MMF.Combat
         internal TruckArea Truck => _truck;
         internal TruckHealth Health => _health;
         internal EnemyVictim[] Players { get; private set; }
+        private EnemyBrain[] _brains;
+        private Core.MapBounds _map;
+        internal Rect? Arena => _map != null && _map.PlayableRect.width > 0 ? _map.PlayableRect : null;
+        internal EnemyRushSlots RushSlots { get; } = new();
         internal int SwarmFocus { get; set; } = -1;
 
         private void Awake()
         {
+            foreach (var map in FindObjectsByType<Core.MapBounds>(FindObjectsInactive.Exclude))
+                if (map.gameObject.scene == gameObject.scene) { _map = map; break; }
             Players = new EnemyVictim[_players.Length];
             for (int i = 0; i < Players.Length; i++)
                 Players[i] = new EnemyVictim(_players[i], _truck);
@@ -30,7 +36,13 @@ namespace MMF.Combat
         private void FixedUpdate()
         {
             foreach (var player in Players) player.ScaleReaction();
+            if (_brains == null) return;
+            foreach (var brain in _brains)
+                if (brain != null && brain.isActiveAndEnabled) brain.Prepare();
+            foreach (var wave in _waves) wave.Tick(Time.fixedTimeAsDouble);
         }
+
+        private readonly System.Collections.Generic.List<EnemyWaveView> _waves = new();
 
         internal void Spawn(Transform[] anchors, out Monster[] monsters, out Transform[] points)
         {
@@ -38,6 +50,7 @@ namespace MMF.Combat
             foreach (Monster template in _templates) count += template.Enemy.Count;
             monsters = new Monster[count];
             points = new Transform[count];
+            _brains = new EnemyBrain[count];
             int slot = 0;
             foreach (Monster template in _templates)
             {
@@ -50,10 +63,15 @@ namespace MMF.Combat
                     point.SetParent(transform, false);
                     point.position = SpawnPosition(anchors, data, i);
                     actor.transform.position = point.position;
-                    actor.GetComponent<EnemyBrain>().SetFormation(i, data.Count);
+                    var brain = actor.GetComponent<EnemyBrain>();
+                    _brains[slot] = brain;
+                    brain.SetFormation(i, data.Count);
                     monsters[slot] = actor;
                     points[slot++] = point;
                     actor.gameObject.SetActive(true);
+                    actor.gameObject.AddComponent<UI.EnemyHealthBar>();
+                    if (data.Policy == EnemyDefinition.Strategy.Tank)
+                        _waves.Add(new EnemyWaveView(transform, brain.Wave, actor.GetComponent<EnemyTelegraph>().WarningMaterial));
                 }
             }
         }

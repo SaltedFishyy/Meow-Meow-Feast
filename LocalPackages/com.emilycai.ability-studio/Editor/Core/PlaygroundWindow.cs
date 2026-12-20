@@ -36,7 +36,43 @@ namespace AbilityStudio.Editor
             protected void NotifyChanged() => Changed?.Invoke();
         }
         public static Func<EnemyToolbar> CreateEnemyToolbar { get; set; }
-        private readonly List<Label> _labels = new List<Label>();
+        private readonly List<TargetLabel> _labels = new List<TargetLabel>();
+
+        private sealed class TargetLabel : VisualElement
+        {
+            private const float BarWidth = 24f;
+            internal readonly Label Caption = new Label { pickingMode = PickingMode.Ignore };
+            private readonly VisualElement _track = new VisualElement { pickingMode = PickingMode.Ignore };
+            private readonly VisualElement _fill = new VisualElement { pickingMode = PickingMode.Ignore };
+
+            public TargetLabel()
+            {
+                pickingMode = PickingMode.Ignore;
+                style.position = UnityEngine.UIElements.Position.Absolute;
+                style.alignItems = Align.Center;
+                Caption.style.fontSize = 11;
+                Caption.style.color = Color.white;
+                Caption.style.backgroundColor = new Color(.04f, .04f, .04f, .85f);
+                Add(Caption);
+                _track.style.width = BarWidth;
+                _track.style.height = 5;
+                _track.style.backgroundColor = new Color(.13f, .04f, .05f);
+                _fill.style.marginTop = 1;
+                _fill.style.height = 3;
+                _fill.style.backgroundColor = new Color(1f, .17f, .18f);
+                _track.Add(_fill);
+                Add(_track);
+            }
+
+            internal void Place(float x, float y, CombatTarget target, bool enemy)
+            {
+                _track.style.display = enemy ? DisplayStyle.Flex : DisplayStyle.None;
+                style.left = enemy ? x : x - 40;
+                style.top = y;
+                style.translate = enemy ? new Translate(Length.Percent(-50), Length.Percent(-100)) : Translate.None();
+                if (enemy) _fill.style.width = BarWidth * Mathf.Clamp01(target.CurrentHp / target.MaxHp);
+            }
+        }
         private readonly HashSet<KeyCode> _keys = new HashSet<KeyCode>();
         private int _repeatMouse = -1;
         private int _heldMouse = -1;
@@ -286,26 +322,26 @@ namespace AbilityStudio.Editor
                     ? "命中音效使用技能节点设置的音量和音调。" : _preview.Feedback.LastMessage;
                 while (_labels.Count < world.Targets.Count)
                 {
-                    var label = new Label { pickingMode = PickingMode.Ignore };
-                    label.style.position = UnityEngine.UIElements.Position.Absolute; label.style.fontSize = 11;
-                    label.style.color = Color.white; label.style.backgroundColor = new Color(.04f, .04f, .04f, .85f);
+                    var label = new TargetLabel();
                     _viewport.Add(label); _labels.Add(label);
                 }
                 for (int i = 0; i < _labels.Count; i++)
                 {
-                    var label = _labels[i]; if (i >= world.Targets.Count) { label.style.display = DisplayStyle.None; continue; }
+                    var group = _labels[i]; if (i >= world.Targets.Count) { group.style.display = DisplayStyle.None; continue; }
+                    var label = group.Caption;
                     var target = world.Targets[i];
-                    var point = _preview.Camera.WorldToViewportPoint(target.Position + _preview.Camera.transform.up * (target.Radius * 2 + .45f));
-                    label.style.display = target.IsAlive && point.z > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                    float gap = world.FightingEnemies ? .14f : .45f;
+                    if (world.FightingEnemies && world.Enemies[i].Warning)
+                        gap += target.Radius * 2 * Mathf.Max(0, world.Enemies[i].Actions.Stretch);
+                    var point = _preview.Camera.WorldToViewportPoint(target.Position + _preview.Camera.transform.up * (target.Radius * 2 + gap));
+                    group.style.display = target.IsAlive && point.z > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                    group.Place(point.x * width, (1 - point.y) * height, target, world.FightingEnemies);
                     if (world.FightingEnemies && alive > 1)
                     {
                         // Full names and status lines would obscure each other in a pack.
                         label.text = $"{target.CurrentHp:0.#}";
-                        label.style.left = point.x * width - label.text.Length * 3.5f;
-                        label.style.top = (1 - point.y) * height;
                         continue;
                     }
-                    label.style.left = point.x * width - 40; label.style.top = (1 - point.y) * height;
                     label.text = $"{target.CurrentHp:0.#}/{target.MaxHp:0.#} HP" + (target.IsStunned ? $"\n眩晕 {target.StunRemaining:0.0}s" : "") +
                         (target.IsBleeding ? $"\n流血 {target.BleedRemaining:0.0}s" : "") + (target.IsSlowed ? $"\n减速 {target.SlowRemaining:0.0}s" : "");
                     if (world.FightingEnemies)

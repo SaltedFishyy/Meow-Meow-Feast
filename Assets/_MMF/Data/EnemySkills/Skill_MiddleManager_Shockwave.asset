@@ -1,0 +1,97 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80204c522a7d421a99bdcbce87c671e1, type: 3}
+  m_Name: Skill_MiddleManager_Shockwave
+  m_EditorClassIdentifier: AbilityStudio.Model::AbilityStudio.Model.SkillDefinition
+  schemaVersion: 1
+  coreRemoved: 0
+  areaGraph: 1
+  attackMode: 0
+  normalKey: 0
+  specialKey: 1
+  id: enemy_middlemanager_shockwave
+  displayName: "\u4E2D\u5C42\u7ECF\u7406\u51B2\u51FB\u6CE2"
+  castOriginOffset: {x: 0, y: 0, z: 0}
+  cooldown: 6
+  baseDamage: 1
+  distance: 4.5
+  integratedAttacks: 0
+  weaponMode: 1
+  kind: 0
+  releases:
+  - rid: 498897259949457498
+  coreEndpointMigrated: 0
+  attack:
+    rid: 498897259949457499
+  additionalAttacks: []
+  effects: []
+  positions: []
+  responses: []
+  bindings:
+  - sourceId: skill_core
+    targetId: 3d83316f75ce47d19f0aafa9cc7290bf
+    input: trigger
+    sourcePort: normal
+  - sourceId: 3d83316f75ce47d19f0aafa9cc7290bf
+    targetId: c4bcd6f569e446f19241d47d0ae9223a
+    input: cast
+    sourcePort: 
+  boardLayout:
+  - moduleId: skill_core
+    position: {x: 0, y: 150}
+  - moduleId: 3d83316f75ce47d19f0aafa9cc7290bf
+    position: {x: 390, y: 150}
+  - moduleId: c4bcd6f569e446f19241d47d0ae9223a
+    position: {x: 780, y: 150}
+  references:
+    version: 2
+    RefIds:
+    - rid: 498897259949457498
+      type: {class: InstantRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 3d83316f75ce47d19f0aafa9cc7290bf
+        baseDamage: 2
+        cooldown: 1
+        distance: 8
+        repeat: 0
+    - rid: 498897259949457499
+      type: {class: LineThrustAttack, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: c4bcd6f569e446f19241d47d0ae9223a
+        castOriginOffset: {x: 0, y: 0, z: 0}
+        windup: 0.8
+        activeTime: 0.6
+        recovery: 0.6
+        movePercent: 0
+        chargedDamagePercent: 100
+        maxTargets: 0
+        motion: 0
+        inputBuffer: 0
+        releaseMode: 0
+        settings:
+          rid: 498897259949457500
+        damageMode: 0
+        minWidth: 1.2
+        aimMode: 0
+        priority: 0
+        length: 4.5
+        width: 1.6
+        minLength: 3
+        tipLength: 1.5
+    - rid: 498897259949457500
+      type: {class: ChargeRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 50e2887f77824b2385e19ea8a8bcae98
+        baseDamage: 1
+        cooldown: 6
+        distance: 4.5
+        duration: 2

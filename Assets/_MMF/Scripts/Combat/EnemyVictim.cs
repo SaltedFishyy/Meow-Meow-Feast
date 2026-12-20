@@ -18,15 +18,20 @@ namespace MMF.Combat
         private float _scale = 1;
         internal readonly Collider2D Collider;
         internal readonly ISkillCaster Weapon;
+        private readonly System.Action<float, Vector2> _previewHit;
         internal Vector2 Contact;
+        internal float PreviewRadius;
+        internal bool PreviewAvailable;
         public Vector3 Position => _player != null ? _body.position : Contact;
-        public float Radius => Collider == null ? 0 : Mathf.Max(Collider.bounds.extents.x, Collider.bounds.extents.y);
+        public float Radius => Collider == null ? PreviewRadius : Mathf.Max(Collider.bounds.extents.x, Collider.bounds.extents.y);
         public int Team => 0;
-        internal bool Available => _player != null && _player.isActiveAndEnabled && !_player.IsDown && !_truck.Contains(Position);
-        public bool IsAlive => _health != null ? _health.CanBeHit : Available && _player.CanBeHit;
-        public float CurrentHp => _health != null ? _health.Current : _player.Current;
-        public float MaxHp => _health != null ? _health.Max : _player.Max;
+        internal bool Available => _previewHit != null ? PreviewAvailable : _player != null && _player.isActiveAndEnabled && !_player.IsDown && !_truck.Contains(Position);
+        public bool IsAlive => _health != null ? _health.CanBeHit : Available && (_previewHit != null || _player.CanBeHit);
+        public float CurrentHp => _health != null ? _health.Current : _player != null ? _player.Current : (PreviewAvailable ? 1 : 0);
+        public float MaxHp => _health != null ? _health.Max : _player != null ? _player.Max : 1;
         public float Armor => 0;
+
+        internal EnemyVictim(System.Action<float, Vector2> hit) => _previewHit = hit;
 
         internal EnemyVictim(TruckHealth health) => _health = health;
 
@@ -44,13 +49,22 @@ namespace MMF.Combat
         {
             if (!IsAlive || amount <= 0 || !(source is EnemySkillAttack attack)) return;
             if (_health != null)
-                _health.TakeHit(attack.Definition.TruckDamage);
-            else
             {
-                _scale = attack.Definition.PushScale;
-                _player.TakeHit(Mathf.RoundToInt(amount), Position - source.Position);
+                int damage = attack.Definition.TruckDamage;
+                if (!attack.CanDamageTruck || damage <= 0) return;
+                // IsAlive checked the truck before impact. A lethal hit can refill it immediately.
+                _health.TakeHit(damage);
+                attack.TruckHit();
             }
+            else HitPlayer(amount, (Position - source.Position).normalized, attack.PushScale);
             attack.StopTravel();
+        }
+
+        internal void HitPlayer(float amount, Vector2 direction, float pushScale)
+        {
+            if (_previewHit != null) { _previewHit(amount, direction * pushScale); return; }
+            _scale = pushScale;
+            _player.TakeHit(Mathf.RoundToInt(amount), direction);
         }
 
         internal void ScaleReaction()

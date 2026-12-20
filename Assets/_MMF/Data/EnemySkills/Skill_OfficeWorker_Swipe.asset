@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80204c522a7d421a99bdcbce87c671e1, type: 3}
+  m_Name: Skill_OfficeWorker_Swipe
+  m_EditorClassIdentifier: AbilityStudio.Model::AbilityStudio.Model.SkillDefinition
+  schemaVersion: 1
+  coreRemoved: 0
+  areaGraph: 1
+  attackMode: 0
+  normalKey: 0
+  specialKey: 1
+  id: enemy_officeworker_swipe
+  displayName: "\u4E0A\u73ED\u65CF\u6325\u51FB"
+  castOriginOffset: {x: 0, y: 0, z: 0}
+  cooldown: 1.1
+  baseDamage: 1
+  distance: 1.1
+  integratedAttacks: 0
+  weaponMode: 1
+  kind: 0
+  releases:
+  - rid: 498897259949457492
+  coreEndpointMigrated: 0
+  attack:
+    rid: 498897259949457493
+  additionalAttacks: []
+  effects: []
+  positions: []
+  responses: []
+  bindings:
+  - sourceId: skill_core
+    targetId: 42911c253cc249e8bd66e64bbc002c98
+    input: trigger
+    sourcePort: normal
+  - sourceId: 42911c253cc249e8bd66e64bbc002c98
+    targetId: 770fd74345264a74afd97452b6543006
+    input: cast
+    sourcePort: 
+  boardLayout:
+  - moduleId: skill_core
+    position: {x: 0, y: 150}
+  - moduleId: 42911c253cc249e8bd66e64bbc002c98
+    position: {x: 390, y: 150}
+  - moduleId: 770fd74345264a74afd97452b6543006
+    position: {x: 780, y: 150}
+  references:
+    version: 2
+    RefIds:
+    - rid: 498897259949457492
+      type: {class: InstantRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 42911c253cc249e8bd66e64bbc002c98
+        baseDamage: 2
+        cooldown: 1
+        distance: 8
+        repeat: 0
+    - rid: 498897259949457493
+      type: {class: ConeAttack, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 770fd74345264a74afd97452b6543006
+        castOriginOffset: {x: 0, y: 0, z: 0}
+        windup: 0.45
+        activeTime: 0.1
+        recovery: 0.35
+        movePercent: 0
+        chargedDamagePercent: 100
+        maxTargets: 0
+        motion: 0
+        inputBuffer: 0
+        releaseMode: 0
+        settings:
+          rid: 498897259949457494
+        damageMode: 0
+        priority: 0
+        aimMode: 0
+        minAngle: 90
+        range: 1.1
+        minRange: 2
+        angleDegrees: 120
+    - rid: 498897259949457494
+      type: {class: ChargeRelease, ns: AbilityStudio.Model, asm: AbilityStudio.Model}
+      data:
+        moduleId: 56521f77012447ed9c0ed5cda14f8b7e
+        baseDamage: 1
+        cooldown: 1.1
+        distance: 1.1
+        duration: 2

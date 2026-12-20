@@ -41,7 +41,15 @@ MonoBehaviour:
   _quietSeconds: 1.5
   _immovable: 1
   _skill: {fileID: 11400000, guid: 11a0621e7a7ef9c4cbd388c12c4fbd2f, type: 2}
+  _skillB: {fileID: 11400000, guid: f790e51862b19f343973be70a8c6603e, type: 2}
+  _rangeB: 4
+  _attackGap: 0.35
+  _truckSlot: 0
+  _truckRange: 1.5
+  _rushLimit: 2
+  _warningFlashes: 0
   _trackSeconds: 0.3
-  _travel: 0
   _pushScale: 2
+  _pushScaleB: 1.5
+  _dualConfigured: 1
   _drops: {fileID: 11400000, guid: e84d8eff3ee55c34bac9482ff79d1dc4, type: 2}

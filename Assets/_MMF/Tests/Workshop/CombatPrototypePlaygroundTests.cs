@@ -53,7 +53,7 @@ namespace MMF.Tests.Workshop
             world.Tick(.02f);
             Assert.Less(Vector3.Distance(world.Position, world.Targets[0].Position), before);
             for (int i = 0; i < 800 && world.Health.CurrentHp == world.MaxHp; i++) world.Tick(.02f);
-            Assert.AreEqual(world.MaxHp - data.Skill.Attack.Settings.BaseDamage, world.Health.CurrentHp);
+            Assert.AreEqual(world.MaxHp - data.SkillB.Attack.Settings.BaseDamage, world.Health.CurrentHp);
             world.Reset();
             Assert.AreEqual(world.MaxHp, world.Health.CurrentHp);
             Assert.AreEqual(data.Count, world.Targets.Count);

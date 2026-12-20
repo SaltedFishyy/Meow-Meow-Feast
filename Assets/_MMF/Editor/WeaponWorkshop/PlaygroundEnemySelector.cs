@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
 using AbilityStudio.Editor;
+using MMF.Combat;
 using MMF.Data;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine.UIElements;
+using UnityEngine;
 
 namespace MMF.Editor.WeaponWorkshop
 {
@@ -38,19 +40,73 @@ namespace MMF.Editor.WeaponWorkshop
         {
             var health = AssetDatabase.LoadAssetAtPath<PlayerHealthTuning>("Assets/_MMF/Data/Tuning/PlayerHealthTuning.asset");
             var groups = new List<PlaygroundSimulation.EnemySettings>(_selected.Count);
+            var slots = new EnemyRushSlots();
             foreach (var data in _selected)
             {
                 if (data == null || data.Skill == null) continue;
                 groups.Add(new PlaygroundSimulation.EnemySettings
                 {
                     Name = data.Title, Color = data.Color, Count = data.Count, Health = data.Health,
-                    Radius = data.Size * .5f, Speed = data.Speed, Range = data.AttackRange,
-                    Push = data.KnockbackDistance, Flash = data.FlashDuration, Track = data.TrackSeconds,
-                    Travel = data.Travel, PushScale = data.PushScale, Immovable = data.Immovable,
-                    Skill = data.Skill
+                    WarningTint = progress => EnemyTelegraph.WarningTint(data, progress),
+                    Radius = data.Size * .5f, Speed = data.Speed,
+                    Push = data.KnockbackDistance, Flash = data.FlashDuration, Immovable = data.Immovable,
+                    CreateActions = (arena, hit) => new PreviewActions(data, slots, arena, hit)
                 });
             }
             simulation.SetEnemies(groups, health.MaxHealth, health.InvincibleSeconds, health.KnockbackDistance);
+        }
+
+        private sealed class PreviewActions : PlaygroundSimulation.EnemyActions
+        {
+            private readonly EnemyDefinition _data;
+            private readonly EnemySkillAttack _attack;
+            private readonly EnemyRushSlots _slots;
+            private readonly int _index;
+
+            internal PreviewActions(EnemyDefinition data, EnemyRushSlots slots, Rect? arena, System.Action<float, Vector2> hit)
+            {
+                _data = data;
+                _slots = slots;
+                _index = data.Policy == EnemyDefinition.Strategy.Swarm ? slots.Register() : -1;
+                _attack = new EnemySkillAttack(data, arena, hit);
+            }
+
+            public override void Reset()
+            {
+                Warning = Flying = false;
+                _attack.ResetPreview();
+                if (_index >= 0) _slots.Set(_index, -1, 0, false);
+            }
+
+            public override void Prepare(double time, float gap, bool eligible)
+            {
+                if (_index < 0) return;
+                bool held = _attack.Cycle.Rushing;
+                bool apply = eligible && (held || _attack.Cycle.Select(gap, time) == EnemyDefinition.Slot.B);
+                _slots.Set(_index, apply || held ? 0 : -1, gap, held);
+            }
+
+            public override void Obstacle() => _attack.Obstacle();
+
+            public override Vector2? Advance(double time, float delta, Vector2 body, Vector2 player,
+                float radius, bool vulnerable, bool controlled)
+            {
+                bool allow = _index < 0 || _slots.Granted(_index, 0, _data.RushLimit);
+                var motion = _attack.PreviewStep(time, delta, body, player, radius, vulnerable, controlled, allow);
+                Warning = _attack.Warning;
+                Heading = _attack.Direction;
+                WarningRadius = _attack.Radius;
+                WarningCenter = _attack.Center;
+                Progress = _attack.Progress;
+                (Stretch, Turn, Shift) = EnemyTelegraph.Pose(_data.Policy, _attack.Secondary, Progress);
+                var wave = _attack.PreviewWave;
+                WaveOrigin = wave.origin;
+                WaveFront = wave.front;
+                WaveWidth = wave.width;
+                WaveReach = wave.reach;
+                Flying = wave.flying;
+                return motion;
+            }
         }
 
         public PlaygroundEnemySelector(EnemyDefinition[] types)

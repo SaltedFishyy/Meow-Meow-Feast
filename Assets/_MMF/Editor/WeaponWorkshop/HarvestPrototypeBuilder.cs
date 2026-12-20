@@ -16,10 +16,10 @@ using Object = UnityEngine.Object;
 
 namespace MMF.Editor.WeaponWorkshop
 {
-    /// <summary>Installs harvest sites and M1 loot overrides only in the combat prototype.</summary>
+    /// <summary>Installs harvest sites and M1 loot overrides only in Game Loop Sandbox.</summary>
     public static class HarvestPrototypeBuilder
     {
-        private const string ScenePath = "Assets/_MMF/Scenes/Combat Prototype.unity";
+        private const string ScenePath = CombatPrototypeBuilder.ScenePath;
 
         [MenuItem("MMF/Build M1 Food")]
         public static void Build()
@@ -31,11 +31,11 @@ namespace MMF.Editor.WeaponWorkshop
             try
             {
                 if (scene.path != ScenePath || scene.isDirty)
-                    throw new InvalidOperationException("请先保存 Combat Prototype。");
+                    throw new InvalidOperationException("请先保存 Game Loop Sandbox。");
                 Configure(scene);
                 if (scene.isDirty && !EditorSceneManager.SaveScene(scene, ScenePath))
                     throw new IOException("无法保存 " + ScenePath);
-                Debug.Log("M1 已接入 Combat Prototype。请在 MMF → 数值中编辑 M1Ingredients 和 M1 开头的掉落表。");
+                Debug.Log("M1 已接入 Game Loop Sandbox。请在 MMF → 数值中编辑 M1Ingredients 和 M1 开头的掉落表。");
             }
             finally
             {
@@ -51,7 +51,7 @@ namespace MMF.Editor.WeaponWorkshop
 
             var map = Find<MapBounds>();
             var player = Find<PlayerInputReader>();
-            var hud = Find<GameOverScreen>();
+            var hud = Find<TruckHealthBar>().GetComponentInParent<Canvas>();
             var truck = Find<TruckArea>();
             var roster = Find<EnemyEncounter>();
             var points = References(Find<MonsterSpawner>(), "_spawnPoints")

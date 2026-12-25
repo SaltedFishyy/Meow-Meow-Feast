@@ -1,5 +1,3 @@
-using MMF.Camp;
-using MMF.Combat;
 using MMF.Player;
 using MMF.Data;
 using MMF.Run;
@@ -78,7 +76,7 @@ namespace MMF.Editor
             SetReference(bar, "_health", health);
         }
 
-        internal static void CreateTruckHealthBar(Transform canvas, TruckHealth health, PurifyGoal goal, RunController run)
+        internal static void CreateTruckHealthBar(Transform canvas, TruckHealth health, RescueGoal goal)
         {
             RectTransform rect = UiRect("Truck Health Bar", canvas, Vector2.zero, Vector2.zero);
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);
@@ -101,52 +99,17 @@ namespace MMF.Editor
             SetReference(bar, "_fill", fill);
             SetReference(bar, "_label", label);
 
-            Text progress = UiText("Purify Progress", rect, new Vector2(0f, 28f), Vector2.zero, label.fontSize);
+            Text progress = UiText("Mission Progress", rect, new Vector2(0f, 28f), Vector2.zero, label.fontSize);
             progress.rectTransform.anchorMin = Vector2.zero;
             progress.rectTransform.anchorMax = Vector2.right;
             progress.rectTransform.pivot = new Vector2(0.5f, 1f);
-            PurifyProgressLabel display = progress.gameObject.AddComponent<PurifyProgressLabel>();
+            MissionLabel display = progress.gameObject.AddComponent<MissionLabel>();
             SetReference(display, "_goal", goal);
             SetReference(display, "_healthLabel", label);
-            SetReference(display, "_run", run);
-
-            Text coins = UiText("Coin Label", progress.transform, progress.rectTransform.sizeDelta, Vector2.zero, label.fontSize);
-            coins.rectTransform.anchorMin = Vector2.zero;
-            coins.rectTransform.anchorMax = Vector2.right;
-            coins.rectTransform.pivot = new Vector2(0.5f, 1f);
-            CoinLabel coinLabel = coins.gameObject.AddComponent<CoinLabel>();
-            SetReference(coinLabel, "_coins", run.GetComponent<RunCoins>());
-            SetReference(coinLabel, "_healthLabel", label);
-        }
-
-        internal static RouteMapView CreateRouteMap(Transform canvas)
-        {
-            RectTransform overlay = UiRect("Route Map Overlay", canvas, Vector2.zero, Vector2.zero);
-            overlay.anchorMin = Vector2.zero;
-            overlay.anchorMax = Vector2.one;
-            Image background = overlay.gameObject.AddComponent<Image>();
-            background.color = new Color(0.035f, 0.065f, 0.12f, 0.92f);
-            background.raycastTarget = false;
-
-            Text title = UiText("Title", overlay, new Vector2(480f, 64f), new Vector2(0f, -54f), 44);
-            title.rectTransform.anchorMin = title.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            title.text = "选择下一站";
-            Text progress = UiText("Station Count", overlay, new Vector2(480f, 40f), new Vector2(0f, -106f), 24);
-            progress.rectTransform.anchorMin = progress.rectTransform.anchorMax = title.rectTransform.anchorMin;
-            RectTransform graph = UiRect("Route", overlay, new Vector2(0f, -144f), new Vector2(0f, -60f));
-            graph.anchorMin = new Vector2(0.06f, 0f);
-            graph.anchorMax = new Vector2(0.94f, 1f);
-            overlay.gameObject.SetActive(false);
-
-            RouteMapView view = canvas.gameObject.AddComponent<RouteMapView>();
-            SetReference(view, "_overlay", overlay.gameObject);
-            SetReference(view, "_progress", progress);
-            SetReference(view, "_graph", graph);
-            return view;
         }
 
         internal static void CreateGameOverScreen(Transform canvas, TruckHealth health,
-            PlayerInputReader playerInput, InputActionAsset controls, RunController run, RunCoins runCoins)
+            PlayerInputReader playerInput, InputActionAsset controls, RescueGoal goal)
         {
             RectTransform overlay = UiRect("Game Over Overlay", canvas, Vector2.zero, Vector2.zero);
             overlay.anchorMin = Vector2.zero;
@@ -154,16 +117,13 @@ namespace MMF.Editor
             overlay.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.72f);
 
             Text title = UiText("Defeat", overlay, new Vector2(480f, 100f), new Vector2(0f, 82f), 72);
-            Text coins = UiText("Run Coins", overlay, new Vector2(480f, 54f), Vector2.zero, 30);
             Text hint = UiText("Restart Hint", overlay, new Vector2(480f, 54f), new Vector2(0f, -60f), 32);
             overlay.gameObject.SetActive(false);
 
             GameOverScreen screen = canvas.gameObject.AddComponent<GameOverScreen>();
             SetReference(screen, "_health", health);
-            SetReference(screen, "_run", run);
-            SetReference(screen, "_runCoins", runCoins);
+            SetReference(screen, "_goal", goal);
             SetReference(screen, "_title", title);
-            SetReference(screen, "_coins", coins);
             SetReference(screen, "_hint", hint);
             SetReference(screen, "_playerInput", playerInput);
             SetReference(screen, "_controls", controls);

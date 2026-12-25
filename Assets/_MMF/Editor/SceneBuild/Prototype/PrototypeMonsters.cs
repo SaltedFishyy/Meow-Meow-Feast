@@ -2,6 +2,7 @@ using MMF.Core;
 using MMF.Combat;
 using MMF.Player;
 using MMF.Data;
+using MMF.Run;
 using MMF.Truck;
 using UnityEditor;
 using UnityEngine;
@@ -13,8 +14,7 @@ namespace MMF.Editor
 {
     internal static class PrototypeMonsters
     {
-        internal static PurifyGoal CreateMonsters(Sprite sprite, TruckArea truck, PlayerBackpack player, MapBounds arena,
-            out MonsterSpawner spawner)
+        internal static RescueGoal CreateMonsters(Sprite sprite, TruckArea truck, PlayerBackpack player, MapBounds arena)
         {
             EnsureFolder(Root + "/Data/Monsters");
             string path = Root + "/Data/Monsters/CursedDumpling.asset";
@@ -26,7 +26,7 @@ namespace MMF.Editor
             }
             DropTable drops = LoadMonsterDrops();
             BackpackTuning backpackTuning = LoadOrCreateTuning<BackpackTuning>("BackpackTuning");
-            spawner = new GameObject("Monster Spawner").AddComponent<MonsterSpawner>();
+            MonsterSpawner spawner = new GameObject("Monster Spawner").AddComponent<MonsterSpawner>();
             SetReference(spawner, "_definition", definition);
             SerializedObject truckData = new SerializedObject(truck);
             SerializedProperty doors = truckData.FindProperty("_doorBlockers");
@@ -74,12 +74,12 @@ namespace MMF.Editor
                 monsters.GetArrayElementAtIndex(i).objectReferenceValue = monster;
             }
             spawnData.ApplyModifiedPropertiesWithoutUndo();
-            PurifyGoal goal = CreateCustomers(sprite, truck, arena, truckHealth, playerHealth, playerCollider);
+            RescueGoal goal = CreateCustomers(sprite, truck, arena, truckHealth, playerHealth, playerCollider);
             AssetDatabase.SaveAssets();
             return goal;
         }
 
-        private static PurifyGoal CreateCustomers(Sprite sprite, TruckArea truck, MapBounds arena,
+        private static RescueGoal CreateCustomers(Sprite sprite, TruckArea truck, MapBounds arena,
             TruckHealth truckHealth, PlayerHealth playerHealth, Collider2D playerCollider)
         {
             string path = Root + "/Data/Monsters/Customer.asset";
@@ -137,8 +137,9 @@ namespace MMF.Editor
                 points.GetArrayElementAtIndex(i).objectReferenceValue = point;
             }
             spawnData.ApplyModifiedPropertiesWithoutUndo();
-            PurifyGoal goal = spawner.gameObject.AddComponent<PurifyGoal>();
+            RescueGoal goal = spawner.gameObject.AddComponent<RescueGoal>();
             SetReference(goal, "_spawner", spawner);
+            SetReference(goal, "_tuning", LoadOrCreateTuning<MissionTuning>("MissionTuning"));
             return goal;
         }
 

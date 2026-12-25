@@ -1,4 +1,3 @@
-using MMF.Camp;
 using MMF.Run;
 using MMF.Player;
 using MMF.Truck;
@@ -9,14 +8,12 @@ using UnityEngine.UI;
 
 namespace MMF.UI
 {
-    /// <summary>Shows run rewards and returns to camp on defeat or restarts on victory.</summary>
+    /// <summary>Pauses on the first mission result and restarts the current scene.</summary>
     public sealed class GameOverScreen : MonoBehaviour
     {
         [SerializeField] private TruckHealth _health = null;
-        [SerializeField] private RunController _run = null;
-        [SerializeField] private RunCoins _runCoins = null;
+        [SerializeField] private RescueGoal _goal = null;
         [SerializeField] private Text _title = null;
-        [SerializeField] private Text _coins = null;
         [SerializeField] private Text _hint = null;
         [SerializeField] private PlayerInputReader _playerInput = null;
         [SerializeField] private InputActionAsset _controls = null;
@@ -24,7 +21,6 @@ namespace MMF.UI
 
         private InputAction _restart;
         private bool _ended;
-        private bool _victory;
 
         private void Awake()
         {
@@ -35,13 +31,13 @@ namespace MMF.UI
         private void OnEnable()
         {
             _health.Destroyed += ShowDefeat;
-            _run.RunCompleted += ShowVictory;
+            _goal.Completed += ShowVictory;
         }
 
         private void OnDisable()
         {
             _health.Destroyed -= ShowDefeat;
-            _run.RunCompleted -= ShowVictory;
+            _goal.Completed -= ShowVictory;
             _restart.Disable();
         }
 
@@ -52,10 +48,8 @@ namespace MMF.UI
         {
             if (_ended) return;
             _ended = true;
-            _victory = victory;
-            _title.text = victory ? "通关" : "失败";
-            _coins.text = $"本局获得 猫币 {_runCoins.Earned}";
-            _hint.text = victory ? "按 R 重新开始" : "按 R 回营地";
+            _title.text = victory ? "完成" : "失败";
+            _hint.text = "按 R 重新开始";
             Time.timeScale = 0f;
             _playerInput.enabled = false;
             _overlay.SetActive(true);
@@ -66,8 +60,7 @@ namespace MMF.UI
         {
             _restart.Disable();
             Time.timeScale = 1f;
-            if (_victory) SceneManager.LoadSceneAsync(gameObject.scene.buildIndex);
-            else SceneManager.LoadSceneAsync("Camp");
+            SceneManager.LoadSceneAsync(gameObject.scene.buildIndex);
         }
 
         private void OnDestroy()

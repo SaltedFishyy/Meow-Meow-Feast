@@ -74,8 +74,8 @@ namespace MMF.Editor
             if (!EditorSceneManager.SaveScene(scene, CampPath)) return;
             EditorBuildSettings.scenes = new[]
             {
-                new EditorBuildSettingsScene(CampPath, true),
-                new EditorBuildSettingsScene(PrototypePath, true)
+                new EditorBuildSettingsScene(PrototypePath, true),
+                new EditorBuildSettingsScene(CampPath, true)
             };
         }
 

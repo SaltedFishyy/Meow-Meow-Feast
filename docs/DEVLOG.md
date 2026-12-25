@@ -4,6 +4,22 @@
 
 ---
 
+## 2026-12-24 · T031a 新方向 ①：拿掉选路和猫币，断开营地
+
+**做了什么**
+- 新 `MissionTuning`（"任务"组，救好 5 个算完成）、`RescueGoal`（计数）、`MissionLabel`（"已救 x/5"）；`GameOverScreen` 完成 / 失败都是"按 R 重新开始"，重新加载当前场景。
+- 删掉：`RouteMap`、`RouteMapView`、`RunController`、`StationCleanup`、`RunTuning`（含数值文件）、`RunCoins`、`CoinLabel`、`PurifyGoal`、`PurifyProgressLabel` 和对应测试；`CustomerSpawner.ClearAll`、`MonsterSpawner.ResetAll` / `RespawnMultiplier`、`CampTuning` 的 3 个猫币奖励。
+- 营地场景和代码保留，战斗场景不再挂 `CampUpgradeApplier`；打开游戏先进 `Prototype`。
+
+**审查 / 实测**
+- 编译 0 错误；生成器各跑 3 次，战斗场景引用 250 个、营地 20 个，空 0；EditMode 211 过，3 个失败仍是队友叉子测试。
+- Play：救够 5 个 → "完成"；餐车血 0 → "失败"；两种按 R 都重开，timeScale 回到 1。Console 无报错。
+
+**遗留**
+- 队友的 `Combat Prototype` 场景里还挂着已删的 `PurifyGoal`、`PurifyProgressLabel`，会有"缺脚本"警告。没动她的场景。
+
+---
+
 ## 2026-12-19 · T030b 整理：战斗场景生成器按区域拆文件
 
 **做了什么**（整理任务，用户同意；行为不变）

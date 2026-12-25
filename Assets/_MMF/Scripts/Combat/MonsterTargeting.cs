@@ -17,6 +17,15 @@ namespace MMF.Combat
         private CustomerStun _stun;
         private bool _chasing;
         private bool _front;
+        private Collider2D[] _openDoors;
+        private Collider2D _zombie;
+
+        internal void AllowExit(Collider2D zombie, Collider2D[] doors)
+        {
+            _zombie = zombie;
+            _openDoors = doors;
+            foreach (var door in doors) Physics2D.IgnoreCollision(zombie, door);
+        }
         internal const float WallClearance = 0.1f;
 
         /// <summary>Whether the latest targeting step selected the player.</summary>
@@ -46,7 +55,30 @@ namespace MMF.Combat
                 return _wander.NextPosition(position, Time.fixedDeltaTime);
 
             Vector2 playerPosition = _player.position;
-            _chasing = ShouldChase((_playerHealth != null && _playerHealth.IsDown) || _truck.Contains(playerPosition),
+            Rect exterior = _truck.ExteriorRect;
+            bool down = _playerHealth != null && _playerHealth.IsDown;
+            bool playerInside = exterior.Contains(playerPosition);
+            float halfSize = _definition.Size * 0.5f;
+            if (_wander == null && exterior.Contains(position))
+            {
+                _chasing = !down;
+                if (down) return position;
+                return playerInside ? playerPosition :
+                    TruckExitRoute.NextWaypoint(position, playerPosition, exterior, _truck.InteriorRect, halfSize);
+            }
+            if (_openDoors != null)
+            {
+                // Finish crossing before turning along the outside wall.
+                Vector2 exit = TruckExitRoute.OuterDoor(exterior, position.y > exterior.center.y, halfSize);
+                if (Mathf.Abs(position.y - exterior.center.y) < Mathf.Abs(exit.y - exterior.center.y))
+                {
+                    _chasing = true;
+                    return exit;
+                }
+                foreach (var door in _openDoors) Physics2D.IgnoreCollision(_zombie, door, false);
+                _openDoors = null;
+            }
+            _chasing = ShouldChase(down || playerInside,
                 Vector2.Distance(position, playerPosition), _chasing,
                 _definition.ChaseStartDistance, _definition.ChaseStopDistance);
             if (_wander != null && !_chasing)

@@ -56,6 +56,14 @@ namespace MMF.Editor
             SerializedProperty monsters = spawnData.FindProperty("_monsters");
             points.arraySize = monsters.arraySize = positions.Length;
             TurnedZombies zombies = spawner.gameObject.AddComponent<TurnedZombies>();
+            SetReference(zombies, "_truck", truck);
+            SetReference(zombies, "_player", playerCollider);
+            var zombieData = new SerializedObject(zombies);
+            SerializedProperty zombieDoors = zombieData.FindProperty("_doorBlockers");
+            zombieDoors.arraySize = blockers.arraySize;
+            for (int i = 0; i < blockers.arraySize; i++)
+                zombieDoors.GetArrayElementAtIndex(i).objectReferenceValue = blockers.GetArrayElementAtIndex(i).objectReferenceValue;
+            zombieData.ApplyModifiedPropertiesWithoutUndo();
             for (int i = 0; i < positions.Length; i++)
             {
                 Transform point = new GameObject("Monster Spawn " + i).transform;

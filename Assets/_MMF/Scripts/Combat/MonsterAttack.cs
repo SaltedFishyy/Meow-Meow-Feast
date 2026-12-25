@@ -60,7 +60,7 @@ namespace MMF.Combat
         {
             displacement = Vector2.zero;
             bool chasingPlayer = _targeting.IsChasingPlayer;
-            if (_customer && !chasingPlayer)
+            if ((_customer || _truck.ExteriorRect.Contains(position)) && !chasingPlayer)
             {
                 if (_windingUp || _lungeRemaining > 0f) InterruptGrip();
                 return false;
@@ -115,6 +115,9 @@ namespace MMF.Combat
         private bool PlayerInRange()
         {
             if (!_player.isActiveAndEnabled || !_player.CanBeHit) return false;
+            Rect exterior = _truck.ExteriorRect;
+            if (exterior.Contains(_collider.attachedRigidbody.position) != exterior.Contains(_player.transform.position))
+                return false;
             ColliderDistance2D separation = _collider.Distance(_playerCollider);
             if (!separation.isValid || separation.distance > _definition.AttackRange) return false;
             _attackWalls.Solids = _truck.CombatWalls;
@@ -153,7 +156,7 @@ namespace MMF.Combat
             Vector2 playerPosition = _playerBody != null ? _playerBody.position : (Vector2)_player.transform.position;
             _lungeDirection = (playerPosition - position).normalized;
             _lungeRemaining = _lungeDirection == Vector2.zero ? 0f : _definition.AttackRange;
-            if (!_truck.Contains(_player.transform.position) && PlayerInRange())
+            if (PlayerInRange())
                 _player.TakeHit(_definition.AttackDamage, _lungeDirection);
         }
 

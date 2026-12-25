@@ -1,3 +1,4 @@
+using MMF.Combat;
 using MMF.Player;
 using MMF.Data;
 using MMF.Run;
@@ -76,7 +77,7 @@ namespace MMF.Editor
             SetReference(bar, "_health", health);
         }
 
-        internal static void CreateTruckHealthBar(Transform canvas, TruckHealth health, RescueGoal goal)
+        internal static void CreateTruckHealthBar(Transform canvas, TruckHealth health, RescueGoal goal, ZombieWaves waves)
         {
             RectTransform rect = UiRect("Truck Health Bar", canvas, Vector2.zero, Vector2.zero);
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);
@@ -106,6 +107,14 @@ namespace MMF.Editor
             MissionLabel display = progress.gameObject.AddComponent<MissionLabel>();
             SetReference(display, "_goal", goal);
             SetReference(display, "_healthLabel", label);
+
+            Text notice = UiText("Wave Notice", progress.transform, progress.rectTransform.sizeDelta, Vector2.zero, label.fontSize);
+            notice.rectTransform.anchorMin = Vector2.zero;
+            notice.rectTransform.anchorMax = Vector2.right;
+            notice.rectTransform.pivot = new Vector2(0.5f, 1f);
+            WaveNotice waveNotice = notice.gameObject.AddComponent<WaveNotice>();
+            SetReference(waveNotice, "_waves", waves);
+            SetReference(waveNotice, "_healthLabel", label);
         }
 
         internal static void CreateGameOverScreen(Transform canvas, TruckHealth health,

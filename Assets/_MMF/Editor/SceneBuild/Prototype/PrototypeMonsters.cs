@@ -14,7 +14,8 @@ namespace MMF.Editor
 {
     internal static class PrototypeMonsters
     {
-        internal static RescueGoal CreateMonsters(Sprite sprite, TruckArea truck, PlayerBackpack player, MapBounds arena)
+        internal static RescueGoal CreateMonsters(Sprite sprite, TruckArea truck, PlayerBackpack player, MapBounds arena,
+            out ZombieWaves waves)
         {
             EnsureFolder(Root + "/Data/Monsters");
             string path = Root + "/Data/Monsters/CursedDumpling.asset";
@@ -27,7 +28,13 @@ namespace MMF.Editor
             DropTable drops = LoadMonsterDrops();
             BackpackTuning backpackTuning = LoadOrCreateTuning<BackpackTuning>("BackpackTuning");
             MonsterSpawner spawner = new GameObject("Monster Spawner").AddComponent<MonsterSpawner>();
+            spawner.enabled = false;
             SetReference(spawner, "_definition", definition);
+            waves = spawner.gameObject.AddComponent<ZombieWaves>();
+            SetReference(waves, "_tuning", LoadOrCreateTuning<WaveTuning>("WaveTuning"));
+            SetReference(waves, "_map", arena);
+            SetReference(waves, "_player", player.transform);
+            SetReference(waves, "_definition", definition);
             SerializedObject truckData = new SerializedObject(truck);
             SerializedProperty doors = truckData.FindProperty("_doorBlockers");
             doors.arraySize = 2;
@@ -85,7 +92,9 @@ namespace MMF.Editor
                     zombie.name = "Turned Zombie Template";
                     zombie.gameObject.SetActive(false);
                     SetReference(zombies, "_template", zombie);
+                    SetReference(waves, "_template", zombie);
                 }
+                monster.gameObject.SetActive(false);
                 points.GetArrayElementAtIndex(i).objectReferenceValue = point;
                 monsters.GetArrayElementAtIndex(i).objectReferenceValue = monster;
             }

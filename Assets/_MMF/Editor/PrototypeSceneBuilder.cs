@@ -107,7 +107,7 @@ namespace MMF.Editor
             var workshop = backpack.gameObject.AddComponent<WorkshopWeaponController>();
             SetReference(workshop, "_visualTuning", LoadOrCreateTuning<VisualTuning>("VisualTuning"));
             SetReference(workshop, "_shadowSprite", AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
-            RescueGoal goal = PrototypeMonsters.CreateMonsters(sprite, truck, backpack, arena);
+            RescueGoal goal = PrototypeMonsters.CreateMonsters(sprite, truck, backpack, arena, out ZombieWaves waves);
             FollowCamera follow = camera.gameObject.AddComponent<FollowCamera>();
             SetReference(follow, "_tuning", cameraTuning);
             SetReference(follow, "_target", backpack.transform);
@@ -115,7 +115,7 @@ namespace MMF.Editor
             SetReference(follow, "_truck", truck);
             RectTransform row = PrototypeHud.CreateBackpackContent(sprite, backpack, camera);
             PrototypeHud.CreatePlayerHealthBar(row.parent, backpack.GetComponent<PlayerHealth>());
-            PrototypeHud.CreateTruckHealthBar(row.parent, truck.GetComponent<TruckHealth>(), goal);
+            PrototypeHud.CreateTruckHealthBar(row.parent, truck.GetComponent<TruckHealth>(), goal, waves);
             PrototypeCooking.CreateFrying(sprite, backpack, truck, row, camera);
             PrototypeSeats.Create(sprite, backpack.GetComponent<PlayerCarry>(), truck, camera);
             TruckHealth health = truck.GetComponent<TruckHealth>();

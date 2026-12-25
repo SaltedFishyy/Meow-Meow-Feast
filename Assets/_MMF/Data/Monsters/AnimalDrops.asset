@@ -15,4 +15,6 @@ MonoBehaviour:
   _entries:
   - _item: {fileID: 11400000, guid: 6c4721cd61aa9134eb488af3550b4919, type: 2}
     _chance: 1
+  - _item: {fileID: 11400000, guid: 6c4721cd61aa9134eb488af3550b4919, type: 2}
+    _chance: 1
   _scatterRadius: 0.5

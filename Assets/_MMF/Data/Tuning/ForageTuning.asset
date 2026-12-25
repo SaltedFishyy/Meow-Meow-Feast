@@ -13,3 +13,4 @@ MonoBehaviour:
   m_Name: ForageTuning
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.ForageTuning
   _mushroomRegrow: 30
+  _animalRespawn: 15

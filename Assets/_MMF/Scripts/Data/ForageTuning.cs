@@ -13,7 +13,7 @@ namespace MMF.Data
         [SerializeField, Min(0), TuningLabel("动物有几只（下次 Play 生效）")]
         private int _animalCount = 3;
         [SerializeField, Min(0f), TuningLabel("动物死后几秒再出现")]
-        private float _animalRespawn = 30f;
+        private float _animalRespawn = 15f;
         [SerializeField, Min(0f), TuningLabel("动物出现时离玩家最近几格")]
         private float _animalDistance = 6f;
         [SerializeField, Min(0f), TuningLabel("动物被打后逃跑几秒")]

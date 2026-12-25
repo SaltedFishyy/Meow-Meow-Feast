@@ -19,6 +19,10 @@ namespace MMF.Tests.EditMode
         public void SetUp()
         {
             _tuning = ScriptableObject.CreateInstance<CookingTuning>();
+            using var timing = new SerializedObject(_tuning);
+            timing.FindProperty("_sideSeconds").floatValue = 3f;
+            timing.FindProperty("_burnSeconds").floatValue = 5f;
+            timing.ApplyModifiedPropertiesWithoutUndo();
             _raw = ScriptableObject.CreateInstance<ItemDefinition>();
             _cooked = ScriptableObject.CreateInstance<ItemDefinition>();
             _burnt = ScriptableObject.CreateInstance<ItemDefinition>();

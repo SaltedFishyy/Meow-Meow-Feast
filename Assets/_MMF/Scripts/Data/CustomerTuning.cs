@@ -6,22 +6,22 @@ namespace MMF.Data
     [TuningGroup("顾客", 6)]
     public sealed class CustomerTuning : ScriptableObject
     {
-        [SerializeField, TuningLabel("开局有几个"), Min(0)] private int _initialCount = 2;
-        [SerializeField, TuningLabel("每隔几秒来一个"), Min(0f)] private float _interval = 25f;
-        [SerializeField, TuningLabel("场上最多几个"), Min(0)] private int _maxCount = 3;
+        [SerializeField, TuningLabel("开局有几个"), Min(0)] private int _initialCount = 1;
+        [SerializeField, TuningLabel("每隔几秒来一个"), Min(0f)] private float _interval = 35f;
+        [SerializeField, TuningLabel("场上最多几个"), Min(0)] private int _maxCount = 2;
         [SerializeField, TuningLabel("出现和走动时离餐车最近几格"), Min(0f)] private float _truckDistance = 3f;
         [SerializeField, TuningLabel("走到后停几秒"), Min(0f)] private float _wanderPause = 1f;
 
         [SerializeField, TuningLabel("打几下会晕"), Min(1)] private int _hitsToStun = 3;
         [SerializeField, TuningLabel("几秒内连着打中只算一下"), Min(0f)] private float _hitSpacing = 0.2f;
 
-        [SerializeField, TuningLabel("小食让进度停几秒"), Min(0f)] private float _snackSeconds = 20f;
+        [SerializeField, TuningLabel("小食让进度停几秒"), Min(0f)] private float _snackSeconds = 30f;
         [SerializeField, TuningLabel("连着吃小食，每次效果剩多少（0.5 = 减半）"), Range(0f, 1f)] private float _snackRepeat = 0.5f;
-        [SerializeField, TuningLabel("主餐加多少进度"), Range(0f, 100f)] private float _mainProgress = 25f;
+        [SerializeField, TuningLabel("主餐加多少进度"), Range(0f, 100f)] private float _mainProgress = 40f;
         [SerializeField, TuningLabel("治愈后几秒消失"), Min(0f)] private float _purifySeconds = 1f;
 
         [SerializeField, TuningLabel("出现时的进度（0 变丧尸，100 治愈）"), Range(0f, 100f)] private float _startProgress = 50f;
-        [SerializeField, TuningLabel("每秒往丧尸走多少"), Min(0f)] private float _turnPerSecond = 0.4f;
+        [SerializeField, TuningLabel("每秒往丧尸走多少"), Min(0f)] private float _turnPerSecond = 0.15f;
 
         /// <summary>Direct hits required to stun a customer.</summary>
         public int HitsToStun => _hitsToStun;

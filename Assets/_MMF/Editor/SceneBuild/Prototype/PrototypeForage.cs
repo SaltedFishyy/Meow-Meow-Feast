@@ -78,10 +78,13 @@ namespace MMF.Editor
             table = ScriptableObject.CreateInstance<DropTable>();
             var data = new SerializedObject(table);
             var entries = data.FindProperty("_entries");
-            entries.arraySize = 1;
-            var entry = entries.GetArrayElementAtIndex(0);
-            entry.FindPropertyRelative("_item").objectReferenceValue = meat;
-            entry.FindPropertyRelative("_chance").floatValue = 1f;
+            entries.arraySize = 2;
+            for (int i = 0; i < entries.arraySize; i++)
+            {
+                var entry = entries.GetArrayElementAtIndex(i);
+                entry.FindPropertyRelative("_item").objectReferenceValue = meat;
+                entry.FindPropertyRelative("_chance").floatValue = 1f;
+            }
             data.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.CreateAsset(table, path);
             return table;

@@ -6,8 +6,8 @@ namespace MMF.Data
     [TuningGroup("丧尸波次", 16)]
     public sealed class WaveTuning : ScriptableObject
     {
-        [SerializeField, TuningLabel("开局几秒后来第一波"), Min(0f)] private float _firstDelay = 40f;
-        [SerializeField, TuningLabel("之后每几秒来一波"), Min(1f)] private float _interval = 45f;
+        [SerializeField, TuningLabel("开局几秒后来第一波"), Min(0f)] private float _firstDelay = 60f;
+        [SerializeField, TuningLabel("之后每几秒来一波"), Min(1f)] private float _interval = 60f;
         [SerializeField, TuningLabel("第一波几只"), Min(0)] private int _firstCount = 2;
         [SerializeField, TuningLabel("每波多几只"), Min(0)] private int _growth = 1;
         [SerializeField, TuningLabel("场上最多几只"), Min(0)] private int _maxAlive = 8;

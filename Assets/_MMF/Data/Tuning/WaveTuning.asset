@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b80ac1c952a50cc4e80aa4f380881044, type: 3}
   m_Name: WaveTuning
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.WaveTuning
-  _firstDelay: 40
-  _interval: 45
+  _firstDelay: 60
+  _interval: 60
   _firstCount: 2
   _growth: 1
   _maxAlive: 8

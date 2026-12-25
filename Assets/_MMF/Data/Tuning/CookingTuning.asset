@@ -17,3 +17,5 @@ MonoBehaviour:
   _lettersPerRound: 4
   _roundSeconds: 10
   _flipSeconds: 0.4
+  _sideSeconds: 1.5
+  _burnSeconds: 5

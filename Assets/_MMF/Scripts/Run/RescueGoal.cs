@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace MMF.Run
 {
-    /// <summary>Counts rescued customers until the mission is complete.</summary>
+    /// <summary>Counts rescues and transformations until the first mission result.</summary>
     public sealed class RescueGoal : MonoBehaviour
     {
         [SerializeField] private CustomerSpawner _spawner = null;
@@ -17,7 +17,16 @@ namespace MMF.Run
         /// <summary>Rescue goal sampled at startup.</summary>
         public int Target { get; private set; }
 
-        /// <summary>Raised when the rescue count changes.</summary>
+        /// <summary>Customers turned this mission.</summary>
+        public int Turned { get; private set; }
+
+        /// <summary>Failure threshold sampled at startup.</summary>
+        public int TurnedLimit { get; private set; }
+
+        /// <summary>Raised once when the transformation limit is reached.</summary>
+        public event Action Failed;
+
+        /// <summary>Raised when either count changes.</summary>
         public event Action Changed;
 
         /// <summary>Raised once when the target is reached.</summary>
@@ -26,21 +35,34 @@ namespace MMF.Run
         private void Awake()
         {
             Target = _tuning.RescueGoal;
+            TurnedLimit = _tuning.TurnedLimit;
         }
 
         private void OnEnable()
         {
             _spawner.CustomerPurified += CountRescue;
+            _spawner.CustomerTurned += CountTurned;
         }
 
         private void OnDisable()
         {
             _spawner.CustomerPurified -= CountRescue;
+            _spawner.CustomerTurned -= CountTurned;
+        }
+
+        private bool Ended => Rescued >= Target || Turned >= TurnedLimit;
+
+        private void CountTurned()
+        {
+            if (Ended) return;
+            int count = ++Turned;
+            Changed?.Invoke();
+            if (count == TurnedLimit) Failed?.Invoke();
         }
 
         private void CountRescue()
         {
-            if (Rescued >= Target) return;
+            if (Ended) return;
             int count = ++Rescued;
             Changed?.Invoke();
             if (count == Target) Completed?.Invoke();

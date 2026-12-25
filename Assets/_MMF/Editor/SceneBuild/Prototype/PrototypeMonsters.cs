@@ -6,7 +6,7 @@ using MMF.Run;
 using MMF.Truck;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.UI;
+using MMF.UI;
 using static MMF.Editor.BuildAssets;
 using static MMF.Editor.BuildObjects;
 
@@ -55,6 +55,7 @@ namespace MMF.Editor
             SerializedProperty points = spawnData.FindProperty("_spawnPoints");
             SerializedProperty monsters = spawnData.FindProperty("_monsters");
             points.arraySize = monsters.arraySize = positions.Length;
+            TurnedZombies zombies = spawner.gameObject.AddComponent<TurnedZombies>();
             for (int i = 0; i < positions.Length; i++)
             {
                 Transform point = new GameObject("Monster Spawn " + i).transform;
@@ -70,17 +71,24 @@ namespace MMF.Editor
                 SerializedObject dropsData = new SerializedObject(dropsComponent);
                 dropsData.FindProperty("_size").floatValue = 0.4f;
                 dropsData.ApplyModifiedPropertiesWithoutUndo();
+                if (i == 0)
+                {
+                    Monster zombie = Object.Instantiate(monster, spawner.transform);
+                    zombie.name = "Turned Zombie Template";
+                    zombie.gameObject.SetActive(false);
+                    SetReference(zombies, "_template", zombie);
+                }
                 points.GetArrayElementAtIndex(i).objectReferenceValue = point;
                 monsters.GetArrayElementAtIndex(i).objectReferenceValue = monster;
             }
             spawnData.ApplyModifiedPropertiesWithoutUndo();
-            RescueGoal goal = CreateCustomers(sprite, truck, arena, truckHealth, playerHealth, playerCollider);
+            RescueGoal goal = CreateCustomers(sprite, truck, arena, truckHealth, playerHealth, playerCollider, zombies);
             AssetDatabase.SaveAssets();
             return goal;
         }
 
         private static RescueGoal CreateCustomers(Sprite sprite, TruckArea truck, MapBounds arena,
-            TruckHealth truckHealth, PlayerHealth playerHealth, Collider2D playerCollider)
+            TruckHealth truckHealth, PlayerHealth playerHealth, Collider2D playerCollider, TurnedZombies zombies)
         {
             string path = Root + "/Data/Monsters/Customer.asset";
             MonsterDefinition definition = AssetDatabase.LoadAssetAtPath<MonsterDefinition>(path);
@@ -100,24 +108,14 @@ namespace MMF.Editor
             template.transform.SetParent(spawner.transform, true);
             Customer customer = template.gameObject.AddComponent<Customer>();
 
-            Canvas icon = new GameObject("Hunger Icon", typeof(RectTransform)).AddComponent<Canvas>();
-            icon.renderMode = RenderMode.WorldSpace;
-            icon.sortingOrder = 3;
-            RectTransform iconRect = (RectTransform)icon.transform;
-            iconRect.SetParent(template.GetComponentInChildren<SpriteRenderer>(true).transform.parent, false);
-            iconRect.localPosition = new Vector3(0f, 0.72f, 0f);
-            iconRect.localScale = Vector3.one * 0.01f;
-            iconRect.sizeDelta = new Vector2(40f, 40f);
-            Text label = PrototypeHud.UiText("Hunger Label", iconRect, iconRect.sizeDelta, Vector2.zero, 32);
-            label.text = "饿";
-            if (!label.font.HasCharacter('饿'))
-            {
-                label.enabled = false;
-                SpriteRenderer square = CreateSprite("Hunger Square", sprite, Color.white, 3);
-                square.transform.SetParent(iconRect.parent, false);
-                square.transform.localPosition = iconRect.localPosition;
-                square.transform.localScale = Vector3.one * 0.25f;
-            }
+            Transform barRoot = new GameObject("Condition Bar").transform;
+            barRoot.SetParent(template.GetComponentInChildren<SpriteRenderer>(true).transform.parent, false);
+            barRoot.localPosition = new Vector3(0f, 0.72f, 0f);
+            SpriteRenderer fill = CreateSprite("Fill", sprite, Color.white, 3);
+            fill.transform.SetParent(barRoot, false);
+            CustomerConditionBar bar = barRoot.gameObject.AddComponent<CustomerConditionBar>();
+            SetReference(bar, "_customer", customer);
+            SetReference(bar, "_fill", fill);
 
             CustomerTuning tuning = LoadOrCreateTuning<CustomerTuning>("CustomerTuning");
 
@@ -125,6 +123,7 @@ namespace MMF.Editor
             SetReference(customer, "_definition", definition);
             SetReference(spawner, "_tuning", tuning);
             SetReference(spawner, "_template", customer);
+            SetReference(spawner, "_zombies", zombies);
             SerializedObject spawnData = new SerializedObject(spawner);
             SerializedProperty points = spawnData.FindProperty("_spawnPoints");
             Vector2[] offsets = { new Vector2(-6f, -7.5f), new Vector2(6f, -7.5f) };

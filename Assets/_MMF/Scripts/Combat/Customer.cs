@@ -16,6 +16,7 @@ namespace MMF.Combat
         private BoxCollider2D _collider;
         private Rigidbody2D _body;
         private SpriteRenderer _renderer;
+        private CustomerCondition _condition;
         private bool _fed;
         private float _elapsed;
         private Color _startColor;
@@ -23,10 +24,18 @@ namespace MMF.Combat
         /// <summary>Raised when the fed customer is ready to be removed.</summary>
         public event Action<Monster> Purified;
 
+        /// <summary>Raised when this customer turns into a zombie.</summary>
+        public event Action<Monster> Turned;
+
+        /// <summary>Current progress for the overhead bar.</summary>
+        public float Progress => _condition.Progress;
+
         internal Monster Monster => _monster;
 
         private void Awake()
         {
+            _condition = new CustomerCondition(_tuning.StartProgress);
+            _condition.Turned += () => Turned?.Invoke(_monster);
             _monster = GetComponent<Monster>();
             _targeting = GetComponent<MonsterTargeting>();
             _attack = GetComponent<MonsterAttack>();
@@ -42,6 +51,7 @@ namespace MMF.Combat
             if (_fed || !_monster.isActiveAndEnabled) return false;
 
             _fed = true;
+            _condition.Stop();
             _monster.enabled = false;
             _attack.enabled = false;
             _targeting.enabled = false;
@@ -55,6 +65,7 @@ namespace MMF.Combat
 
         private void Update()
         {
+            _condition.Tick(Time.deltaTime, _tuning.TurnPerSecond);
             if (!_fed) return;
 
             _elapsed += Time.deltaTime;

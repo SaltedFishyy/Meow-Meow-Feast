@@ -36,7 +36,7 @@ namespace MMF.UI
 
         private void Refresh()
         {
-            _label.text = $"已救 {_goal.Rescued}/{_goal.Target}";
+            _label.text = $"已救 {_goal.Rescued}/{_goal.Target}　变丧尸 {_goal.Turned}/{_goal.TurnedLimit}";
         }
     }
 }

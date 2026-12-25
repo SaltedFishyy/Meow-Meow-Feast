@@ -32,12 +32,14 @@ namespace MMF.UI
         {
             _health.Destroyed += ShowDefeat;
             _goal.Completed += ShowVictory;
+            _goal.Failed += ShowDefeat;
         }
 
         private void OnDisable()
         {
             _health.Destroyed -= ShowDefeat;
             _goal.Completed -= ShowVictory;
+            _goal.Failed -= ShowDefeat;
             _restart.Disable();
         }
 

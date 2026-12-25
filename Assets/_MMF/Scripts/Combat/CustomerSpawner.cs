@@ -9,6 +9,7 @@ namespace MMF.Combat
         [SerializeField] private CustomerTuning _tuning = null;
         [SerializeField] private Customer _template = null;
         [SerializeField] private Transform[] _spawnPoints = null;
+        [SerializeField] private TurnedZombies _zombies = null;
         private int _activeCount;
         private int _nextPoint;
         private float _elapsed;
@@ -16,6 +17,9 @@ namespace MMF.Combat
 
         /// <summary>Raised only when a customer's purification finishes.</summary>
         public event System.Action CustomerPurified;
+
+        /// <summary>Raised after a customer has been replaced by a zombie.</summary>
+        public event System.Action CustomerTurned;
 
         private void Update()
         {
@@ -36,6 +40,7 @@ namespace MMF.Combat
                 _template.transform.rotation, transform);
             customer.name = "Customer";
             customer.Purified += OnPurified;
+            customer.Turned += OnTurned;
             _nextPoint = (_nextPoint + 1) % _spawnPoints.Length;
             _activeCount++;
             customer.gameObject.SetActive(true);
@@ -48,12 +53,23 @@ namespace MMF.Combat
             CustomerPurified?.Invoke();
         }
 
+        private void OnTurned(Monster monster)
+        {
+            Vector3 position = monster.transform.position;
+            monster.gameObject.SetActive(false);
+            RemoveCustomer(monster);
+            _zombies.SpawnAt(position);
+            CustomerTurned?.Invoke();
+        }
+
         private void RemoveCustomer(Monster monster)
         {
             if (_activeCount >= _tuning.MaxCount) _elapsed = 0f;
             _activeCount--;
             monster.Died -= RemoveCustomer;
-            monster.GetComponent<Customer>().Purified -= OnPurified;
+            Customer customer = monster.GetComponent<Customer>();
+            customer.Purified -= OnPurified;
+            customer.Turned -= OnTurned;
             Destroy(monster.gameObject);
         }
     }

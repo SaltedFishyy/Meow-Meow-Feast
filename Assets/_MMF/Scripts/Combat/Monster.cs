@@ -13,6 +13,7 @@ namespace MMF.Combat
         private MonsterTargeting _targeting;
         private MonsterAttack _attack;
         private EnemyBrain _brain;
+        private AnimalRoaming _animal;
         internal EnemyDefinition Enemy => _definition as EnemyDefinition;
         private BoxCollider2D _collider;
         private Rigidbody2D _body;
@@ -58,6 +59,7 @@ namespace MMF.Combat
             _targeting = GetComponent<MonsterTargeting>();
             _attack = GetComponent<MonsterAttack>();
             _brain = GetComponent<EnemyBrain>();
+            if (_brain == null && _targeting == null) _animal = GetComponent<AnimalRoaming>();
             _collider = GetComponent<BoxCollider2D>();
             _renderer = GetComponentInChildren<SpriteRenderer>();
             _filter = new ContactFilter2D { useTriggers = false };
@@ -94,7 +96,10 @@ namespace MMF.Combat
 
         private void FixedUpdate()
         {
-            Vector2 target = _brain == null ? _targeting.TargetPosition(_body.position) : _body.position;
+            Vector2 target = _body.position;
+            float speed = _definition.Speed;
+            if (_brain == null && _targeting != null) target = _targeting.TargetPosition(_body.position);
+            else if (_animal != null) target = _animal.NextPosition(_body.position, out speed);
             bool hasExternalMotion = _shoved || _knockback.sqrMagnitude > 0f;
             bool held = _skillTarget != null && _skillTarget.HeldBy != null;
             if (_skillTarget != null && (held || _skillTarget.IsStunned) && !hasExternalMotion) return;
@@ -117,7 +122,7 @@ namespace MMF.Combat
                 displacement = attackDisplacement;
             else
                 displacement = Vector2.ClampMagnitude(target - _body.position,
-                    _definition.Speed * Time.fixedDeltaTime);
+                    speed * Time.fixedDeltaTime);
             if (!hasExternalMotion && _skillTarget != null) displacement *= _skillTarget.MovementSpeedMultiplier;
             _shoved = false;
             _shove = Vector2.zero;
@@ -128,7 +133,7 @@ namespace MMF.Combat
             for (int i = 0; i < count; i++)
                 if (!IgnoresContact(_hits[i].collider) && Vector2.Dot(_hits[i].normal, direction) < 0f)
                     distance = Mathf.Min(distance, Mathf.Max(0f, _hits[i].distance - ContactGap));
-            if (sliding && TryAvoidMonster(count, direction, distance)) return;
+            if (sliding && TryAvoidMonster(count, direction, distance, speed)) return;
             Vector2 movement = direction * distance;
             if (sliding)
             {
@@ -147,7 +152,7 @@ namespace MMF.Combat
                         if (_hits[i].rigidbody != _body && !IgnoresContact(_hits[i].collider) &&
                             Vector2.Dot(_hits[i].normal, slideDirection) < 0f)
                             slideDistance = Mathf.Min(slideDistance, Mathf.Max(0f, _hits[i].distance - ContactGap));
-                    if (TryAvoidMonster(slideCount, slideDirection, slideDistance)) return;
+                    if (TryAvoidMonster(slideCount, slideDirection, slideDistance, speed)) return;
                     movement += slideDirection * slideDistance;
                 }
             }
@@ -162,11 +167,11 @@ namespace MMF.Combat
             _body.MovePosition(_body.position + movement);
         }
 
-        private bool TryAvoidMonster(int count, Vector2 direction, float distance)
+        private bool TryAvoidMonster(int count, Vector2 direction, float distance, float speed)
         {
             if (!IsBlockedByMonster(count, direction, distance, out Monster blocker)) return false;
             Vector2 otherAvoidanceDirection = blocker.AvoidanceDirection;
-            float step = _definition.Speed * Time.fixedDeltaTime;
+            float step = speed * Time.fixedDeltaTime;
             if (_avoidanceRemaining <= 0f)
             {
                 Vector2 right = MonsterAvoidance.SelectDirection(direction, true, false);
@@ -184,7 +189,7 @@ namespace MMF.Combat
                     _avoidanceDirection = MonsterAvoidance.SelectDirection(direction, false, true,
                         otherAvoidanceDirection);
             }
-            float avoidanceStep = _definition.Speed * Mathf.Min(Time.fixedDeltaTime, _avoidanceRemaining);
+            float avoidanceStep = speed * Mathf.Min(Time.fixedDeltaTime, _avoidanceRemaining);
             float avoidanceDistance = AvoidanceDistance(_avoidanceDirection, avoidanceStep);
             _avoidanceRemaining = Mathf.Max(0f, _avoidanceRemaining - Time.fixedDeltaTime);
             if (avoidanceDistance <= 0f && _avoidanceDirection.sqrMagnitude > 0f) _avoidanceRemaining = 0f;

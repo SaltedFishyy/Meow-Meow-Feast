@@ -90,6 +90,7 @@ namespace MMF.Editor
                 {
                     Monster zombie = Object.Instantiate(monster, spawner.transform);
                     zombie.name = "Turned Zombie Template";
+                    Object.DestroyImmediate(zombie.GetComponent<MonsterDrops>());
                     zombie.gameObject.SetActive(false);
                     SetReference(zombies, "_template", zombie);
                     SetReference(waves, "_template", zombie);

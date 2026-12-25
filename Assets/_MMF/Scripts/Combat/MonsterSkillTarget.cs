@@ -12,6 +12,7 @@ namespace MMF.Combat
         internal static readonly HashSet<MonsterSkillTarget> Active = new();
         private Monster _monster;
         private EnemyBrain _brain;
+        private AnimalRoaming _animal;
         private CustomerStun _customer;
         private Collider2D _collider;
         private float _pendingDamage, _slowPercent, _bleedRate, _bleedProgress, _bleedPending;
@@ -60,6 +61,7 @@ namespace MMF.Combat
             _monster = GetComponent<Monster>();
             _collider = GetComponent<Collider2D>();
             _brain = GetComponent<EnemyBrain>();
+            _animal = GetComponent<AnimalRoaming>();
             _customer = GetComponent<CustomerStun>();
         }
         private void OnEnable() { _pendingDamage = 0; Active.Add(this); }
@@ -84,6 +86,7 @@ namespace MMF.Combat
                 return;
             }
             if (direct && _brain != null) _brain.OnWeaponHit(source);
+            if (direct && _animal != null) _animal.OnWeaponHit();
             _pendingDamage = Mathf.Min(CurrentHp, _pendingDamage + amount);
             int points = Mathf.FloorToInt(_pendingDamage); _pendingDamage -= points;
             _monster.TakeHit(points, source == null ? Vector2.zero : (Vector2)(Position - source.Position));

@@ -107,7 +107,7 @@ namespace MMF.Editor
             var workshop = backpack.gameObject.AddComponent<WorkshopWeaponController>();
             SetReference(workshop, "_visualTuning", LoadOrCreateTuning<VisualTuning>("VisualTuning"));
             SetReference(workshop, "_shadowSprite", AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
-            RescueGoal goal = PrototypeMonsters.CreateMonsters(sprite, truck, backpack, arena, out ZombieWaves waves);
+            RescueGoal goal = PrototypeMonsters.CreateMonsters(sprite, truck, backpack, arena, camera.transform, out ZombieWaves waves);
             FollowCamera follow = camera.gameObject.AddComponent<FollowCamera>();
             SetReference(follow, "_tuning", cameraTuning);
             SetReference(follow, "_target", backpack.transform);

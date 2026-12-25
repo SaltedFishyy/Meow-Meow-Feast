@@ -15,7 +15,7 @@ namespace MMF.Editor
     internal static class PrototypeMonsters
     {
         internal static RescueGoal CreateMonsters(Sprite sprite, TruckArea truck, PlayerBackpack player, MapBounds arena,
-            out ZombieWaves waves)
+            Transform camera, out ZombieWaves waves)
         {
             EnsureFolder(Root + "/Data/Monsters");
             string path = Root + "/Data/Monsters/CursedDumpling.asset";
@@ -92,6 +92,7 @@ namespace MMF.Editor
                     zombie.name = "Turned Zombie Template";
                     Object.DestroyImmediate(zombie.GetComponent<MonsterDrops>());
                     zombie.gameObject.SetActive(false);
+                    CreateBinding(zombie, camera);
                     SetReference(zombies, "_template", zombie);
                     SetReference(waves, "_template", zombie);
                 }
@@ -103,6 +104,30 @@ namespace MMF.Editor
             RescueGoal goal = CreateCustomers(sprite, truck, arena, truckHealth, playerHealth, playerCollider, zombies);
             AssetDatabase.SaveAssets();
             return goal;
+        }
+
+        private static void CreateBinding(Monster zombie, Transform camera)
+        {
+            var binding = zombie.gameObject.AddComponent<BoundZombie>();
+            SetReference(binding, "_tuning", LoadOrCreateTuning<DiningTuning>("DiningTuning"));
+            var prompt = new GameObject("Break Free Prompt").AddComponent<TextMesh>();
+            prompt.transform.SetParent(zombie.transform, false);
+            prompt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var renderer = prompt.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = prompt.font.material;
+            renderer.sortingOrder = 11;
+            prompt.anchor = TextAnchor.MiddleCenter;
+            prompt.alignment = TextAlignment.Center;
+            prompt.fontSize = 64;
+            prompt.characterSize = 0.1f;
+            prompt.color = new Color(1f, 0.48f, 0.05f);
+            prompt.text = "挣脱绳子！";
+            prompt.gameObject.SetActive(false);
+            var view = zombie.gameObject.AddComponent<BoundZombieView>();
+            SetReference(view, "_binding", binding);
+            SetReference(view, "_visual", zombie.GetComponentInChildren<UprightVisual>(true).Body.transform);
+            SetReference(view, "_camera", camera);
+            SetReference(view, "_prompt", prompt);
         }
 
         private static RescueGoal CreateCustomers(Sprite sprite, TruckArea truck, MapBounds arena,

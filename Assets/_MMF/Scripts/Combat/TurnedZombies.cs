@@ -13,9 +13,10 @@ namespace MMF.Combat
         [SerializeField] private Collider2D _player = null;
 
         /// <summary>Replaces a turned customer at its last world position.</summary>
-        public void SpawnAt(Vector3 position)
+        public void SpawnAt(Vector3 position, bool seated)
         {
             Monster zombie = Instantiate(_template, position, _template.transform.rotation, transform);
+            if (seated) zombie.GetComponent<BoundZombie>().Bind(Time.timeAsDouble);
             zombie.gameObject.SetActive(true);
             zombie.Died += Remove;
             if (!_truck.ExteriorRect.Contains(position)) return;

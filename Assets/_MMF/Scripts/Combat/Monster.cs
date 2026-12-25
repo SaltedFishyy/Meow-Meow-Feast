@@ -12,6 +12,8 @@ namespace MMF.Combat
         [SerializeField] private MonsterDefinition _definition = null;
         private MonsterTargeting _targeting;
         private MonsterAttack _attack;
+        private BoundZombie _binding;
+        private bool IsBound => _binding != null && _binding.IsBoundAt(Time.timeAsDouble);
         private EnemyBrain _brain;
         private AnimalRoaming _animal;
         internal EnemyDefinition Enemy => _definition as EnemyDefinition;
@@ -58,6 +60,7 @@ namespace MMF.Combat
             _body = GetComponent<Rigidbody2D>();
             _targeting = GetComponent<MonsterTargeting>();
             _attack = GetComponent<MonsterAttack>();
+            _binding = GetComponent<BoundZombie>();
             _brain = GetComponent<EnemyBrain>();
             if (_brain == null && _targeting == null) _animal = GetComponent<AnimalRoaming>();
             _collider = GetComponent<BoxCollider2D>();
@@ -96,6 +99,13 @@ namespace MMF.Combat
 
         private void FixedUpdate()
         {
+            if (IsBound)
+            {
+                ClearHitPush();
+                _shove = Vector2.zero;
+                _shoved = false;
+                return;
+            }
             Vector2 target = _body.position;
             float speed = _definition.Speed;
             if (_brain == null && _targeting != null) target = _targeting.TargetPosition(_body.position);
@@ -254,7 +264,7 @@ namespace MMF.Combat
         /// <summary>Queues collision-limited movement for this physics tick without damage or flashing.</summary>
         public void Shove(Vector2 displacement)
         {
-            if (_health <= 0 || !isActiveAndEnabled) return;
+            if (_health <= 0 || !isActiveAndEnabled || IsBound) return;
             _shove = displacement;
             _shoved = true;
         }
@@ -262,7 +272,7 @@ namespace MMF.Combat
         internal void ReactToHit(Vector2 direction)
         {
             Flash(_definition.FlashDuration);
-            if (Enemy == null || !Enemy.Immovable)
+            if (!IsBound && (Enemy == null || !Enemy.Immovable))
                 _knockback = direction.normalized * _definition.KnockbackDistance;
         }
 

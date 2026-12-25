@@ -68,10 +68,11 @@ namespace MMF.Combat
 
         private void OnTurned(Monster monster)
         {
+            bool seated = monster.GetComponent<Customer>().Seated;
             Vector3 position = monster.transform.position;
             monster.gameObject.SetActive(false);
             RemoveCustomer(monster);
-            _zombies.SpawnAt(position);
+            _zombies.SpawnAt(position, seated);
             CustomerTurned?.Invoke();
         }
 

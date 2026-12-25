@@ -27,6 +27,10 @@ namespace MMF.Combat
         /// <summary>Whether another player already holds this customer.</summary>
         public bool Carried => _carrier != null;
 
+        /// <summary>Bound customers stay on their seat until removal.</summary>
+        public bool Seated { get; private set; }
+
+        internal event Action SeatedChanged;
         internal event Action CarryEnded;
 
         /// <summary>Raised when the fed customer is ready to be removed.</summary>
@@ -59,6 +63,14 @@ namespace MMF.Combat
             _groundOffset = _upright.localPosition;
             // UprightVisual resets its center every frame. Offset the pivot above it.
             _upright.position += _upright.up * height;
+        }
+
+        internal void Sit(Vector2 position)
+        {
+            Seated = true;
+            if (Carried) PutDown();
+            transform.position = position;
+            SeatedChanged?.Invoke();
         }
 
         internal void PutDown()

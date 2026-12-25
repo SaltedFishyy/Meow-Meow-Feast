@@ -55,6 +55,7 @@ namespace MMF.Combat
             customer.name = "Customer";
             customer.Purified += OnPurified;
             customer.Turned += OnTurned;
+            customer.SeatedChanged += ReleaseSlot;
             _activeCount++;
             customer.gameObject.SetActive(true);
         }
@@ -74,11 +75,17 @@ namespace MMF.Combat
             CustomerTurned?.Invoke();
         }
 
-        private void RemoveCustomer(Monster monster)
+        private void ReleaseSlot()
         {
             if (_activeCount >= _tuning.MaxCount) _elapsed = 0f;
             _activeCount--;
+        }
+
+        private void RemoveCustomer(Monster monster)
+        {
             Customer customer = monster.GetComponent<Customer>();
+            customer.SeatedChanged -= ReleaseSlot;
+            if (!customer.Seated) ReleaseSlot();
             customer.Purified -= OnPurified;
             customer.Turned -= OnTurned;
             Destroy(monster.gameObject);

@@ -117,6 +117,7 @@ namespace MMF.Editor
             PrototypeHud.CreatePlayerHealthBar(row.parent, backpack.GetComponent<PlayerHealth>());
             PrototypeHud.CreateTruckHealthBar(row.parent, truck.GetComponent<TruckHealth>(), goal);
             PrototypeCooking.CreateFrying(sprite, backpack, truck, row, camera);
+            PrototypeSeats.Create(sprite, backpack.GetComponent<PlayerCarry>(), truck, camera);
             TruckHealth health = truck.GetComponent<TruckHealth>();
             PlayerInputReader playerInput = backpack.GetComponent<PlayerInputReader>();
             PrototypeHud.CreateGameOverScreen(row.parent, health, playerInput, controls, goal);

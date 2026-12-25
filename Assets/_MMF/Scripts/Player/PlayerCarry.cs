@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using MMF.Combat;
 using MMF.Data;
+using MMF.Truck;
 using UnityEngine;
 
 namespace MMF.Player
@@ -9,6 +10,7 @@ namespace MMF.Player
     public sealed class PlayerCarry : MonoBehaviour
     {
         [SerializeField] private CarryTuning _tuning = null;
+        [SerializeField] private TruckSeats _seats = null;
         private PlayerHealth _health;
         private PlayerInteractor _interactor;
         private PlayerMovement _movement;
@@ -35,17 +37,30 @@ namespace MMF.Player
             Drop();
         }
 
-        /// <summary>Consumes interact only for a pickup or drop.</summary>
+        internal Transform InteractionTarget()
+        {
+            if (!isActiveAndEnabled || _health.IsDown) return null;
+            if (Carrying) return FreeSeat()?.transform;
+            return PickupTarget()?.transform;
+        }
+
+        private TruckSeat FreeSeat() => _seats.NearestFree(transform.position, _tuning.SeatRange);
+
+        private Customer PickupTarget() => _interactor.CanDrop
+            ? Nearest(transform.position, _tuning.PickupRange, CustomerStun.Active) : null;
+
+        /// <summary>Handles pickup, seating or a drop at the player's feet.</summary>
         public bool TryInteract()
         {
             if (!isActiveAndEnabled || _health.IsDown) return false;
             if (Carrying)
             {
-                Drop();
+                TruckSeat seat = FreeSeat();
+                if (seat != null) seat.Bind(_customer);
+                else Drop();
                 return true;
             }
-            if (!_interactor.CanDrop) return false;
-            _customer = Nearest(transform.position, _tuning.PickupRange, CustomerStun.Active);
+            _customer = PickupTarget();
             if (!Carrying) return false;
 
             _customer.CarryEnded += ClearCarry;
@@ -75,7 +90,7 @@ namespace MMF.Player
             for (int i = 0; i < stunned.Count; i++)
             {
                 Customer candidate = stunned[i];
-                if (candidate == null || !candidate.isActiveAndEnabled || candidate.Carried) continue;
+                if (candidate == null || !candidate.isActiveAndEnabled || candidate.Carried || candidate.Seated) continue;
                 float distance = ((Vector2)candidate.transform.position - origin).sqrMagnitude;
                 if (distance > best) continue;
                 nearest = candidate;

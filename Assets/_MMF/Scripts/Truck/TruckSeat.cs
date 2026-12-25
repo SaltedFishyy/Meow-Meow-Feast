@@ -11,6 +11,9 @@ namespace MMF.Truck
         /// <summary>Whether a customer occupies this seat.</summary>
         public bool Occupied => _occupant != null;
 
+        /// <summary>Customer currently bound to this seat.</summary>
+        public Customer Occupant => _occupant;
+
         /// <summary>World center of the seat.</summary>
         public Vector2 Position => transform.position;
 

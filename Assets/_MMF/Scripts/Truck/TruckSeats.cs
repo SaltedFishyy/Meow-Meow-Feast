@@ -60,13 +60,13 @@ namespace MMF.Truck
         public TruckSeat NearestFree(Vector2 origin, float range) =>
             NearestFree(origin, range, _table.transform.position, _seats);
 
+        /// <summary>Seats in layout order, without copying the array.</summary>
+        public IReadOnlyList<TruckSeat> Seats => _seats;
+
         /// <summary>Checks reach once for the entire area, then compares seat centers.</summary>
         public static TruckSeat NearestFree(Vector2 origin, float range, Vector2 center, IReadOnlyList<TruckSeat> seats)
         {
-            Vector2 delta = origin - center;
-            float x = Mathf.Max(0f, Mathf.Abs(delta.x) - LayoutWidth * 0.5f);
-            float y = Mathf.Max(0f, Mathf.Abs(delta.y) - LayoutHeight * 0.5f);
-            if (x * x + y * y > range * range) return null;
+            if (!InRange(origin, center, range)) return null;
 
             TruckSeat nearest = null;
             float best = float.PositiveInfinity;
@@ -80,6 +80,15 @@ namespace MMF.Truck
                 best = distance;
             }
             return nearest;
+        }
+
+        /// <summary>Measures reach from the nearest edge of the entire dining area.</summary>
+        public static bool InRange(Vector2 origin, Vector2 center, float range)
+        {
+            Vector2 delta = origin - center;
+            float x = Mathf.Max(0f, Mathf.Abs(delta.x) - LayoutWidth * 0.5f);
+            float y = Mathf.Max(0f, Mathf.Abs(delta.y) - LayoutHeight * 0.5f);
+            return x * x + y * y <= range * range;
         }
     }
 }

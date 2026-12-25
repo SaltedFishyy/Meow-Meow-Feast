@@ -22,6 +22,13 @@ namespace MMF.Editor
             var collider = table.gameObject.AddComponent<BoxCollider2D>();
             collider.size = Vector2.one;
             SetReference(seats, "_table", collider);
+            var dining = table.gameObject.AddComponent<DiningTable>();
+            SetReference(dining, "_seats", seats);
+            SetReference(dining, "_tuning", LoadOrCreateTuning<DiningTuning>("DiningTuning"));
+            var serve = carry.gameObject.AddComponent<PlayerServe>();
+            SetReference(serve, "_table", dining);
+            var interactor = new SerializedObject(carry.GetComponent<PlayerInteractor>());
+            SetReference(serve, "_station", interactor.FindProperty("_station").objectReferenceValue);
             var data = new SerializedObject(seats);
             var items = data.FindProperty("_seats");
             items.arraySize = 4;

@@ -20,6 +20,14 @@ namespace MMF.Combat
         private bool _fed;
         private float _elapsed;
         private Color _startColor;
+        private Transform _carrier;
+        private Transform _upright;
+        private Vector3 _groundOffset;
+
+        /// <summary>Whether another player already holds this customer.</summary>
+        public bool Carried => _carrier != null;
+
+        internal event Action CarryEnded;
 
         /// <summary>Raised when the fed customer is ready to be removed.</summary>
         public event Action<Monster> Purified;
@@ -41,6 +49,34 @@ namespace MMF.Combat
             _collider = GetComponent<BoxCollider2D>();
             _body = GetComponent<Rigidbody2D>();
             _renderer = GetComponentInChildren<SpriteRenderer>();
+            _upright = GetComponentInChildren<MMF.Core.UprightVisual>()?.transform;
+        }
+
+        internal void PickUp(Transform carrier, float height)
+        {
+            _carrier = carrier;
+            transform.position = carrier.position;
+            _groundOffset = _upright.localPosition;
+            // UprightVisual resets its center every frame. Offset the pivot above it.
+            _upright.position += _upright.up * height;
+        }
+
+        internal void PutDown()
+        {
+            if (Carried) transform.position = _carrier.position;
+            _carrier = null;
+            _upright.localPosition = _groundOffset;
+            CarryEnded?.Invoke();
+        }
+
+        private void OnDisable()
+        {
+            if (Carried) PutDown();
+        }
+
+        private void LateUpdate()
+        {
+            if (Carried) transform.position = _carrier.position;
         }
 
         /// <summary>Accepts food once and immediately stops motion and collisions.</summary>
@@ -62,6 +98,7 @@ namespace MMF.Combat
 
         private void Update()
         {
+            if (Carried) transform.position = _carrier.position;
             _condition.Tick(Time.deltaTime, _tuning.TurnPerSecond);
             if (!_fed) return;
 

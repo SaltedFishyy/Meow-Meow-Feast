@@ -15,18 +15,21 @@ namespace MMF.Player
         [SerializeField, Range(0f, 1f)] private float _placementAlpha = 0.5f;
         [SerializeField] private Vector3 _carryOffset = new Vector3(0f, 1.65f, 0f);
         private PlayerMovement _movement;
+        private PlayerCarry _carry;
         private bool _carrying;
         private Vector3 _stationPositionBeforeLift;
         private readonly List<Collider2D> _placementOverlaps = new List<Collider2D>(16);
         private const float PlacementInset = 0.05f;
-        public bool CanDrop => !_carrying;
+        public bool CanDrop => !_carrying && (_carry == null || !_carry.Carrying);
         private void Awake()
         {
             _movement = GetComponent<PlayerMovement>();
+            _carry = GetComponent<PlayerCarry>();
         }
         /// <summary>Carries the pan or places it on a valid interior cell.</summary>
         public bool Lift()
         {
+            if (_carry != null && _carry.Carrying) return false;
             if (!_carrying)
             {
                 if (!_station.InRange(transform.position)) return false;

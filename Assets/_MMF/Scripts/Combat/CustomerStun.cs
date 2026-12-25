@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using MMF.Data;
 using UnityEngine;
 
@@ -8,6 +9,12 @@ namespace MMF.Combat
     public sealed class CustomerStun : MonoBehaviour
     {
         [SerializeField] private CustomerTuning _tuning = null;
+        private static readonly List<Customer> _active = new();
+        private Customer _customer;
+
+        /// <summary>Enabled customers who have fallen.</summary>
+        public static IReadOnlyList<Customer> Active => _active;
+
         private readonly Counter _counter = new();
         private Monster _monster;
         private MonsterAttack _attack;
@@ -26,12 +33,20 @@ namespace MMF.Combat
 
         private void Awake()
         {
+            _customer = GetComponent<Customer>();
             _monster = GetComponent<Monster>();
             _attack = GetComponent<MonsterAttack>();
             _targeting = GetComponent<MonsterTargeting>();
             _collider = GetComponent<Collider2D>();
             _body = GetComponent<Rigidbody2D>();
         }
+
+        private void OnEnable()
+        {
+            if (Stunned) _active.Add(_customer);
+        }
+
+        private void OnDisable() => _active.Remove(_customer);
 
         internal void RegisterHit(MonsterSkillTarget target)
         {
@@ -45,6 +60,7 @@ namespace MMF.Combat
             target.enabled = false;
             _collider.enabled = false;
             _body.simulated = false;
+            if (isActiveAndEnabled) _active.Add(_customer);
             StunnedChanged?.Invoke();
         }
 

@@ -4,20 +4,19 @@ using UnityEngine;
 
 namespace MMF.Combat
 {
-    /// <summary>Stops a fed customer and fades its sprite before removal.</summary>
+    /// <summary>Manages carrying, seated feeding and removal after cure.</summary>
     public sealed class Customer : MonoBehaviour
     {
         [SerializeField] private CustomerTuning _tuning = null;
         [SerializeField] private MonsterDefinition _definition = null;
         private Monster _monster;
         private MonsterAttack _attack;
-        private CustomerStun _stun;
         private MonsterTargeting _targeting;
         private BoxCollider2D _collider;
         private Rigidbody2D _body;
         private SpriteRenderer _renderer;
         private CustomerCondition _condition;
-        private bool _fed;
+        private bool _cured;
         private float _elapsed;
         private Color _startColor;
         private Transform _carrier;
@@ -33,7 +32,7 @@ namespace MMF.Combat
         internal event Action SeatedChanged;
         internal event Action CarryEnded;
 
-        /// <summary>Raised when the fed customer is ready to be removed.</summary>
+        /// <summary>Raised when the cured customer is ready to be removed.</summary>
         public event Action<Monster> Purified;
 
         /// <summary>Raised when this customer turns into a zombie.</summary>
@@ -42,13 +41,16 @@ namespace MMF.Combat
         /// <summary>Current progress for the overhead bar.</summary>
         public float Progress => _condition.Progress;
 
+        /// <summary>Whether snacks currently prevent decay.</summary>
+        public bool IsPaused => _condition.IsPaused;
+
         private void Awake()
         {
             _condition = new CustomerCondition(_tuning.StartProgress);
             _condition.Turned += () => Turned?.Invoke(_monster);
             _monster = GetComponent<Monster>();
             _attack = GetComponent<MonsterAttack>();
-            _stun = GetComponent<CustomerStun>();
+            _condition.Cured += BeginPurification;
             _targeting = GetComponent<MonsterTargeting>();
             _collider = GetComponent<BoxCollider2D>();
             _body = GetComponent<Rigidbody2D>();
@@ -70,6 +72,10 @@ namespace MMF.Combat
             Seated = true;
             if (Carried) PutDown();
             transform.position = position;
+            _body.bodyType = RigidbodyType2D.Static;
+            _body.simulated = true;
+            _collider.isTrigger = true;
+            _collider.enabled = true;
             SeatedChanged?.Invoke();
         }
 
@@ -91,13 +97,27 @@ namespace MMF.Combat
             if (Carried) transform.position = _carrier.position;
         }
 
-        /// <summary>Accepts food once and immediately stops motion and collisions.</summary>
-        public bool TryFeed()
+        /// <summary>Consumes a cooked dish only while seated and still curable.</summary>
+        public bool TryFeed(ItemDefinition.FoodKind food)
         {
-            if (_fed || _stun.Stunned || !_monster.isActiveAndEnabled) return false;
+            if (!Seated || _cured || Progress <= 0f || Progress >= 100f) return false;
 
-            _fed = true;
-            _condition.Stop();
+            switch (food)
+            {
+                case ItemDefinition.FoodKind.Snack:
+                    _condition.EatSnack(_tuning.SnackSeconds, _tuning.SnackRepeat);
+                    return true;
+                case ItemDefinition.FoodKind.Main:
+                    _condition.EatMain(_tuning.MainProgress);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private void BeginPurification()
+        {
+            _cured = true;
             _monster.enabled = false;
             _targeting.enabled = false;
             _attack.enabled = false;
@@ -105,14 +125,13 @@ namespace MMF.Combat
             _body.simulated = false;
             _startColor = _definition.Color;
             _renderer.color = _startColor;
-            return true;
         }
 
         private void Update()
         {
             if (Carried) transform.position = _carrier.position;
             _condition.Tick(Time.deltaTime, _tuning.TurnPerSecond);
-            if (!_fed) return;
+            if (!_cured) return;
 
             _elapsed += Time.deltaTime;
             float duration = _tuning.PurifySeconds;

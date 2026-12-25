@@ -208,7 +208,7 @@ namespace MMF.Editor
         private static ItemDefinition LoadMonsterPart(string id, string displayName, Color color)
         {
             Color friedColor = color * new Color(0.65f, 0.65f, 0.65f, 1f);
-            ItemDefinition fried = PrototypeItems.LoadItem("Fried" + id, "煎" + displayName, friedColor, feedsCustomer: true);
+            ItemDefinition fried = PrototypeItems.LoadItem("Fried" + id, "煎" + displayName, friedColor, ItemDefinition.FoodKind.Main);
             ConfigureMonsterPart(fried, "Fried" + id, "煎" + displayName, friedColor, null);
             ItemDefinition raw = PrototypeItems.LoadItem(id, displayName, color);
             ConfigureMonsterPart(raw, id, displayName, color, fried);

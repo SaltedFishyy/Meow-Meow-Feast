@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using MMF.Combat;
 using MMF.Player;
 using MMF.Truck;
@@ -22,6 +23,10 @@ namespace MMF.Tests
                 var seats = new[] { near.AddComponent<TruckSeat>(), far.AddComponent<TruckSeat>() };
                 Assert.AreSame(seats[0], TruckSeats.NearestFree(Vector2.zero, 1f, seats));
                 var customer = guest.AddComponent<Customer>();
+                // Awake does not run in EditMode, so provide the physics parts that Sit restores.
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                typeof(Customer).GetField("_body", flags).SetValue(customer, guest.AddComponent<Rigidbody2D>());
+                typeof(Customer).GetField("_collider", flags).SetValue(customer, guest.AddComponent<BoxCollider2D>());
                 seats[0].Bind(customer);
                 Assert.IsTrue(customer.Seated);
                 Assert.AreEqual(near.transform.position, guest.transform.position);

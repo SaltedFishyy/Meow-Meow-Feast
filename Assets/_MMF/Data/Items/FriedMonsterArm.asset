@@ -17,5 +17,4 @@ MonoBehaviour:
   _color: {r: 0.48749998, g: 0.22749999, b: 0.3575, a: 1}
   _fryingResult: {fileID: 0}
   _neverExpiresOnGround: 0
-  _weapon: {fileID: 0}
-  _feedsCustomer: 1
+  _foodKind: 2

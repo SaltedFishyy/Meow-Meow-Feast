@@ -18,8 +18,8 @@ namespace MMF.Editor
         {
             ItemDefinition meat = AssetDatabase.LoadAssetAtPath<ItemDefinition>(Root + "/Data/Items/MonsterMeat.asset");
             ItemDefinition mushroom = AssetDatabase.LoadAssetAtPath<ItemDefinition>(Root + "/Data/Items/Mushroom.asset");
-            ItemDefinition friedMeat = PrototypeItems.LoadItem("FriedMonsterMeat", "煎怪肉", meat.Color * new Color(0.65f, 0.65f, 0.65f, 1f), feedsCustomer: true);
-            ItemDefinition friedMushroom = PrototypeItems.LoadItem("FriedMushroom", "煎蘑菇", mushroom.Color * new Color(0.65f, 0.65f, 0.65f, 1f), feedsCustomer: true);
+            ItemDefinition friedMeat = PrototypeItems.LoadItem("FriedMonsterMeat", "煎怪肉", meat.Color * new Color(0.65f, 0.65f, 0.65f, 1f), ItemDefinition.FoodKind.Main);
+            ItemDefinition friedMushroom = PrototypeItems.LoadItem("FriedMushroom", "煎蘑菇", mushroom.Color * new Color(0.65f, 0.65f, 0.65f, 1f), ItemDefinition.FoodKind.Snack);
             ItemDefinition burnt = PrototypeItems.LoadItem("Burnt", "焦土", new Color(0.15f, 0.08f, 0.04f));
             // Only set defaults on raw definitions; keep subsequent Inspector tuning.
             if (meat.FryingResult == null) SetReference(meat, "_fryingResult", friedMeat);

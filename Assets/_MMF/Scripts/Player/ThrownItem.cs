@@ -113,7 +113,7 @@ namespace MMF.Player
                     nearest = hit;
                 }
 
-                if (_item.FeedsCustomer && customer != null && customer.TryFeed())
+                if (customer != null && customer.TryFeed(_item.Food))
                 {
                     gameObject.SetActive(false);
                     Destroy(gameObject);

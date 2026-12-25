@@ -42,6 +42,23 @@ namespace MMF.Tests
         }
 
         [Test]
+        public void CanServeChecksGuestsFoodAndAvailabilityWithoutServing()
+        {
+            Assert.IsFalse(_table.CanServe(_dish));
+            var guest = Sit(0, 10f);
+            Set(_dish, "_foodKind", ItemDefinition.FoodKind.None);
+            Assert.IsFalse(_table.CanServe(_dish));
+            Set(_dish, "_foodKind", ItemDefinition.FoodKind.Main);
+            Assert.IsTrue(_table.CanServe(_dish));
+            Assert.IsNull(_table.CurrentDish);
+            Assert.AreEqual(10f, guest.Progress);
+            Assert.IsTrue(_table.TryServe(_dish));
+            Assert.IsFalse(_table.CanServe(_dish));
+            Assert.AreSame(_dish, _table.CurrentDish);
+            Assert.AreEqual(50f, guest.Progress);
+        }
+
+        [Test]
         public void TableStaysBusyEvenAfterEveryoneLeaves()
         {
             Assert.IsNull(_table.CurrentDish);
@@ -112,6 +129,7 @@ namespace MMF.Tests
             Assert.IsFalse(_table.TryServe(_dish));
             var guest = Sit(0, 70f);
             guest.EatMain(40f);
+            Assert.IsFalse(_table.CanServe(_dish));
             Assert.IsFalse(_table.TryServe(_dish));
             Assert.IsNull(_table.CurrentDish);
         }

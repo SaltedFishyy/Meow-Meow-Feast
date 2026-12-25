@@ -26,12 +26,27 @@ namespace MMF.Truck
             if (Progress >= 1f) CurrentDish = null;
         }
 
-        /// <summary>Accepts one dish only if at least one guest eats it.</summary>
-        public bool TryServe(ItemDefinition dish)
+        /// <summary>Checks dish, table availability and guests without applying food effects.</summary>
+        public bool CanServe(ItemDefinition dish)
         {
             if (dish == null || dish.Food == ItemDefinition.FoodKind.None) return false;
             // Input can run before Update on the frame a meal ends.
             if (CurrentDish != null && Progress < 1f) return false;
+            var seats = _seats.Seats;
+            for (int i = 0; i < seats.Count; i++)
+            {
+                var seat = seats[i];
+                var guest = seat.Occupant;
+                if (seat.isActiveAndEnabled && guest != null && guest.Seated &&
+                    guest.Progress > 0f && guest.Progress < 100f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Accepts one dish only if at least one guest eats it.</summary>
+        public bool TryServe(ItemDefinition dish)
+        {
+            if (!CanServe(dish)) return false;
             CurrentDish = null;
             bool fed = false;
             var seats = _seats.Seats;

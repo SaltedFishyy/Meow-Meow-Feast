@@ -13,7 +13,7 @@ namespace MMF.Data
         [SerializeField] private bool _neverExpiresOnGround = false;
         [SerializeField] private FoodKind _foodKind = FoodKind.None;
 
-        /// <summary>Effect when thrown at a seated customer.</summary>
+        /// <summary>Effect for each seated customer when served at the table.</summary>
         public enum FoodKind { None, Snack, Main }
 
         public FoodKind Food => _foodKind;

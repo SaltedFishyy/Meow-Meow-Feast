@@ -25,6 +25,12 @@ namespace MMF.Player
         private bool AtTable => isActiveAndEnabled && !_health.IsDown && _interactor.CanDrop &&
             _table.InRange(transform.position);
 
+        /// <summary>Whether E can serve the selected item now.</summary>
+        public bool CanServe => AtTable && _table.CanServe(_backpack.ItemAt(_backpack.Model.SelectedSlot));
+
+        /// <summary>World position of the serving target.</summary>
+        public Vector3 TablePosition => _table.transform.position;
+
         internal bool TryServeSelected()
         {
             if (!AtTable) return false;

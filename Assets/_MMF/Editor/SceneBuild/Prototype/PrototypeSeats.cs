@@ -1,3 +1,4 @@
+using MMF.Core;
 using MMF.Data;
 using MMF.Player;
 using MMF.Truck;
@@ -54,8 +55,38 @@ namespace MMF.Editor
             prompt.gameObject.SetActive(false);
             var view = carry.gameObject.AddComponent<CarryPrompt>();
             SetReference(view, "_carry", carry);
+            SetReference(view, "_serve", serve);
             SetReference(view, "_camera", camera.transform);
             SetReference(view, "_prompt", prompt);
+            CreateMeal(sprite, dining, camera.transform);
+        }
+
+        private static void CreateMeal(Sprite sprite, DiningTable table, Transform camera)
+        {
+            var view = table.gameObject.AddComponent<DiningTableView>();
+            var meal = new GameObject("Table Meal").transform;
+            meal.SetParent(table.transform.parent, false);
+            meal.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = 4;
+            var item = new GameObject("Dish").transform;
+            item.SetParent(meal, false);
+            item.localScale = Vector3.one * 0.4f;
+            var body = UprightVisual.Create(item, "Visual", sprite, Color.white,
+                AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
+
+            var bar = new GameObject("Eating Progress").transform;
+            bar.SetParent(meal, false);
+            var background = CreateSprite("Background", sprite, new Color(0.12f, 0.1f, 0.15f), 2);
+            background.transform.SetParent(bar, false);
+            background.transform.localScale = new Vector3(1f, 0.12f, 1f);
+            var fill = CreateSprite("Fill", sprite, new Color(1f, 0.8f, 0.3f), 3);
+            fill.transform.SetParent(bar, false);
+            SetReference(view, "_table", table);
+            SetReference(view, "_camera", camera);
+            SetReference(view, "_meal", meal);
+            SetReference(view, "_dish", body);
+            SetReference(view, "_bar", bar);
+            SetReference(view, "_fill", fill.transform);
+            meal.gameObject.SetActive(false);
         }
     }
 }

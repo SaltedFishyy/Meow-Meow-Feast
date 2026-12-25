@@ -254,6 +254,13 @@ namespace MMF.Combat
             _shoved = true;
         }
 
+        internal void ReactToHit(Vector2 direction)
+        {
+            Flash(_definition.FlashDuration);
+            if (Enemy == null || !Enemy.Immovable)
+                _knockback = direction.normalized * _definition.KnockbackDistance;
+        }
+
         internal void Flash(float seconds)
         {
             _flashRemaining = seconds;
@@ -267,9 +274,7 @@ namespace MMF.Combat
             int lost = Mathf.Min(_health, damage);
             _health -= lost;
             Damaged?.Invoke(this, lost);
-            Flash(_definition.FlashDuration);
-            if (Enemy == null || !Enemy.Immovable)
-                _knockback = direction.normalized * _definition.KnockbackDistance;
+            ReactToHit(direction);
             if (_health > 0) return;
             gameObject.SetActive(false);
             Died?.Invoke(this);

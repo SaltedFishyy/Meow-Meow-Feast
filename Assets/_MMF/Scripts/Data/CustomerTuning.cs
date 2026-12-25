@@ -12,10 +12,19 @@ namespace MMF.Data
         [SerializeField, TuningLabel("出现和走动时离餐车最近几格"), Min(0f)] private float _truckDistance = 3f;
         [SerializeField, TuningLabel("走到后停几秒"), Min(0f)] private float _wanderPause = 1f;
 
+        [SerializeField, TuningLabel("打几下会晕"), Min(1)] private int _hitsToStun = 3;
+        [SerializeField, TuningLabel("几秒内连着打中只算一下"), Min(0f)] private float _hitSpacing = 0.2f;
+
         [SerializeField, TuningLabel("吃完几秒消失"), Min(0f)] private float _purifySeconds = 1f;
 
         [SerializeField, TuningLabel("出现时的进度（0 变丧尸，100 治愈）"), Range(0f, 100f)] private float _startProgress = 50f;
         [SerializeField, TuningLabel("每秒往丧尸走多少"), Min(0f)] private float _turnPerSecond = 0.4f;
+
+        /// <summary>Direct hits required to stun a customer.</summary>
+        public int HitsToStun => _hitsToStun;
+
+        /// <summary>Minimum seconds between counted hits.</summary>
+        public float HitSpacing => _hitSpacing;
 
         /// <summary>Progress sampled when a customer appears.</summary>
         public float StartProgress => _startProgress;

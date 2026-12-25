@@ -14,12 +14,13 @@ namespace MMF.Combat
         [SerializeField] private Collider2D _playerCollider = null;
         [SerializeField] private TruckArea _truck = null;
         [SerializeField] private TruckHealth _truckHealth = null;
-        [SerializeField] private MonsterTruckRoutine _truckRoutine = null;
         [SerializeField] private Color _warningColor = new Color(1f, 0.45f, 0.15f);
         [SerializeField, Min(0.01f)] private float _warningFlashInterval = 0.08f;
         [SerializeField, Min(0.01f)] private float _lungeSpeed = 14f;
 
         private readonly AbilityStudio.Runtime.CombatWalls _attackWalls = new();
+        private MonsterTruckRoutine _truckRoutine;
+        private bool _customer;
         private Monster _monster;
         private Collider2D _collider;
         private Rigidbody2D _playerBody;
@@ -36,6 +37,8 @@ namespace MMF.Combat
         private void Awake()
         {
             _monster = GetComponent<Monster>();
+            _truckRoutine = GetComponent<MonsterTruckRoutine>();
+            _customer = GetComponent<CustomerWander>() != null;
             _targeting = GetComponent<MonsterTargeting>();
             _collider = GetComponent<Collider2D>();
             _renderer = GetComponentInChildren<SpriteRenderer>();
@@ -57,6 +60,11 @@ namespace MMF.Combat
         {
             displacement = Vector2.zero;
             bool chasingPlayer = _targeting.IsChasingPlayer;
+            if (_customer && !chasingPlayer)
+            {
+                if (_windingUp || _lungeRemaining > 0f) InterruptGrip();
+                return false;
+            }
             bool truckInRange = !chasingPlayer && TruckInRange(position);
             if (_truckRoutine != null)
                 _truckRoutine.Step(chasingPlayer, truckInRange, _lungeRemaining > 0f, position, Time.fixedDeltaTime);

@@ -12,6 +12,7 @@ namespace MMF.Combat
         internal static readonly HashSet<MonsterSkillTarget> Active = new();
         private Monster _monster;
         private EnemyBrain _brain;
+        private CustomerStun _customer;
         private Collider2D _collider;
         private float _pendingDamage, _slowPercent, _bleedRate, _bleedProgress, _bleedPending;
         private ISkillCaster _bleedSource;
@@ -27,6 +28,7 @@ namespace MMF.Combat
         public void BeginGrip(GripCast grip, Vector3 delta, float duration, Action completed)
         {
             if (_monster.Enemy != null && _monster.Enemy.Immovable) return;
+            if (CustomerDown) return;
             DisplaceTracked(delta, duration, completed);
             HeldBy = grip;
             _moveStart = GripPosition;
@@ -39,7 +41,10 @@ namespace MMF.Combat
         public Vector3 Position => transform.position;
         public float Radius => Mathf.Max(_collider.bounds.extents.x, _collider.bounds.extents.y);
         public int Team => 1;
-        public bool IsAlive => this != null && isActiveAndEnabled && _monster != null && _monster.Health > 0;
+        // Projectile effects check IsAlive after damage. Leaving Active on stun is not a kill.
+        public bool IsAlive => this != null && _monster != null && _monster.Health > 0 &&
+            (isActiveAndEnabled || (CustomerDown && gameObject.activeInHierarchy));
+        private bool CustomerDown => _customer != null && _customer.Stunned;
         public float CurrentHp => _monster.Health;
         public float MaxHp => _monster.MaxHealth;
         public float Armor => 0;
@@ -55,6 +60,7 @@ namespace MMF.Combat
             _monster = GetComponent<Monster>();
             _collider = GetComponent<Collider2D>();
             _brain = GetComponent<EnemyBrain>();
+            _customer = GetComponent<CustomerStun>();
         }
         private void OnEnable() { _pendingDamage = 0; Active.Add(this); }
         private void OnDisable()
@@ -70,26 +76,36 @@ namespace MMF.Combat
         {
             if (source is WorkshopWeaponController weapon) amount *= weapon.DamageMultiplier;
             if (!IsAlive || !float.IsFinite(amount) || amount <= 0) return;
+            if (_customer != null)
+            {
+                if (!direct || !_monster.isActiveAndEnabled) return;
+                _monster.ReactToHit(source == null ? Vector2.zero : (Vector2)(Position - source.Position));
+                _customer.RegisterHit(this);
+                return;
+            }
             if (direct && _brain != null) _brain.OnWeaponHit(source);
             _pendingDamage = Mathf.Min(CurrentHp, _pendingDamage + amount);
             int points = Mathf.FloorToInt(_pendingDamage); _pendingDamage -= points;
             _monster.TakeHit(points, source == null ? Vector2.zero : (Vector2)(Position - source.Position));
         }
-        public void Flash(float seconds) => _monster.Flash(seconds);
+        public void Flash(float seconds)
+        {
+            if (!CustomerDown) _monster.Flash(seconds);
+        }
         public void ApplyStun(float duration)
         {
-            if (!float.IsFinite(duration) || duration <= 0) return;
+            if (CustomerDown || !float.IsFinite(duration) || duration <= 0) return;
             StunRemaining = duration;
             _brain?.Interrupt();
         }
         public void ApplySlow(float reductionPercent, float duration)
         {
-            if (!float.IsFinite(reductionPercent) || reductionPercent <= 0 || reductionPercent > 100 || !float.IsFinite(duration) || duration <= 0) return;
+            if (CustomerDown || !float.IsFinite(reductionPercent) || reductionPercent <= 0 || reductionPercent > 100 || !float.IsFinite(duration) || duration <= 0) return;
             _slowPercent = reductionPercent; SlowRemaining = duration;
         }
         public void ApplyBleed(float damagePerSecond, float duration, ISkillCaster source)
         {
-            if (!IsAlive || !float.IsFinite(damagePerSecond) || damagePerSecond <= 0 || !float.IsFinite(duration) || duration <= 0) return;
+            if (_customer != null || !IsAlive || !float.IsFinite(damagePerSecond) || damagePerSecond <= 0 || !float.IsFinite(duration) || duration <= 0) return;
             if (!IsBleeding) _bleedProgress = _bleedPending = 0;
             _bleedRate = damagePerSecond; BleedRemaining = duration; _bleedSource = source;
         }
@@ -97,6 +113,7 @@ namespace MMF.Combat
         public void DisplaceTracked(Vector3 delta, float duration, Action completed)
         {
             if (_monster.Enemy != null && _monster.Enemy.Immovable) return;
+            if (CustomerDown) return;
             _brain?.Interrupt();
             if (HeldBy != null) ReleaseGrip();
             _burst = false;
@@ -107,6 +124,7 @@ namespace MMF.Combat
         public void DisplaceBurst(Vector3 delta, float duration)
         {
             // Replace the generic single-tick nudge so it cannot fight the authored path.
+            if (CustomerDown) return;
             _monster.ClearHitPush();
             Displace(delta, duration);
             _burst = true;

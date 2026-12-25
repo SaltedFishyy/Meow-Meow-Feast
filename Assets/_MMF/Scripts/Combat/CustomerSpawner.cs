@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace MMF.Combat
 {
-    /// <summary>Creates customers at random map positions and removes each customer on death or purification.</summary>
+    /// <summary>Creates customers at random map positions and removes each customer on transformation or purification.</summary>
     public sealed class CustomerSpawner : MonoBehaviour
     {
         [SerializeField] private CustomerTuning _tuning = null;
@@ -57,7 +57,6 @@ namespace MMF.Combat
             customer.Turned += OnTurned;
             _activeCount++;
             customer.gameObject.SetActive(true);
-            customer.Monster.Died += RemoveCustomer;
         }
 
         private void OnPurified(Monster monster)
@@ -79,7 +78,6 @@ namespace MMF.Combat
         {
             if (_activeCount >= _tuning.MaxCount) _elapsed = 0f;
             _activeCount--;
-            monster.Died -= RemoveCustomer;
             Customer customer = monster.GetComponent<Customer>();
             customer.Purified -= OnPurified;
             customer.Turned -= OnTurned;

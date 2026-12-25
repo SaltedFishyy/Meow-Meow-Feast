@@ -123,6 +123,10 @@ namespace MMF.Editor
 
             CustomerTuning tuning = LoadOrCreateTuning<CustomerTuning>("CustomerTuning");
 
+            CustomerStun stun = template.gameObject.AddComponent<CustomerStun>();
+            SetReference(stun, "_tuning", tuning);
+            CustomerStunView view = template.gameObject.AddComponent<CustomerStunView>();
+            SetReference(view, "_visual", template.GetComponentInChildren<SpriteRenderer>(true));
             CustomerWander wander = template.gameObject.AddComponent<CustomerWander>();
             SetReference(wander, "_tuning", tuning);
             SetReference(wander, "_map", arena);
@@ -161,18 +165,17 @@ namespace MMF.Editor
             SetReference(targeting, "_truck", truck);
             Monster monster = root.AddComponent<Monster>();
             SetReference(monster, "_definition", definition);
-            if (customer) return monster;
             MonsterAttack attack = root.AddComponent<MonsterAttack>();
             SetReference(attack, "_definition", definition);
             SetReference(attack, "_player", playerHealth);
             SetReference(attack, "_playerCollider", playerCollider);
             SetReference(attack, "_truck", truck);
             SetReference(attack, "_truckHealth", truckHealth);
+            if (customer) return monster;
             MonsterTruckRoutine truckRoutine = root.AddComponent<MonsterTruckRoutine>();
             SetReference(truckRoutine, "_definition", definition);
             SetReference(truckRoutine, "_truck", truck);
             SetReference(truckRoutine, "_map", arena);
-            SetReference(attack, "_truckRoutine", truckRoutine);
             return monster;
         }
 

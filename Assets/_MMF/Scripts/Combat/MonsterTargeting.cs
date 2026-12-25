@@ -14,6 +14,7 @@ namespace MMF.Combat
         [SerializeField] private TruckArea _truck = null;
         private MonsterTruckRoutine _truckRoutine;
         private CustomerWander _wander;
+        private CustomerStun _stun;
         private bool _chasing;
         private bool _front;
         internal const float WallClearance = 0.1f;
@@ -28,6 +29,7 @@ namespace MMF.Combat
         {
             _truckRoutine = GetComponent<MonsterTruckRoutine>();
             _wander = GetComponent<CustomerWander>();
+            _stun = GetComponent<CustomerStun>();
         }
 
         private void OnEnable()
@@ -40,13 +42,15 @@ namespace MMF.Combat
         /// <summary>Updates chase hysteresis and returns the current destination.</summary>
         public Vector2 TargetPosition(Vector2 position)
         {
-            if (_wander != null)
+            if (_wander != null && (_stun == null || !_stun.Provoked))
                 return _wander.NextPosition(position, Time.fixedDeltaTime);
 
             Vector2 playerPosition = _player.position;
             _chasing = ShouldChase((_playerHealth != null && _playerHealth.IsDown) || _truck.Contains(playerPosition),
                 Vector2.Distance(position, playerPosition), _chasing,
                 _definition.ChaseStartDistance, _definition.ChaseStopDistance);
+            if (_wander != null && !_chasing)
+                return _wander.NextPosition(position, Time.fixedDeltaTime);
             float padding = _definition.Size * 0.5f + WallClearance;
             Vector2 destination = _chasing ? playerPosition :
                 _truck.EndPoint(_front) + Vector2.right * (_front ? padding : -padding);

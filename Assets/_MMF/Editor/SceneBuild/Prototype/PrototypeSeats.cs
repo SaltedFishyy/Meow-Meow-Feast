@@ -17,6 +17,11 @@ namespace MMF.Editor
             SetReference(seats, "_truck", truck);
             SetReference(seats, "_tuning", LoadOrCreateTuning<CarryTuning>("CarryTuning"));
             SetReference(carry, "_seats", seats);
+            var table = CreateSprite("Dining Table", sprite, new Color(0.72f, 0.5f, 0.28f), 1);
+            table.transform.SetParent(truck.transform, false);
+            var collider = table.gameObject.AddComponent<BoxCollider2D>();
+            collider.size = Vector2.one;
+            SetReference(seats, "_table", collider);
             var data = new SerializedObject(seats);
             var items = data.FindProperty("_seats");
             items.arraySize = 4;

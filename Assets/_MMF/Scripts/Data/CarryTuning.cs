@@ -9,10 +9,10 @@ namespace MMF.Data
         [SerializeField, TuningLabel("多近能扛起顾客（格）"), Min(0f)] private float _pickupRange = 1f;
         [SerializeField, TuningLabel("扛着时走路速度倍率"), Range(0.05f, 1f)] private float _carrySpeed = 0.6f;
 
-        [SerializeField, TuningLabel("多近能绑到椅子上（格，从椅子边算）"), Min(0f)] private float _seatRange = 1f;
-        [SerializeField, TuningLabel("车里几把椅子（下次 Play 生效）"), Range(1, 4)] private int _seatCount = 4;
+        [SerializeField, TuningLabel("多近能绑到座位上（格，从餐桌边算）"), Min(0f)] private float _seatRange = 1f;
+        [SerializeField, TuningLabel("桌边几个座位（下次 Play 生效）"), Range(1, 4)] private int _seatCount = 4;
 
-        /// <summary>Maximum distance from a seat edge.</summary>
+        /// <summary>Maximum distance from the dining area edge.</summary>
         public float SeatRange => _seatRange;
 
         /// <summary>Seats requested at the start of Play.</summary>

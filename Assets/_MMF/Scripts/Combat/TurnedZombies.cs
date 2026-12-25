@@ -23,8 +23,7 @@ namespace MMF.Combat
             var body = zombie.GetComponent<Collider2D>();
             zombie.GetComponent<MonsterTargeting>().AllowExit(body, _doorBlockers);
             IgnoreSpawnOverlap(body, _player);
-            foreach (var seat in _truck.GetComponentsInChildren<TruckSeat>())
-                IgnoreSpawnOverlap(body, seat.GetComponent<Collider2D>());
+            _truck.GetComponent<TruckSeats>().IgnoreFurniture(body);
         }
 
         private void IgnoreSpawnOverlap(Collider2D zombie, Collider2D other)

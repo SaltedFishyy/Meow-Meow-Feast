@@ -6,9 +6,11 @@ namespace MMF.Data
     [TuningGroup("顾客", 6)]
     public sealed class CustomerTuning : ScriptableObject
     {
-        [SerializeField, TuningLabel("开局几秒来第一个"), Min(0f)] private float _firstDelay = 15f;
-        [SerializeField, TuningLabel("每隔几秒来一个"), Min(0f)] private float _interval = 15f;
+        [SerializeField, TuningLabel("开局有几个"), Min(0)] private int _initialCount = 2;
+        [SerializeField, TuningLabel("每隔几秒来一个"), Min(0f)] private float _interval = 25f;
         [SerializeField, TuningLabel("场上最多几个"), Min(0)] private int _maxCount = 3;
+        [SerializeField, TuningLabel("出现和走动时离餐车最近几格"), Min(0f)] private float _truckDistance = 3f;
+        [SerializeField, TuningLabel("走到后停几秒"), Min(0f)] private float _wanderPause = 1f;
 
         [SerializeField, TuningLabel("吃完几秒消失"), Min(0f)] private float _purifySeconds = 1f;
 
@@ -24,8 +26,14 @@ namespace MMF.Data
         /// <summary>Time from feeding to disappearance, in seconds.</summary>
         public float PurifySeconds => _purifySeconds;
 
-        /// <summary>Delay before the first customer appears, in seconds.</summary>
-        public float FirstDelay => _firstDelay;
+        /// <summary>Customers created at run start (next Play).</summary>
+        public int InitialCount => _initialCount;
+
+        /// <summary>Minimum distance from the truck for new points.</summary>
+        public float TruckDistance => _truckDistance;
+
+        /// <summary>Seconds to rest after arrival.</summary>
+        public float WanderPause => _wanderPause;
 
         /// <summary>Delay between later customers, in seconds.</summary>
         public float Interval => _interval;

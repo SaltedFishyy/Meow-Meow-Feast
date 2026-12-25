@@ -11,8 +11,6 @@ namespace MMF.Combat
         [SerializeField] private MonsterDefinition _definition = null;
         private Monster _monster;
         private MonsterTargeting _targeting;
-        private MonsterAttack _attack;
-        private MonsterTruckRoutine _truckRoutine;
         private BoxCollider2D _collider;
         private Rigidbody2D _body;
         private SpriteRenderer _renderer;
@@ -38,14 +36,12 @@ namespace MMF.Combat
             _condition.Turned += () => Turned?.Invoke(_monster);
             _monster = GetComponent<Monster>();
             _targeting = GetComponent<MonsterTargeting>();
-            _attack = GetComponent<MonsterAttack>();
-            _truckRoutine = GetComponent<MonsterTruckRoutine>();
             _collider = GetComponent<BoxCollider2D>();
             _body = GetComponent<Rigidbody2D>();
             _renderer = GetComponentInChildren<SpriteRenderer>();
         }
 
-        /// <summary>Accepts food once and immediately stops motion, attacks and collisions.</summary>
+        /// <summary>Accepts food once and immediately stops motion and collisions.</summary>
         public bool TryFeed()
         {
             if (_fed || !_monster.isActiveAndEnabled) return false;
@@ -53,9 +49,7 @@ namespace MMF.Combat
             _fed = true;
             _condition.Stop();
             _monster.enabled = false;
-            _attack.enabled = false;
             _targeting.enabled = false;
-            _truckRoutine.enabled = false;
             _collider.enabled = false;
             _body.simulated = false;
             _startColor = _definition.Color;

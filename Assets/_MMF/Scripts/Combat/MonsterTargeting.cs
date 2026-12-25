@@ -12,7 +12,8 @@ namespace MMF.Combat
         [SerializeField] private Transform _player = null;
         [SerializeField] private PlayerHealth _playerHealth = null;
         [SerializeField] private TruckArea _truck = null;
-        [SerializeField] private MonsterTruckRoutine _truckRoutine = null;
+        private MonsterTruckRoutine _truckRoutine;
+        private CustomerWander _wander;
         private bool _chasing;
         private bool _front;
         internal const float WallClearance = 0.1f;
@@ -23,15 +24,25 @@ namespace MMF.Combat
         /// <summary>Whether this monster is assigned to the front (right) end.</summary>
         public bool TargetsFront => _front;
 
+        private void Awake()
+        {
+            _truckRoutine = GetComponent<MonsterTruckRoutine>();
+            _wander = GetComponent<CustomerWander>();
+        }
+
         private void OnEnable()
         {
             _chasing = false;
+            if (_wander != null) return;
             _front = Random.value >= _definition.LeftEndProbability;
         }
 
         /// <summary>Updates chase hysteresis and returns the current destination.</summary>
         public Vector2 TargetPosition(Vector2 position)
         {
+            if (_wander != null)
+                return _wander.NextPosition(position, Time.fixedDeltaTime);
+
             Vector2 playerPosition = _player.position;
             _chasing = ShouldChase((_playerHealth != null && _playerHealth.IsDown) || _truck.Contains(playerPosition),
                 Vector2.Distance(position, playerPosition), _chasing,

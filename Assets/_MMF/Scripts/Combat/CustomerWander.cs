@@ -1,0 +1,104 @@
+using MMF.Core;
+using MMF.Data;
+using MMF.Truck;
+using UnityEngine;
+
+namespace MMF.Combat
+{
+    /// <summary>Selects wandering destinations and monitors progress along the truck route.</summary>
+    public sealed class CustomerWander : MonoBehaviour
+    {
+        [SerializeField] private CustomerTuning _tuning = null;
+        [SerializeField] private MonsterDefinition _definition = null;
+        [SerializeField] private MapBounds _map = null;
+        [SerializeField] private TruckArea _truck = null;
+
+        private const int TargetAttempts = 32;
+        private const float ArrivalDistance = 0.1f;
+        private const float ProgressDistance = 0.05f;
+        private const float StuckTime = 2f;
+        private static readonly System.Func<float, float, float> Range = Random.Range;
+        private Vector2 _target;
+        private Vector2 _waypoint;
+        private float _bestDistance;
+        private float _stuckElapsed;
+        private float _pauseElapsed;
+        private bool _hasTarget;
+        private bool _paused;
+
+        internal Vector2 NextPosition(Vector2 position, float deltaTime)
+        {
+            if (_hasTarget && Vector2.Distance(position, _target) <= ArrivalDistance)
+            {
+                _hasTarget = false;
+                _paused = true;
+                _pauseElapsed = 0f;
+            }
+            if (_paused)
+            {
+                if (_pauseElapsed < _tuning.WanderPause)
+                {
+                    _pauseElapsed += deltaTime;
+                    return position;
+                }
+                _paused = false;
+            }
+
+            if (_hasTarget)
+            {
+                Vector2 waypoint = Waypoint(position);
+                float distance = Vector2.Distance(position, waypoint);
+                if (waypoint != _waypoint || distance <= _bestDistance - ProgressDistance)
+                {
+                    _waypoint = waypoint;
+                    _bestDistance = distance;
+                    _stuckElapsed = 0f;
+                }
+                else _stuckElapsed += deltaTime;
+                if (_stuckElapsed < StuckTime) return waypoint;
+            }
+
+            _hasTarget = TryPickPoint(out _target);
+            if (!_hasTarget) return position;
+            _waypoint = Waypoint(position);
+            _bestDistance = Vector2.Distance(position, _waypoint);
+            _stuckElapsed = 0f;
+            return _waypoint;
+        }
+
+        private Vector2 Waypoint(Vector2 position) =>
+            MonsterTargeting.NextWaypoint(position, _target, _truck.ExteriorRect, _definition.Size * 0.5f);
+
+        internal bool TryPickPoint(out Vector2 point)
+        {
+            Rect map = _map.WorldRect;
+            float padding = _definition.Size * 0.5f + MonsterTargeting.WallClearance;
+            Rect inside = Rect.MinMaxRect(map.xMin + padding, map.yMin + padding,
+                map.xMax - padding, map.yMax - padding);
+            return TryPickPoint(inside, _truck.ExteriorRect, _tuning.TruckDistance, Range, out point, padding);
+        }
+
+        /// <summary>Samples outside the truck with a bounded number of attempts.</summary>
+        public static bool TryPickPoint(Rect map, Rect truck, float minimumDistance,
+            System.Func<float, float, float> range, out Vector2 point, float padding = 0f)
+        {
+            point = default;
+            if (map.width <= 0f || map.height <= 0f) return false;
+            // Keep the entire box outside the truck even at zero configured distance.
+            Rect blocked = Rect.MinMaxRect(truck.xMin - padding, truck.yMin - padding,
+                truck.xMax + padding, truck.yMax + padding);
+            for (int i = 0; i < TargetAttempts; i++)
+            {
+                Vector2 sample = new Vector2(range(map.xMin, map.xMax), range(map.yMin, map.yMax));
+                if (!map.Contains(sample) || blocked.Contains(sample)) continue;
+                Vector2 nearest = new Vector2(Mathf.Clamp(sample.x, truck.xMin, truck.xMax),
+                    Mathf.Clamp(sample.y, truck.yMin, truck.yMax));
+                float distance = Vector2.Distance(sample, nearest);
+                if (distance <= 0f || distance < minimumDistance) continue;
+                point = sample;
+                return true;
+            }
+            return false;
+        }
+    }
+}

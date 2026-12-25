@@ -103,7 +103,7 @@ namespace MMF.Editor
 
             CustomerSpawner spawner = new GameObject("Customer Spawner").AddComponent<CustomerSpawner>();
             Monster template = CreateMonster("Customer Template", sprite, definition, truck.transform.position,
-                truck, arena, truckHealth, playerHealth, playerCollider);
+                truck, arena, truckHealth, playerHealth, playerCollider, customer: true);
             template.gameObject.SetActive(false);
             template.transform.SetParent(spawner.transform, true);
             Customer customer = template.gameObject.AddComponent<Customer>();
@@ -116,26 +116,23 @@ namespace MMF.Editor
             CustomerConditionBar bar = barRoot.gameObject.AddComponent<CustomerConditionBar>();
             SetReference(bar, "_customer", customer);
             SetReference(bar, "_fill", fill);
+            Vector2 size = new SerializedObject(bar).FindProperty("_size").vector2Value;
+            SpriteRenderer background = CreateSprite("Background", sprite, new Color(0.12f, 0.1f, 0.15f), 2);
+            background.transform.SetParent(barRoot, false);
+            background.transform.localScale = new Vector3(size.x, size.y, 1f);
 
             CustomerTuning tuning = LoadOrCreateTuning<CustomerTuning>("CustomerTuning");
 
+            CustomerWander wander = template.gameObject.AddComponent<CustomerWander>();
+            SetReference(wander, "_tuning", tuning);
+            SetReference(wander, "_map", arena);
+            SetReference(wander, "_truck", truck);
+            SetReference(wander, "_definition", definition);
             SetReference(customer, "_tuning", tuning);
             SetReference(customer, "_definition", definition);
             SetReference(spawner, "_tuning", tuning);
             SetReference(spawner, "_template", customer);
             SetReference(spawner, "_zombies", zombies);
-            SerializedObject spawnData = new SerializedObject(spawner);
-            SerializedProperty points = spawnData.FindProperty("_spawnPoints");
-            Vector2[] offsets = { new Vector2(-6f, -7.5f), new Vector2(6f, -7.5f) };
-            points.arraySize = offsets.Length;
-            for (int i = 0; i < offsets.Length; i++)
-            {
-                Transform point = new GameObject("Customer Spawn " + i).transform;
-                point.SetParent(spawner.transform, false);
-                point.position = truck.transform.position + (Vector3)offsets[i];
-                points.GetArrayElementAtIndex(i).objectReferenceValue = point;
-            }
-            spawnData.ApplyModifiedPropertiesWithoutUndo();
             RescueGoal goal = spawner.gameObject.AddComponent<RescueGoal>();
             SetReference(goal, "_spawner", spawner);
             SetReference(goal, "_tuning", LoadOrCreateTuning<MissionTuning>("MissionTuning"));
@@ -144,7 +141,7 @@ namespace MMF.Editor
 
         private static Monster CreateMonster(string name, Sprite sprite, MonsterDefinition definition,
             Vector3 position, TruckArea truck, MapBounds arena, TruckHealth truckHealth,
-            PlayerHealth playerHealth, Collider2D playerCollider)
+            PlayerHealth playerHealth, Collider2D playerCollider, bool customer = false)
         {
             GameObject root = new GameObject(name);
             root.transform.position = position;
@@ -164,6 +161,7 @@ namespace MMF.Editor
             SetReference(targeting, "_truck", truck);
             Monster monster = root.AddComponent<Monster>();
             SetReference(monster, "_definition", definition);
+            if (customer) return monster;
             MonsterAttack attack = root.AddComponent<MonsterAttack>();
             SetReference(attack, "_definition", definition);
             SetReference(attack, "_player", playerHealth);
@@ -174,7 +172,6 @@ namespace MMF.Editor
             SetReference(truckRoutine, "_definition", definition);
             SetReference(truckRoutine, "_truck", truck);
             SetReference(truckRoutine, "_map", arena);
-            SetReference(targeting, "_truckRoutine", truckRoutine);
             SetReference(attack, "_truckRoutine", truckRoutine);
             return monster;
         }

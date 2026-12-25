@@ -1,6 +1,5 @@
 using MMF.Combat;
 using MMF.Player;
-using MMF.Data;
 using MMF.Run;
 using MMF.UI;
 using MMF.Truck;
@@ -17,23 +16,6 @@ namespace MMF.Editor
     {
         internal static RectTransform CreateBackpackContent(Sprite sprite, PlayerBackpack backpack, Camera camera)
         {
-            EnsureFolder(Root + "/Data/Items");
-            ItemDefinition mushroom = PrototypeItems.LoadItem("Mushroom", "蘑菇", new Color(0.85f, 0.75f, 0.55f));
-            Vector2[] positions =
-            {
-                new Vector2(2f, 6f), new Vector2(-11f, -3f),
-                new Vector2(12f, 6f), new Vector2(-13f, 7f)
-            };
-            for (int i = 0; i < positions.Length; i++)
-            {
-                var root = new GameObject(mushroom.name + " " + i);
-                root.transform.position = (Vector3)positions[i];
-                root.transform.localScale = Vector3.one * 0.4f;
-                SpriteRenderer renderer = CreateUprightVisual(root.transform, "Visual", sprite, mushroom.Color);
-                WorldItem world = root.AddComponent<WorldItem>();
-                SetReference(world, "_item", mushroom);
-                SetReference(world, "_renderer", renderer);
-            }
             GameObject canvasObject = new GameObject("Backpack Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             Canvas canvas = canvasObject.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;

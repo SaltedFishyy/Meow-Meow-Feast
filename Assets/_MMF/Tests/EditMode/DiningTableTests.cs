@@ -56,6 +56,8 @@ namespace MMF.Tests
             Assert.IsTrue(_table.TryServe(_dish));
             Assert.IsTrue(_table.CanServe(_dish));
             Assert.AreSame(_dish, _table.DishAt(_table.CurrentSlot));
+            Assert.AreEqual(10f, guest.Progress);
+            Elapse(4);
             Assert.AreEqual(50f, guest.Progress);
         }
 
@@ -101,6 +103,9 @@ namespace MMF.Tests
             var first = Sit(0, 10f);
             var second = Sit(1, 45f);
             Assert.IsTrue(_table.TryServe(_dish));
+            Assert.AreEqual(10f, first.Progress);
+            Assert.AreEqual(45f, second.Progress);
+            Elapse(4);
             Assert.AreEqual(50f, first.Progress);
             Assert.AreEqual(85f, second.Progress);
         }
@@ -111,10 +116,16 @@ namespace MMF.Tests
             Set(_dish, "_foodKind", ItemDefinition.FoodKind.Snack);
             var first = Sit(0, 20f);
             Assert.IsTrue(_table.TryServe(_dish));
+            Assert.IsFalse(first.IsPaused);
+            Elapse(4);
+            Assert.IsTrue(first.IsPaused);
             first.Tick(30f, 1f);
-            Elapse(30);
             var second = Sit(1, 40f);
             Assert.IsTrue(_table.TryServe(_dish));
+            Assert.IsFalse(first.IsPaused);
+            Assert.IsFalse(second.IsPaused);
+            Elapse(4);
+            Assert.IsTrue(first.IsPaused);
             first.Tick(15f, 1f);
             second.Tick(15f, 1f);
             Assert.IsFalse(first.IsPaused);
@@ -141,16 +152,17 @@ namespace MMF.Tests
             Assert.AreEqual(20f, guest.Progress);
             Elapse(0);
             Assert.AreEqual(0, _table.CurrentSlot);
-            Assert.AreEqual(60f, guest.Progress);
+            Assert.AreEqual(20f, guest.Progress);
             Elapse(3.9);
-            Assert.AreEqual(60f, guest.Progress);
+            Assert.AreEqual(20f, guest.Progress);
             Assert.IsFalse(_table.CanServe(_dish));
             Elapse(4);
-            Assert.AreEqual(100f, guest.Progress);
+            Assert.AreEqual(60f, guest.Progress);
             Assert.AreEqual(1, _table.CurrentSlot);
             Assert.IsNull(_table.DishAt(0));
             Elapse(4);
             Assert.AreEqual(-1, _table.CurrentSlot);
+            Assert.AreEqual(100f, guest.Progress);
             Assert.IsNull(_table.DishAt(1));
             Assert.IsTrue(_table.CanServe(_dish));
             Assert.IsTrue(_table.TryServe(_dish));
@@ -160,7 +172,48 @@ namespace MMF.Tests
             var next = Sit(1, 10f);
             Elapse(0);
             Assert.AreEqual(2, _table.CurrentSlot);
+            Assert.AreEqual(10f, next.Progress);
+            Elapse(4);
             Assert.AreEqual(50f, next.Progress);
+        }
+
+        [Test]
+        public void DepartedGuestMissesTheMeal()
+        {
+            var leaving = Sit(0, 10f);
+            var staying = Sit(1, 20f);
+            Assert.IsTrue(_table.TryServe(_dish));
+            Elapse(2);
+            Object.DestroyImmediate(_seats[0].Occupant.gameObject);
+            Elapse(4);
+            Assert.AreEqual(10f, leaving.Progress);
+            Assert.AreEqual(60f, staying.Progress);
+        }
+
+        [Test]
+        public void ServingAtDeadlineFinishesOnceBeforeStartingNextDish()
+        {
+            var first = Sit(0, 90f);
+            var second = Sit(1, 10f);
+            bool removedAtCure = false;
+            first.Cured += () => removedAtCure = _table.DishAt(0) == null;
+            Assert.IsTrue(_table.TryServe(_dish));
+            Assert.IsTrue(_table.TryServe(_dish));
+            Elapse(3.9);
+            Assert.AreEqual(90f, first.Progress);
+            Assert.AreEqual(10f, second.Progress);
+            Set(_table, "_servedAt", Time.timeAsDouble - 4);
+            Assert.IsTrue(_table.TryServe(_dish));
+            Assert.IsTrue(removedAtCure);
+            Assert.AreEqual(100f, first.Progress);
+            Assert.IsFalse(_seats[0].Occupant.CanEat);
+            Assert.AreEqual(50f, second.Progress);
+            Assert.AreEqual(1, _table.CurrentSlot);
+            Elapse(0);
+            Assert.AreEqual(50f, second.Progress);
+            Elapse(4);
+            Assert.AreEqual(90f, second.Progress);
+            Assert.AreEqual(0, _table.CurrentSlot);
         }
 
         [Test]

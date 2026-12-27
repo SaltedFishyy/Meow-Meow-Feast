@@ -97,21 +97,22 @@ namespace MMF.Combat
             if (Carried) transform.position = _carrier.position;
         }
 
+        /// <summary>Whether this customer can share a meal now.</summary>
+        public bool CanEat => Seated && !_cured && Progress > 0f && Progress < 100f;
+
         /// <summary>Consumes a cooked dish only while seated and still curable.</summary>
-        public bool TryFeed(ItemDefinition.FoodKind food)
+        public void TryFeed(ItemDefinition.FoodKind food)
         {
-            if (!Seated || _cured || Progress <= 0f || Progress >= 100f) return false;
+            if (!CanEat) return;
 
             switch (food)
             {
                 case ItemDefinition.FoodKind.Snack:
                     _condition.EatSnack(_tuning.SnackSeconds, _tuning.SnackRepeat);
-                    return true;
+                    break;
                 case ItemDefinition.FoodKind.Main:
                     _condition.EatMain(_tuning.MainProgress);
-                    return true;
-                default:
-                    return false;
+                    break;
             }
         }
 

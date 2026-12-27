@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace MMF.Truck
 {
-    /// <summary>Shares queued dishes with guests seated when each meal begins.</summary>
+    /// <summary>Shares queued dishes with guests seated when each meal ends.</summary>
     public sealed class DiningTable : MonoBehaviour
     {
         [SerializeField] private DiningTuning _tuning = null;
@@ -54,9 +54,18 @@ namespace MMF.Truck
         private void FinishIfDue()
         {
             if (Progress < 1f) return;
+            var food = CurrentDish.Food;
             _dishes.Remove(CurrentSlot);
             CurrentSlot = -1;
             if (_tuning.EatSeconds <= 0f) _instantMealFrame = Time.frameCount;
+
+            var seats = _seats.Seats;
+            for (int i = 0; i < seats.Count; i++)
+            {
+                var seat = seats[i];
+                if (seat.isActiveAndEnabled && seat.Occupant != null)
+                    seat.Occupant.TryFeed(food);
+            }
         }
 
         private void TryStartMeal()
@@ -64,20 +73,17 @@ namespace MMF.Truck
             int slot = _dishes.NextSlot;
             if (CurrentSlot >= 0 || slot < 0 || _instantMealFrame == Time.frameCount) return;
 
-            var dish = DishAt(slot);
-            bool fed = false;
             var seats = _seats.Seats;
             for (int i = 0; i < seats.Count; i++)
             {
                 var seat = seats[i];
-                if (seat.isActiveAndEnabled && seat.Occupant != null)
-                    fed |= seat.Occupant.TryFeed(dish.Food);
-            }
-            if (!fed) return;
+                if (!seat.isActiveAndEnabled || seat.Occupant == null || !seat.Occupant.CanEat) continue;
 
-            CurrentSlot = slot;
-            _servedAt = Time.timeAsDouble;
-            if (_tuning.EatSeconds <= 0f) FinishIfDue();
+                CurrentSlot = slot;
+                _servedAt = Time.timeAsDouble;
+                if (_tuning.EatSeconds <= 0f) FinishIfDue();
+                return;
+            }
         }
     }
 }

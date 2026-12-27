@@ -18,12 +18,11 @@ namespace MMF.Editor
             SetReference(seats, "_truck", truck);
             SetReference(seats, "_tuning", LoadOrCreateTuning<CarryTuning>("CarryTuning"));
             SetReference(carry, "_seats", seats);
-            var table = CreateSprite("Dining Table", sprite, new Color(0.72f, 0.5f, 0.28f), 1);
+            var table = new GameObject("Dining Table");
             table.transform.SetParent(truck.transform, false);
-            var collider = table.gameObject.AddComponent<BoxCollider2D>();
-            collider.size = Vector2.one;
+            var collider = table.AddComponent<BoxCollider2D>();
             SetReference(seats, "_table", collider);
-            var dining = table.gameObject.AddComponent<DiningTable>();
+            var dining = table.AddComponent<DiningTable>();
             SetReference(dining, "_seats", seats);
             SetReference(dining, "_tuning", LoadOrCreateTuning<DiningTuning>("DiningTuning"));
             var serve = carry.gameObject.AddComponent<PlayerServe>();
@@ -33,15 +32,22 @@ namespace MMF.Editor
             var data = new SerializedObject(seats);
             var items = data.FindProperty("_seats");
             items.arraySize = 4;
+            const float seatHeight = 0.3f;
+            Sprite seatCard = PrototypeFurniture.LoadCard("DiningSeat", Vector2.one, seatHeight);
             for (int i = 0; i < items.arraySize; i++)
             {
-                var body = CreateSprite("Seat " + (i + 1), sprite, new Color(0.52f, 0.29f, 0.14f), 1);
+                var body = new GameObject("Seat " + (i + 1));
                 body.transform.SetParent(truck.transform, false);
-                body.gameObject.AddComponent<BoxCollider2D>().size = Vector2.one;
-                items.GetArrayElementAtIndex(i).objectReferenceValue = body.gameObject.AddComponent<TruckSeat>();
+                body.AddComponent<BoxCollider2D>().size = Vector2.one;
+                PrototypeFurniture.Create(body.transform, Vector2.one, seatHeight, seatCard, new Color(0.52f, 0.29f, 0.14f));
+                items.GetArrayElementAtIndex(i).objectReferenceValue = body.AddComponent<TruckSeat>();
             }
             data.ApplyModifiedPropertiesWithoutUndo();
             seats.RefreshLayout();
+            const float tableHeight = 0.5f;
+            Sprite tableCard = PrototypeFurniture.LoadCard("DiningTable", collider.size, tableHeight, hasLegs: true);
+            FurnitureVisual visual = PrototypeFurniture.Create(table.transform, collider.size, tableHeight, tableCard,
+                new Color(0.72f, 0.5f, 0.28f));
 
             var prompt = new GameObject("Carry Prompt").AddComponent<TextMesh>();
             prompt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -58,10 +64,10 @@ namespace MMF.Editor
             SetReference(view, "_serve", serve);
             SetReference(view, "_camera", camera.transform);
             SetReference(view, "_prompt", prompt);
-            CreateMeal(sprite, dining, camera.transform);
+            CreateMeal(sprite, dining, camera.transform, visual.Surface);
         }
 
-        private static void CreateMeal(Sprite sprite, DiningTable table, Transform camera)
+        private static void CreateMeal(Sprite sprite, DiningTable table, Transform camera, Transform surface)
         {
             var view = table.gameObject.AddComponent<DiningTableView>();
             var meal = new GameObject("Table Meal").transform;
@@ -81,6 +87,7 @@ namespace MMF.Editor
             var fill = CreateSprite("Fill", sprite, new Color(1f, 0.8f, 0.3f), 3);
             fill.transform.SetParent(bar, false);
             SetReference(view, "_table", table);
+            SetReference(view, "_surface", surface);
             SetReference(view, "_camera", camera);
             SetReference(view, "_meal", meal);
             SetReference(view, "_dish", body);

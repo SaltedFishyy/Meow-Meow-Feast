@@ -26,7 +26,8 @@ namespace MMF.Truck
             float doorWidth = 2f * rightWall.localPosition.x - rightWall.localScale.x;
             bool fits = TryPosition(interior, doorWidth, out Vector2 center);
             _table.transform.position = center;
-            _table.transform.localScale = new Vector3(1f, LayoutHeight, 1f);
+            _table.transform.localScale = Vector3.one;
+            _table.size = new Vector2(1f, LayoutHeight);
             _table.gameObject.SetActive(fits);
             for (int i = 0; i < _seats.Length; i++)
             {

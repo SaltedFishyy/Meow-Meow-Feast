@@ -44,7 +44,7 @@ namespace MMF.Editor
             return visual;
         }
 
-        internal static Sprite LoadCard(string name, Vector2 size, float height)
+        internal static Sprite LoadCard(string name, Vector2 size, float height, bool hasLegs = false)
         {
             const string folder = Root + "/Art/Placeholder";
             string path = folder + "/" + name + ".png";
@@ -57,11 +57,16 @@ namespace MMF.Editor
                 Texture2D texture = new Texture2D(width, top + front, TextureFormat.RGBA32, false);
                 try
                 {
+                    const int apronHeight = 7;
+                    const int legWidth = 9;
                     for (int y = 0; y < texture.height; y++)
                     {
                         float gray = y >= front ? 1f : y == front - 1 ? 0.4f : 0.65f;
                         for (int x = 0; x < width; x++)
-                            texture.SetPixel(x, y, new Color(gray, gray, gray));
+                        {
+                            bool gap = hasLegs && y < front - apronHeight && x >= legWidth && x < width - legWidth;
+                            texture.SetPixel(x, y, gap ? Color.clear : new Color(gray, gray, gray));
+                        }
                     }
                     texture.Apply();
                     File.WriteAllBytes(path, texture.EncodeToPNG());

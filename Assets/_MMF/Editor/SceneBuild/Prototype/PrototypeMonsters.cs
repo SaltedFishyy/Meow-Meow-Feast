@@ -173,6 +173,9 @@ namespace MMF.Editor
             SetReference(view, "_visual", template.GetComponentInChildren<SpriteRenderer>(true));
             SetReference(view, "_bar", barRoot);
             CustomerWander wander = template.gameObject.AddComponent<CustomerWander>();
+            var scent = template.gameObject.AddComponent<CustomerScent>();
+            SetReference(scent, "_source", truck.GetComponent<TruckScent>());
+            SetReference(scent, "_map", arena);
             SetReference(wander, "_tuning", tuning);
             SetReference(wander, "_map", arena);
             SetReference(wander, "_truck", truck);

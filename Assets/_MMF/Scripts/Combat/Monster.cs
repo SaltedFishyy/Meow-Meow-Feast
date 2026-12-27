@@ -130,7 +130,11 @@ namespace MMF.Combat
             }
             Vector2 target = _body.position;
             float speed = _definition.Speed;
-            if (_brain == null && _targeting != null) target = _targeting.TargetPosition(_body.position);
+            if (_brain == null && _targeting != null)
+            {
+                target = _targeting.TargetPosition(_body.position);
+                speed = _targeting.ScentSpeed ?? speed;
+            }
             else if (_animal != null) target = _animal.NextPosition(_body.position, out speed);
             bool hasExternalMotion = _shoved || _knockback.sqrMagnitude > 0f;
             bool held = _skillTarget != null && _skillTarget.HeldBy != null;

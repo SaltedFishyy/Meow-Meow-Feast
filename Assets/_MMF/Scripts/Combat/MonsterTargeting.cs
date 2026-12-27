@@ -14,6 +14,8 @@ namespace MMF.Combat
         [SerializeField] private TruckArea _truck = null;
         private MonsterTruckRoutine _truckRoutine;
         private CustomerWander _wander;
+        private CustomerScent _scent;
+        internal float? ScentSpeed { get; private set; }
         private CustomerStun _stun;
         private bool _chasing;
         private bool _front;
@@ -38,6 +40,7 @@ namespace MMF.Combat
         {
             _truckRoutine = GetComponent<MonsterTruckRoutine>();
             _wander = GetComponent<CustomerWander>();
+            _scent = GetComponent<CustomerScent>();
             _stun = GetComponent<CustomerStun>();
         }
 
@@ -51,6 +54,13 @@ namespace MMF.Combat
         /// <summary>Updates chase hysteresis and returns the current destination.</summary>
         public Vector2 TargetPosition(Vector2 position)
         {
+            ScentSpeed = null;
+            if (_scent != null && _scent.TryTarget(position, _truck.ExteriorRect, _definition.Size, out Vector2 spot))
+            {
+                _chasing = false;
+                ScentSpeed = _scent.Speed;
+                return NextWaypoint(position, spot, _truck.ExteriorRect, _definition.Size * 0.5f);
+            }
             if (_wander != null && (_stun == null || !_stun.Provoked))
                 return _wander.NextPosition(position, Time.fixedDeltaTime);
 

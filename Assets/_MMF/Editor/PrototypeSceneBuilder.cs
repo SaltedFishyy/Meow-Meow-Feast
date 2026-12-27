@@ -98,6 +98,7 @@ namespace MMF.Editor
             var drive = truck.gameObject.AddComponent<TruckDrive>();
             SetReference(drive, "_map", arena);
             var (zones, trees) = PrototypeWorld.Attach(arena, ground, truck, drive);
+            truck.gameObject.AddComponent<TruckScent>();
             var driveTuning = LoadOrCreateTuning<DriveTuning>("DriveTuning");
             SetReference(drive, "_tuning", driveTuning);
             SetReference(backpack.GetComponent<PlayerDowned>(), "_truck", truck);
@@ -138,6 +139,7 @@ namespace MMF.Editor
             Transform soup = PrototypeSoup.Create(sprite, backpack, row, camera);
             frying.SetParent(truck.transform, true);
             soup.SetParent(truck.transform, true);
+            PrototypeScent.Attach(truck, frying, soup, ground, zones);
             TruckSeats seats = PrototypeSeats.Create(sprite, backpack.GetComponent<PlayerCarry>(), truck, camera);
             var layout = truck.gameObject.AddComponent<TruckLayout>();
             SetReference(layout, "_truck", truck);

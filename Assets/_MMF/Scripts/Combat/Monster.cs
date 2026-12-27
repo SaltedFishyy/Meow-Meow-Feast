@@ -12,6 +12,7 @@ namespace MMF.Combat
     public sealed class Monster : MonoBehaviour
     {
         [SerializeField] private MonsterDefinition _definition = null;
+        internal WaveTuning WaveApproach { private get; set; }
         private ForestTrees _forest;
         private MapBounds _map;
         private TruckArea _truck;
@@ -134,6 +135,13 @@ namespace MMF.Combat
             {
                 target = _targeting.TargetPosition(_body.position);
                 speed = _targeting.ScentSpeed ?? speed;
+                if (WaveApproach != null)
+                {
+                    if (_targeting.AtTruck(_body.position, _collider.bounds.extents.x))
+                        WaveApproach = null;
+                    else if (!_targeting.IsChasingPlayer)
+                        speed = WaveApproach.ApproachSpeed;
+                }
             }
             else if (_animal != null) target = _animal.NextPosition(_body.position, out speed);
             bool hasExternalMotion = _shoved || _knockback.sqrMagnitude > 0f;

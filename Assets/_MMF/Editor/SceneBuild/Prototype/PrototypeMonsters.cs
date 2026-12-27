@@ -33,6 +33,8 @@ namespace MMF.Editor
             waves = spawner.gameObject.AddComponent<ZombieWaves>();
             SetReference(waves, "_tuning", LoadOrCreateTuning<WaveTuning>("WaveTuning"));
             SetReference(waves, "_map", arena);
+            SetReference(waves, "_truck", truck);
+            SetReference(waves, "_view", camera.GetComponent<Camera>());
             SetReference(waves, "_player", player.transform);
             SetReference(waves, "_definition", definition);
             SerializedObject truckData = new SerializedObject(truck);

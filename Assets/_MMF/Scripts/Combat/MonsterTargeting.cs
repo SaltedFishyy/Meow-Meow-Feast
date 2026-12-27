@@ -36,6 +36,17 @@ namespace MMF.Combat
         /// <summary>Whether this monster is assigned to the front (right) end.</summary>
         public bool TargetsFront => _front;
 
+        internal bool AtTruck(Vector2 position, float halfSize)
+        {
+            Rect truck = _truck.ExteriorRect;
+            Vector2 offset = position - truck.center;
+            float dx = Mathf.Abs(offset.x) - truck.width * 0.5f - halfSize;
+            float dy = Mathf.Abs(offset.y) - truck.height * 0.5f - halfSize;
+            // Routing leaves clearance along walls, and attacks can stop short of the end.
+            return Mathf.Max(dx, dy) <= WallClearance + 0.0001f ||
+                (position.y >= truck.yMin && position.y <= truck.yMax && dx <= _definition.AttackRange);
+        }
+
         private void Awake()
         {
             _truckRoutine = GetComponent<MonsterTruckRoutine>();

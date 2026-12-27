@@ -31,7 +31,7 @@ namespace MMF.Player
             {
                 _carriedStation = CookStation.NearestInRange(transform.position);
                 if (_carriedStation == null) return false;
-                _stationPositionBeforeLift = _carriedStation.transform.position;
+                _stationPositionBeforeLift = _truck.transform.InverseTransformPoint(_carriedStation.transform.position);
                 _carriedStation.SetCarried(true);
                 _carriedStation.transform.SetParent(transform, false); _carriedStation.transform.localPosition = _carryOffset;
                 return true;
@@ -39,7 +39,7 @@ namespace MMF.Player
             // EditMode callers may invoke Lift before Awake has run.
             if (_movement == null) _movement = GetComponent<PlayerMovement>();
             if (!TryGetPlacement(out Vector2 target)) return true;
-            _carriedStation.transform.SetParent(null, true); _carriedStation.transform.position = target;
+            _carriedStation.transform.SetParent(_truck.transform, true); _carriedStation.transform.position = target;
             _carriedStation.SetCarried(false); _carriedStation = null;
             HidePlacement();
             return true;
@@ -49,8 +49,8 @@ namespace MMF.Player
         {
             if (_carriedStation == null) return;
             bool valid = TryGetPlacement(transform.position, out Vector2 target);
-            _carriedStation.transform.SetParent(null, true);
-            _carriedStation.transform.position = valid ? (Vector3)target : _stationPositionBeforeLift;
+            _carriedStation.transform.SetParent(_truck.transform, true);
+            _carriedStation.transform.position = valid ? (Vector3)target : _truck.transform.TransformPoint(_stationPositionBeforeLift);
             _carriedStation.SetCarried(false);
             _carriedStation = null;
             HidePlacement();

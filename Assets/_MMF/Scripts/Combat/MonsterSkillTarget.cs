@@ -67,6 +67,11 @@ namespace MMF.Combat
         private void OnEnable() { _pendingDamage = 0; Active.Add(this); }
         private void OnDisable()
         {
+            if (RiderInterpolation.HasValue)
+            {
+                if (_collider != null && RiderBody != null) RiderBody.interpolation = RiderInterpolation.Value;
+                RiderInterpolation = null;
+            }
             Life++; HeldBy = null;
             Active.Remove(this); StunRemaining = SlowRemaining = BleedRemaining = 0;
             _bleedProgress = _bleedPending = _moveDuration = 0; _completed = null; _bleedSource = null;
@@ -132,6 +137,16 @@ namespace MMF.Combat
             Displace(delta, duration);
             _burst = true;
         }
+        internal RigidbodyInterpolation2D? RiderInterpolation;
+        internal Rigidbody2D RiderBody => _collider.attachedRigidbody;
+
+        internal void TranslateMotion(Vector2 delta)
+        {
+            if (_moveDuration <= 0f) return;
+            _moveStart += (Vector3)delta;
+            _moveEnd += (Vector3)delta;
+        }
+
         private void FixedUpdate()
         {
             if (!IsAlive) return;

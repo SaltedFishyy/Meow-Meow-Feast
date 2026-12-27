@@ -20,6 +20,22 @@ namespace MMF.Combat
         private PlayerAttack _attack;
         private MMF.Core.MapBounds _map;
         internal CombatWalls Walls => _executor.Walls;
+
+        // Ability Studio exposes the shot list but keeps the position setter internal.
+        private static readonly System.Action<SkillProjectile, Vector3> SetShotPosition =
+            (System.Action<SkillProjectile, Vector3>)typeof(SkillProjectile).GetProperty(nameof(SkillProjectile.Position))
+                .GetSetMethod(true).CreateDelegate(typeof(System.Action<SkillProjectile, Vector3>));
+
+        internal void TranslateShots(Rect before, Vector2 delta)
+        {
+            if (_executor == null) return;
+            var shots = _executor.Projectiles;
+            for (int i = 0; i < shots.Count; i++)
+            {
+                var shot = shots[i];
+                if (before.Contains(shot.Position)) SetShotPosition(shot, shot.Position + (Vector3)delta);
+            }
+        }
         private PlayerBackpack _backpack;
         private PlayerHealth _health;
         private PlayerInputReader _input;

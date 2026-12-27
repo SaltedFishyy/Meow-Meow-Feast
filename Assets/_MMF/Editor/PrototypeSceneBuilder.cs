@@ -91,6 +91,11 @@ namespace MMF.Editor
 
             PlayerBackpack backpack = PrototypePlayer.CreatePlayer(sprite, controls);
             TruckArea truck = CreateTruck(sprite);
+            var riders = truck.gameObject.AddComponent<TruckRiders>();
+            SetReference(riders, "_player", backpack.GetComponent<Rigidbody2D>());
+            var drive = truck.gameObject.AddComponent<TruckDrive>();
+            SetReference(drive, "_map", arena);
+            SetReference(drive, "_tuning", LoadOrCreateTuning<DriveTuning>("DriveTuning"));
             SetReference(backpack.GetComponent<PlayerDowned>(), "_truck", truck);
             SerializedObject throwData = new SerializedObject(backpack.GetComponent<PlayerThrow>());
             SerializedProperty throwWalls = throwData.FindProperty("_walls");
@@ -110,6 +115,7 @@ namespace MMF.Editor
             PlayerAttack attack = backpack.gameObject.AddComponent<PlayerAttack>();
             SetReference(attack, "_truck", truck);
             var workshop = backpack.gameObject.AddComponent<WorkshopWeaponController>();
+            SetReference(riders, "_weapon", workshop);
             SetReference(workshop, "_visualTuning", LoadOrCreateTuning<VisualTuning>("VisualTuning"));
             SetReference(workshop, "_shadowSprite", AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
             RescueGoal goal = PrototypeMonsters.CreateMonsters(sprite, truck, backpack, arena, camera.transform, out ZombieWaves waves);
@@ -126,6 +132,8 @@ namespace MMF.Editor
             PrototypeHud.CreateTruckHealthBar(row.parent, truck.GetComponent<TruckHealth>(), goal, waves);
             Transform frying = PrototypeCooking.CreateFrying(sprite, backpack, truck, row, camera);
             Transform soup = PrototypeSoup.Create(sprite, backpack, row, camera);
+            frying.SetParent(truck.transform, true);
+            soup.SetParent(truck.transform, true);
             TruckSeats seats = PrototypeSeats.Create(sprite, backpack.GetComponent<PlayerCarry>(), truck, camera);
             var layout = truck.gameObject.AddComponent<TruckLayout>();
             SetReference(layout, "_truck", truck);

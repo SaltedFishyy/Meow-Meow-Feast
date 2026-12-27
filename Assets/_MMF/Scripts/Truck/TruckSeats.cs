@@ -13,8 +13,10 @@ namespace MMF.Truck
 
         [SerializeField] private BoxCollider2D _table = null;
 
-        private const float LayoutWidth = 3f;
-        private const float LayoutHeight = 2.5f;
+        private const float TableSize = 2f;
+        private const float SeatSize = 1f;
+        private const float SeatOffset = (TableSize + SeatSize) * 0.5f;
+        private const float LayoutSize = TableSize + 2f * SeatSize;
 
         private void Start() => RefreshLayout();
 
@@ -27,7 +29,7 @@ namespace MMF.Truck
             bool fits = TryPosition(interior, doorWidth, out Vector2 center);
             _table.transform.position = center;
             _table.transform.localScale = Vector3.one;
-            _table.size = new Vector2(1f, LayoutHeight);
+            _table.size = Vector2.one * TableSize;
             _table.gameObject.SetActive(fits);
             for (int i = 0; i < _seats.Length; i++)
             {
@@ -39,13 +41,19 @@ namespace MMF.Truck
         /// <summary>Fits the whole dining area between the doorway and the right wall.</summary>
         public static bool TryPosition(Rect interior, float doorWidth, out Vector2 center)
         {
-            center = new Vector2(interior.xMax - LayoutWidth * 0.5f, interior.center.y);
-            return (interior.width - doorWidth) * 0.5f >= LayoutWidth && interior.height >= LayoutHeight;
+            center = new Vector2(interior.xMax - LayoutSize * 0.5f, interior.center.y);
+            return (interior.width - doorWidth) * 0.5f >= LayoutSize && interior.height >= LayoutSize;
         }
 
-        /// <summary>Returns seat centers in row order, starting at the upper left.</summary>
+        /// <summary>Returns seat centers in top, bottom, left, right order.</summary>
         public static Vector2 SeatPosition(Vector2 center, int index) =>
-            center + new Vector2(index % 2 == 0 ? -1f : 1f, index < 2 ? 0.75f : -0.75f);
+            center + SeatOffset * (index switch
+            {
+                0 => Vector2.up,
+                1 => Vector2.down,
+                2 => Vector2.left,
+                _ => Vector2.right
+            });
 
         /// <summary>Lets a turned zombie cross all active dining furniture.</summary>
         public void IgnoreFurniture(Collider2D body)
@@ -87,8 +95,8 @@ namespace MMF.Truck
         public static bool InRange(Vector2 origin, Vector2 center, float range)
         {
             Vector2 delta = origin - center;
-            float x = Mathf.Max(0f, Mathf.Abs(delta.x) - LayoutWidth * 0.5f);
-            float y = Mathf.Max(0f, Mathf.Abs(delta.y) - LayoutHeight * 0.5f);
+            float x = Mathf.Max(0f, Mathf.Abs(delta.x) - LayoutSize * 0.5f);
+            float y = Mathf.Max(0f, Mathf.Abs(delta.y) - LayoutSize * 0.5f);
             return x * x + y * y <= range * range;
         }
     }

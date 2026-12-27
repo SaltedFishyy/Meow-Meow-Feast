@@ -29,7 +29,7 @@ namespace MMF.UI
                 _prompt.text = label;
             }
             _prompt.transform.SetPositionAndRotation(
-                (serving ? _serve.TablePosition : target.position) + _camera.up * (binding ? 0.85f : serving ? 2f : 1.5f), _camera.rotation);
+                (serving ? _serve.TablePosition : target.position) + _camera.up * (binding ? 0.85f : serving ? 2.5f : 1.5f), _camera.rotation);
         }
     }
 }

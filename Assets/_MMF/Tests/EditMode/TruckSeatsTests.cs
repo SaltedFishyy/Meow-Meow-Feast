@@ -18,7 +18,7 @@ namespace MMF.Tests
             var guest = new GameObject("Guest");
             try
             {
-                Vector2 origin = new Vector2(-0.25f, 2.25f);
+                Vector2 origin = new Vector2(-0.25f, 3f);
                 near.transform.position = TruckSeats.SeatPosition(Vector2.zero, 0);
                 far.transform.position = TruckSeats.SeatPosition(Vector2.zero, 3);
                 var seats = new[] { near.AddComponent<TruckSeat>(), far.AddComponent<TruckSeat>() };
@@ -37,7 +37,7 @@ namespace MMF.Tests
                 far.SetActive(false);
                 Assert.IsNull(TruckSeats.NearestFree(origin, 1f, Vector2.zero, seats));
                 Object.DestroyImmediate(guest);
-                Assert.AreSame(seats[0], TruckSeats.NearestFree(new Vector2(-2f, 0f), 0.5f, Vector2.zero, seats));
+                Assert.AreSame(seats[0], TruckSeats.NearestFree(new Vector2(-2.5f, 0f), 0.5f, Vector2.zero, seats));
             }
             finally
             {
@@ -50,8 +50,10 @@ namespace MMF.Tests
         [TestCase(4, 3, 0)]
         [TestCase(10, 3, 0)]
         [TestCase(8, 6, 0)]
-        [TestCase(9, 6, 4)]
-        [TestCase(10, 6, 4)]
+        [TestCase(9, 6, 0)]
+        [TestCase(10, 6, 0)]
+        [TestCase(11, 4, 0)]
+        [TestCase(11, 5, 4)]
         [TestCase(12, 7, 4)]
         public void LayoutKeepsDoorsAndStationClear(int length, int width, int expected)
         {
@@ -67,12 +69,13 @@ namespace MMF.Tests
             Assert.AreEqual(expected == 4, fits);
             if (!fits) return;
 
-            Assert.AreEqual(new Vector2(interior.xMax - 1.5f, interior.center.y), table);
-            CheckFootprint(new Rect(table - new Vector2(0.5f, 1.25f), new Vector2(1f, 2.5f)));
+            Assert.AreEqual(new Vector2(interior.xMax - 2f, interior.center.y), table);
+            CheckFootprint(new Rect(table - Vector2.one, Vector2.one * 2f));
+            var directions = new[] { Vector2.up, Vector2.down, Vector2.left, Vector2.right };
             for (int i = 0; i < expected; i++)
             {
                 Vector2 center = TruckSeats.SeatPosition(table, i);
-                Assert.AreEqual(table + new Vector2(i % 2 == 0 ? -1f : 1f, i < 2 ? 0.75f : -0.75f), center);
+                Assert.AreEqual(table + directions[i] * 1.5f, center);
                 CheckFootprint(new Rect(center - Vector2.one * 0.5f, Vector2.one));
             }
 

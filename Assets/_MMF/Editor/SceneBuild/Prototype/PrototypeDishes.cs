@@ -17,14 +17,27 @@ namespace MMF.Editor
 
         internal static void CreateSoups(ItemDefinition meat, ItemDefinition mushroom)
         {
-            CreateSoup("MushroomSoup", new Color(1f, 0.88f, 0.55f));
-            CreateSoup("MeatMushroomSoup", new Color(0.95f, 0.42f, 0.23f));
-            CreateSoup("Stew", new Color(0.48f, 0.62f, 0.32f));
+            var mushroomSoup = CreateSoup("MushroomSoup", new Color(1f, 0.88f, 0.55f));
+            var meatSoup = CreateSoup("MeatMushroomSoup", new Color(0.95f, 0.42f, 0.23f));
+            var stew = CreateSoup("Stew", new Color(0.48f, 0.62f, 0.32f));
 
-            void CreateSoup(string id, Color color)
+            using var data = new SerializedObject(LoadOrCreateTuning<SoupTuning>("SoupTuning"));
+            var soups = data.FindProperty("_soups");
+            if (soups.arraySize == 0) soups.arraySize = 2;
+            for (int i = 0; i < soups.arraySize; i++)
+            {
+                var slot = soups.GetArrayElementAtIndex(i);
+                if (slot.objectReferenceValue == null)
+                    slot.objectReferenceValue = i == 0 ? mushroomSoup : meatSoup;
+            }
+            var fallback = data.FindProperty("_stew");
+            if (fallback.objectReferenceValue == null) fallback.objectReferenceValue = stew;
+            data.ApplyModifiedPropertiesWithoutUndo();
+
+            ItemDefinition CreateSoup(string id, Color color)
             {
                 var dish = Load(id, meat, mushroom);
-                PrototypeItems.LoadItem(id, dish.DisplayName, color, dish);
+                return PrototypeItems.LoadItem(id, dish.DisplayName, color, dish);
             }
         }
 

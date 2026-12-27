@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using MMF.Core;
 using MMF.Data;
 using UnityEngine;
 namespace MMF.Player
@@ -8,6 +9,9 @@ namespace MMF.Player
     public sealed class PlayerBackpack : MonoBehaviour
     {
         [SerializeField] private BackpackTuning _tuning = null;
+        [SerializeField] private BoxCollider2D[] _walls = Array.Empty<BoxCollider2D>();
+        private SpriteRenderer _body;
+        private Transform _camera;
         [SerializeField] private List<ItemDefinition> _startingItems = new List<ItemDefinition>();
         [SerializeField, Min(0.01f)] private float _worldItemSize = 0.4f;
         [SerializeField] private Sprite _itemSprite = null;
@@ -25,6 +29,8 @@ namespace MMF.Player
         public event Action SelectionChanged;
         private void Awake()
         {
+            _body = GetComponentInChildren<UprightVisual>().Body;
+            _camera = Camera.main.transform;
             Model = new BackpackModel(_tuning.SlotCount, _tuning.StackLimit);
             Model.ContentsChanged += OnContentsChanged; Model.SelectionChanged += OnSelectionChanged;
             var loadout = Resources.Load<WorkshopLoadout>(WorkshopLoadout.ResourceName);
@@ -54,14 +60,41 @@ namespace MMF.Player
         {
             if (_failureUntil > 0f && Time.time >= _failureUntil) { _failureUntil = 0f; RefreshIcon(); }
             var items = WorldItem.ActiveItems;
+            if (items.Count == 0) return;
+            Vector2 feet = transform.position;
+            Vector2 playerSize = Vector3.Scale(_body.sprite.bounds.size, _body.transform.lossyScale);
+            playerSize.x = Mathf.Abs(playerSize.x);
+            float groundScale = _camera.up.y;
             for (int i = items.Count - 1; i >= 0; i--)
             {
                 WorldItem world = items[i];
-                if (!world.CanPickUp || world.Item == null ||
-                    ((Vector2)(world.transform.position - transform.position)).sqrMagnitude > _tuning.PickupRadius * _tuning.PickupRadius) continue;
+                if (!world.CanPickUp || world.Item == null) continue;
+                Vector2 offset = (Vector2)world.transform.position - feet;
+                if (!PickupTouch.Overlaps(offset, playerSize, world.ImageSize, groundScale, _tuning.PickupMargin)
+                    || WallBetween(feet, offset)) continue;
                 if (!TryAdd(world.Item)) continue;
                 world.gameObject.SetActive(false); Destroy(world.gameObject);
             }
+        }
+        private bool WallBetween(Vector2 feet, Vector2 offset)
+        {
+            // The truck and map walls are axis-aligned. Test the finite segment in XY.
+            Vector2 half = offset * 0.5f;
+            Vector2 middle = feet + half;
+            float x = Mathf.Abs(half.x);
+            float y = Mathf.Abs(half.y);
+            foreach (BoxCollider2D wall in _walls)
+            {
+                if (wall == null || !wall.isActiveAndEnabled) continue;
+                Bounds bounds = wall.bounds;
+                Vector2 delta = middle - (Vector2)bounds.center;
+                Vector2 extent = bounds.extents;
+                if (Mathf.Abs(delta.x) > extent.x + x || Mathf.Abs(delta.y) > extent.y + y) continue;
+                // Also check the segment normal to reject near misses at door corners.
+                if (Mathf.Abs(delta.x * half.y - delta.y * half.x) <= extent.x * y + extent.y * x)
+                    return true;
+            }
+            return false;
         }
         /// <summary>Drops one item at the player position with a pickup cooldown.</summary>
         public void Drop()

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.BackpackTuning
   _slotCount: 5
   _stackLimit: 3
-  _pickupRadius: 0.5
+  _pickupMargin: 0
   _dropPickupDelay: 2
   _worldLifetime: 60
   _failureSeconds: 1

@@ -16,6 +16,8 @@ namespace MMF.Player
         [SerializeField, Min(0.01f)] private float _size = 0.4f;
         private float _bornAt;
         public ItemDefinition Item => _item;
+        /// <summary>Upright sprite dimensions before camera projection.</summary>
+        public Vector2 ImageSize => Vector3.Scale(_renderer.sprite.bounds.size, _renderer.transform.lossyScale);
         public bool CanPickUp => Time.time >= _bornAt + _pickupDelay && Time.time < _bornAt + _lifetime;
         private void OnEnable() { _bornAt = Time.time; Items.Add(this); Refresh(); }
         private void OnDisable() { Items.Remove(this); }

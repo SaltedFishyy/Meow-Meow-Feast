@@ -102,6 +102,9 @@ namespace MMF.Editor
             for (int i = 0; i < mapWalls.Length; i++)
                 throwWalls.GetArrayElementAtIndex(truckWalls.arraySize + i).objectReferenceValue = mapWalls[i];
             throwData.ApplyModifiedPropertiesWithoutUndo();
+            SerializedObject backpackData = new SerializedObject(backpack);
+            backpackData.CopyFromSerializedProperty(throwWalls);
+            backpackData.ApplyModifiedPropertiesWithoutUndo();
             PlayerAttack attack = backpack.gameObject.AddComponent<PlayerAttack>();
             SetReference(attack, "_truck", truck);
             var workshop = backpack.gameObject.AddComponent<WorkshopWeaponController>();

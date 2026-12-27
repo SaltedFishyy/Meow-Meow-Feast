@@ -12,6 +12,7 @@ namespace MMF.Truck
         [SerializeField] private Transform[] _walls = new Transform[6];
         [SerializeField] private Transform[] _doorBlockers = new Transform[2];
         private Vector2 _size;
+        private float _doorWidth;
         private readonly Rect[] _combatWalls = new Rect[4];
 
         /// <summary>The entire shell blocks attacks, including both walkable doorways.</summary>
@@ -67,6 +68,15 @@ namespace MMF.Truck
             return min.x >= rect.xMin - PlacementTolerance && min.y >= rect.yMin - PlacementTolerance &&
                 max.x <= rect.xMax + PlacementTolerance && max.y <= rect.yMax + PlacementTolerance;
         }
+        /// <summary>Checks for overlap with the first interior cell depth at either door.</summary>
+        public bool BlocksDoor(Vector2 center, Vector2 size)
+        {
+            Rect interior = InteriorRect;
+            Rect footprint = new Rect(center - size * 0.5f, size);
+            float left = transform.position.x - _doorWidth * 0.5f;
+            return footprint.Overlaps(new Rect(left, interior.yMin, _doorWidth, 1f)) ||
+                footprint.Overlaps(new Rect(left, interior.yMax - 1f, _doorWidth, 1f));
+        }
         /// <summary>Returns the top-left complete cell in the interior grid.</summary>
         public Vector2 TopLeftCell(Vector2 cellSize) => LeftCell(cellSize, true);
         /// <summary>Returns the bottom-left complete cell in the interior grid.</summary>
@@ -86,13 +96,13 @@ namespace MMF.Truck
             _size = new Vector2(Mathf.Max(_tuning.Length, 3f + wallAllowance),
                 Mathf.Max(_tuning.Width, 2f + wallAllowance));
             float minimumDoorOpening = 1f + 2f * Physics2D.defaultContactOffset;
-            float doorWidth = Mathf.Clamp(_tuning.DoorWidth, minimumDoorOpening, _size.x - wallAllowance);
+            _doorWidth = Mathf.Clamp(_tuning.DoorWidth, minimumDoorOpening, _size.x - wallAllowance);
             _floor.localScale = new Vector3(_size.x, _size.y, 1f);
             float sideX = (_size.x - _wallThickness) * 0.5f;
             SetPart(_walls[0], new Vector2(-sideX, 0f), new Vector2(_wallThickness, _size.y));
             SetPart(_walls[1], new Vector2(sideX, 0f), new Vector2(_wallThickness, _size.y));
-            float width = (_size.x - doorWidth) * 0.5f;
-            float x = (_size.x + doorWidth) * 0.25f;
+            float width = (_size.x - _doorWidth) * 0.5f;
+            float x = (_size.x + _doorWidth) * 0.25f;
             float y = (_size.y - _wallThickness) * 0.5f;
             SetPart(_walls[2], new Vector2(-x, y), new Vector2(width, _wallThickness));
             SetPart(_walls[3], new Vector2(x, y), new Vector2(width, _wallThickness));
@@ -100,7 +110,7 @@ namespace MMF.Truck
             SetPart(_walls[5], new Vector2(x, -y), new Vector2(width, _wallThickness));
             for (int i = 0; i < _doorBlockers.Length; i++)
                 if (_doorBlockers[i] != null)
-                    SetPart(_doorBlockers[i], new Vector2(0f, i == 0 ? y : -y), new Vector2(doorWidth, _wallThickness));
+                    SetPart(_doorBlockers[i], new Vector2(0f, i == 0 ? y : -y), new Vector2(_doorWidth, _wallThickness));
         }
         private static void SetPart(Transform part, Vector2 position, Vector2 size)
         {

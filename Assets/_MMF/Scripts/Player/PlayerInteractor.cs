@@ -61,7 +61,8 @@ namespace MMF.Player
         private bool TryGetPlacement(Vector2 position, out Vector2 target)
         {
             target = _truck.SnapCell(position, _carriedStation.Size);
-            if (!_truck.ContainsFootprint(target, _carriedStation.Size)) return false;
+            if (!_truck.ContainsFootprint(target, _carriedStation.Size) ||
+                _truck.BlocksDoor(target, _carriedStation.Size)) return false;
             Physics2D.SyncTransforms();
             Physics2D.OverlapBox(target, _carriedStation.Size - Vector2.one * (2f * PlacementInset), 0f,
                 ContactFilter2D.noFilter, _placementOverlaps);

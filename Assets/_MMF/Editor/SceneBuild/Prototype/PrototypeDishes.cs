@@ -76,6 +76,7 @@ namespace MMF.Editor
             data.FindProperty("_pauseSeconds").floatValue = pause;
             data.FindProperty("_progressGain").floatValue = gain;
             data.FindProperty("_tags").intValue = (int)tags;
+            if ((tags & Tags.Soup) != 0) data.FindProperty("_portions").intValue = 4;
             var list = data.FindProperty("_ingredients");
             list.arraySize = ingredients.Length;
             for (int i = 0; i < ingredients.Length; i++)

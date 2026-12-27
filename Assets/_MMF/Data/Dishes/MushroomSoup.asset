@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: MushroomSoup
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.DishDefinition
   _displayName: "\u8611\u83C7\u6C64"
+  _portions: 4
   _kind: 0
   _pauseSeconds: 40
   _progressGain: 10

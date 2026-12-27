@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Stew
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.DishDefinition
   _displayName: "\u4E71\u7096"
+  _portions: 4
   _kind: 1
   _pauseSeconds: 0
   _progressGain: 15

@@ -88,20 +88,10 @@ namespace MMF.Editor
             }
             data.ApplyModifiedPropertiesWithoutUndo();
 
-            var bar = new GameObject("Eating Progress").transform;
-            bar.SetParent(meal, false);
-            bar.localScale = new Vector3(0.7f, 1f, 1f);
-            var background = CreateSprite("Background", sprite, new Color(0.12f, 0.1f, 0.15f), 2);
-            background.transform.SetParent(bar, false);
-            background.transform.localScale = new Vector3(1f, 0.12f, 1f);
-            var fill = CreateSprite("Fill", sprite, new Color(1f, 0.8f, 0.3f), 3);
-            fill.transform.SetParent(bar, false);
             SetReference(view, "_table", table);
             SetReference(view, "_surface", surface);
             SetReference(view, "_camera", camera);
             SetReference(view, "_meal", meal);
-            SetReference(view, "_bar", bar);
-            SetReference(view, "_fill", fill.transform);
             meal.gameObject.SetActive(false);
         }
     }

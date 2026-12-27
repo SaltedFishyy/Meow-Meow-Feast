@@ -25,6 +25,7 @@ namespace MMF.Data
         }
 
         [SerializeField, TuningLabel("菜名")] private string _displayName = "";
+        [SerializeField, TuningLabel("能分几份"), Min(1)] private int _portions = 1;
         [SerializeField, TuningLabel("类型")] private DishKind _kind = DishKind.Snack;
         [SerializeField, TuningLabel("让进度停几秒"), Min(0f)] private float _pauseSeconds = 0f;
         [SerializeField, TuningLabel("加多少进度"), Range(0f, 100f)] private float _progressGain = 0f;
@@ -32,6 +33,7 @@ namespace MMF.Data
         [SerializeField, TuningLabel("汤锅食材")] private List<ItemDefinition> _ingredients = new();
 
         public string DisplayName => _displayName;
+        public int Portions => _portions;
         public DishKind Kind => _kind;
         public float PauseSeconds => _pauseSeconds;
         public float ProgressGain => _progressGain;

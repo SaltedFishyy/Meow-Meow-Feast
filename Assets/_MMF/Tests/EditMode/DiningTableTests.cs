@@ -51,22 +51,22 @@ namespace MMF.Tests
             Assert.IsFalse(_table.CanServe(_dish));
             Set(_dish, "_foodKind", ItemDefinition.FoodKind.Main);
             Assert.IsTrue(_table.CanServe(_dish));
-            Assert.IsNull(_table.CurrentDish);
+            Assert.AreEqual(-1, _table.CurrentSlot);
             Assert.AreEqual(10f, guest.Progress);
             Assert.IsTrue(_table.TryServe(_dish));
             Assert.IsTrue(_table.CanServe(_dish));
-            Assert.AreSame(_dish, _table.CurrentDish);
+            Assert.AreSame(_dish, _table.DishAt(_table.CurrentSlot));
             Assert.AreEqual(50f, guest.Progress);
         }
 
         [Test]
         public void TableStaysBusyEvenAfterEveryoneLeaves()
         {
-            Assert.IsNull(_table.CurrentDish);
+            Assert.AreEqual(-1, _table.CurrentSlot);
             Assert.AreEqual(0f, _table.Progress);
             Sit(0, 10f);
             Assert.IsTrue(_table.TryServe(_dish));
-            Assert.AreSame(_dish, _table.CurrentDish);
+            Assert.AreSame(_dish, _table.DishAt(_table.CurrentSlot));
             Object.DestroyImmediate(_seats[0].Occupant.gameObject);
             Elapse(2);
             Assert.AreEqual(0.5f, _table.Progress, 0.001f);
@@ -76,7 +76,7 @@ namespace MMF.Tests
             Elapse(4);
             Assert.IsNull(_table.DishAt(0));
             Assert.AreEqual(1, _table.CurrentSlot);
-            Assert.AreSame(_dish, _table.CurrentDish);
+            Assert.AreSame(_dish, _table.DishAt(_table.CurrentSlot));
             Assert.AreEqual(60f, late.Progress);
         }
 
@@ -92,7 +92,7 @@ namespace MMF.Tests
             Assert.IsTrue(_table.TryServe(_dish));
             Set(_tuning, "_eatSeconds", 0f);
             Elapse(0);
-            Assert.IsNull(_table.CurrentDish);
+            Assert.AreEqual(-1, _table.CurrentSlot);
         }
 
         [Test]
@@ -136,7 +136,6 @@ namespace MMF.Tests
             Assert.IsFalse(_table.CanServe(_dish));
             Assert.IsFalse(_table.TryServe(_dish));
             Elapse(10);
-            Assert.IsNull(_table.CurrentDish);
             Assert.AreEqual(-1, _table.CurrentSlot);
             var guest = Sit(0, 20f);
             Assert.AreEqual(20f, guest.Progress);
@@ -151,11 +150,11 @@ namespace MMF.Tests
             Assert.AreEqual(1, _table.CurrentSlot);
             Assert.IsNull(_table.DishAt(0));
             Elapse(4);
-            Assert.IsNull(_table.CurrentDish);
+            Assert.AreEqual(-1, _table.CurrentSlot);
             Assert.IsNull(_table.DishAt(1));
             Assert.IsTrue(_table.CanServe(_dish));
             Assert.IsTrue(_table.TryServe(_dish));
-            Assert.IsNull(_table.CurrentDish);
+            Assert.AreEqual(-1, _table.CurrentSlot);
             Assert.AreSame(_dish, _table.DishAt(2));
             Assert.AreSame(_dish, _table.DishAt(3));
             var next = Sit(1, 10f);
@@ -188,7 +187,7 @@ namespace MMF.Tests
             Elapse(0);
             Assert.AreEqual(50f, guest.Progress);
             Assert.AreSame(_dish, _table.DishAt(0));
-            Assert.IsNull(_table.CurrentDish);
+            Assert.AreEqual(-1, _table.CurrentSlot);
             Set(_table, "_instantMealFrame", Time.frameCount - 1);
             Elapse(0);
             Assert.AreEqual(90f, guest.Progress);

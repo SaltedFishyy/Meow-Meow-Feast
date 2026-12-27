@@ -19,7 +19,7 @@ namespace MMF.Truck
         public ItemDefinition DishAt(int slot) => _dishes.DishAt(slot);
 
         /// <summary>Dish being eaten, or null while idle.</summary>
-        public ItemDefinition CurrentDish => CurrentSlot < 0 ? null : DishAt(CurrentSlot);
+        private ItemDefinition CurrentDish => CurrentSlot < 0 ? null : DishAt(CurrentSlot);
 
         /// <summary>Elapsed fraction of the current meal.</summary>
         public float Progress => CurrentDish == null ? 0f : _tuning.EatSeconds <= 0f ? 1f :

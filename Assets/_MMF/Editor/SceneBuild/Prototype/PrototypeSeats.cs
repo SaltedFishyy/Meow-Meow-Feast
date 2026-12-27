@@ -73,14 +73,26 @@ namespace MMF.Editor
             var meal = new GameObject("Table Meal").transform;
             meal.SetParent(table.transform.parent, false);
             meal.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = 4;
-            var item = new GameObject("Dish").transform;
-            item.SetParent(meal, false);
-            item.localScale = Vector3.one * 0.4f;
-            var body = UprightVisual.Create(item, "Visual", sprite, Color.white,
-                AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
+            var data = new SerializedObject(view);
+            var slots = data.FindProperty("_slots");
+            var dishes = data.FindProperty("_dishes");
+            slots.arraySize = dishes.arraySize = DishQueue.Capacity;
+            var circle = AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath);
+            for (int i = 0; i < DishQueue.Capacity; i++)
+            {
+                var item = new GameObject("Dish " + i).transform;
+                item.SetParent(meal, false);
+                item.localPosition = new Vector3(i % 2 - 0.5f, 0.5f - i / 2, 0f);
+                item.localScale = Vector3.one * 0.4f;
+                var body = UprightVisual.Create(item, "Visual", sprite, Color.white, circle);
+                slots.GetArrayElementAtIndex(i).objectReferenceValue = item;
+                dishes.GetArrayElementAtIndex(i).objectReferenceValue = body;
+            }
+            data.ApplyModifiedPropertiesWithoutUndo();
 
             var bar = new GameObject("Eating Progress").transform;
             bar.SetParent(meal, false);
+            bar.localScale = new Vector3(0.7f, 1f, 1f);
             var background = CreateSprite("Background", sprite, new Color(0.12f, 0.1f, 0.15f), 2);
             background.transform.SetParent(bar, false);
             background.transform.localScale = new Vector3(1f, 0.12f, 1f);
@@ -90,7 +102,6 @@ namespace MMF.Editor
             SetReference(view, "_surface", surface);
             SetReference(view, "_camera", camera);
             SetReference(view, "_meal", meal);
-            SetReference(view, "_dish", body);
             SetReference(view, "_bar", bar);
             SetReference(view, "_fill", fill.transform);
             meal.gameObject.SetActive(false);

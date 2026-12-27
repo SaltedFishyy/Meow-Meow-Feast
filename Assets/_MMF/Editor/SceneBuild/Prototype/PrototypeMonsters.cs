@@ -171,6 +171,7 @@ namespace MMF.Editor
             SetReference(stun, "_tuning", tuning);
             CustomerStunView view = template.gameObject.AddComponent<CustomerStunView>();
             SetReference(view, "_visual", template.GetComponentInChildren<SpriteRenderer>(true));
+            SetReference(view, "_bar", barRoot);
             CustomerWander wander = template.gameObject.AddComponent<CustomerWander>();
             SetReference(wander, "_tuning", tuning);
             SetReference(wander, "_map", arena);

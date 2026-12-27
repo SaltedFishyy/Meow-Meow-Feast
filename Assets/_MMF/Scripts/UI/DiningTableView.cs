@@ -13,6 +13,10 @@ namespace MMF.UI
         [SerializeField] private Transform _meal = null;
         [SerializeField] private Transform[] _slots = null;
         [SerializeField] private SpriteRenderer[] _dishes = null;
+        [SerializeField] private TextMesh[] _portions = null;
+        private int[] _shown;
+
+        private void Awake() => _shown = new int[_portions.Length];
 
         private void OnDisable()
         {
@@ -33,6 +37,12 @@ namespace MMF.UI
                 if (!visible) continue;
 
                 occupied = true;
+                int remaining = _table.RemainingAt(i);
+                if (_shown[i] != remaining)
+                {
+                    _shown[i] = remaining;
+                    _portions[i].text = remaining.ToString();
+                }
                 _dishes[i].color = _table.IsEating(i) ? dish.Color : dish.Color * new Color(0.55f, 0.55f, 0.55f, 1f);
             }
 

@@ -12,6 +12,7 @@ namespace MMF.Core
         [SerializeField] private MapBounds _map = null;
         [SerializeField] private TruckArea _truck = null;
         [SerializeField] private CameraTuning _tuning = null;
+        [SerializeField] private WorldTuning _world = null;
         private Camera _camera;
         private Vector3 _focus;
         private float _size;
@@ -21,10 +22,18 @@ namespace MMF.Core
         private Vector3 _positionStart;
         private Vector3 _followPosition;
         private bool _positionTransition;
+        private MMF.Player.PlayerDriving _driver;
+        private bool _driving;
         private bool _inside;
         private float _zoomStart;
         private float _zoomElapsed;
-        private void Awake() { _camera = GetComponent<Camera>(); }
+        private bool FixedOutside => _world == null && _tuning.FixedOutside;
+        private float OutsideSize => _world != null ? _world.OutsideSize : _tuning.OutsideSize;
+        private void Awake()
+        {
+            _camera = GetComponent<Camera>();
+            if (_target != null) _driver = _target.GetComponent<MMF.Player.PlayerDriving>();
+        }
         private void Start()
         {
             _inside = _truck.Contains(_target.position);
@@ -35,14 +44,16 @@ namespace MMF.Core
             UpdateProjection(1f);
             _zoomStart = _size;
             _zoomElapsed = _tuning.ZoomDuration;
-            ApplyBounds(_inside ? InsidePosition(_size) : (_tuning.FixedOutside ? OutsideCenter() : _target.position), 1f, _size);
+            ApplyBounds(_inside ? InsidePosition(_size) : (FixedOutside ? OutsideCenter() : _target.position), 1f, _size);
             _followPosition = _focus;
         }
         private void LateUpdate()
         {
             bool inside = _truck.Contains(_target.position);
-            if (inside != _inside)
+            bool driving = _driver != null && _driver.Driving;
+            if (inside != _inside || driving != _driving)
             {
+                _driving = driving;
                 _inside = inside;
                 _zoomStart = _size;
                 _zoomElapsed = 0f;
@@ -58,11 +69,13 @@ namespace MMF.Core
             Vector3 target = _target.position;
             target.z = 0f;
             Vector3 position;
-            if (_inside)
+            if (_driving)
+                position = _truck.transform.position;
+            else if (_inside)
             {
-                position = InsidePosition(_tuning.FixedOutside ? targetSize : _size);
+                position = InsidePosition(FixedOutside ? targetSize : _size);
             }
-            else if (_tuning.FixedOutside)
+            else if (FixedOutside)
             {
                 position = OutsideCenter();
                 _followPosition = _focus;
@@ -94,7 +107,7 @@ namespace MMF.Core
             Rect rect = _map.WorldRect;
             float limit = Mathf.Min(rect.height * 0.5f, rect.width * 0.5f / _widthFactor);
             float targetSize;
-            if (!_inside && _tuning.FixedOutside)
+            if (!_inside && FixedOutside)
             {
                 float margin = _tuning.FitMargin;
                 targetSize = Mathf.Min((rect.width * 0.5f + margin) / _widthFactor,
@@ -102,22 +115,22 @@ namespace MMF.Core
             }
             else
             {
-                targetSize = _inside ? _tuning.InsideSize : _tuning.OutsideSize;
-                if (_tuning.FixedOutside)
+                targetSize = _driving ? _driver.CameraSize : _inside ? _tuning.InsideSize : OutsideSize;
+                if (FixedOutside)
                     targetSize = Mathf.Min(targetSize, limit);
             }
             _size = blend >= 1f ? targetSize : Mathf.Lerp(_zoomStart, targetSize, blend);
-            if (!_tuning.FixedOutside)
+            if (!FixedOutside)
                 _size = Mathf.Min(_size, limit);
             _camera.orthographicSize = _size * sin;
             return targetSize;
         }
         private void ApplyBounds(Vector3 position, float blend, float targetSize)
         {
-            bool fixedBlend = _positionTransition && _tuning.FixedOutside;
+            bool fixedBlend = _positionTransition && FixedOutside;
             if (_positionTransition && !fixedBlend)
                 position = Vector3.Lerp(_positionStart, position, blend);
-            if (!_tuning.FixedOutside || _inside)
+            if (!FixedOutside || _inside)
             {
                 Rect rect = _map.WorldRect;
                 float size = fixedBlend ? targetSize : _size;

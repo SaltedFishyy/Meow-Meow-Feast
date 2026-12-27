@@ -7,26 +7,19 @@ namespace MMF.Truck
     /// <summary>Places the dining table and selects the nearest free seat.</summary>
     public sealed class TruckSeats : MonoBehaviour
     {
-        [SerializeField] private TruckArea _truck = null;
         [SerializeField] private CarryTuning _tuning = null;
         [SerializeField] private TruckSeat[] _seats = null;
 
         [SerializeField] private BoxCollider2D _table = null;
 
-        private const float TableSize = 2f;
+        public const float TableSize = 2f;
         private const float SeatSize = 1f;
         private const float SeatOffset = (TableSize + SeatSize) * 0.5f;
         private const float LayoutSize = TableSize + 2f * SeatSize;
 
-        private void Start() => RefreshLayout();
-
-        /// <summary>Applies the current truck layout during scene generation and at startup.</summary>
-        public void RefreshLayout()
+        /// <summary>Applies the solved table center and availability.</summary>
+        public void ApplyLayout(Vector2 center, bool fits)
         {
-            Rect interior = _truck.InteriorRect;
-            Transform rightWall = _truck.Wall(3);
-            float doorWidth = 2f * rightWall.localPosition.x - rightWall.localScale.x;
-            bool fits = TryPosition(interior, doorWidth, out Vector2 center);
             _table.transform.position = center;
             _table.transform.localScale = Vector3.one;
             _table.size = Vector2.one * TableSize;
@@ -36,13 +29,6 @@ namespace MMF.Truck
                 _seats[i].transform.position = SeatPosition(center, i);
                 _seats[i].gameObject.SetActive(fits && i < _tuning.SeatCount);
             }
-        }
-
-        /// <summary>Fits the whole dining area between the doorway and the right wall.</summary>
-        public static bool TryPosition(Rect interior, float doorWidth, out Vector2 center)
-        {
-            center = new Vector2(interior.xMax - LayoutSize * 0.5f, interior.center.y);
-            return (interior.width - doorWidth) * 0.5f >= LayoutSize && interior.height >= LayoutSize;
         }
 
         /// <summary>Returns seat centers in top, bottom, left, right order.</summary>

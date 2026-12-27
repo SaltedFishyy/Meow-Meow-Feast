@@ -13,8 +13,10 @@ namespace MMF.UI
         [SerializeField] private Transform _meal = null;
         [SerializeField] private Transform[] _slots = null;
         [SerializeField] private SpriteRenderer[] _dishes = null;
-        [SerializeField] private Transform _bar = null;
-        [SerializeField] private Transform _fill = null;
+        [SerializeField] private TextMesh[] _portions = null;
+        private int[] _shown;
+
+        private void Awake() => _shown = new int[_portions.Length];
 
         private void OnDisable()
         {
@@ -25,7 +27,6 @@ namespace MMF.UI
         {
             // Move toward the camera without shifting the projected surface center.
             _meal.position = _surface.position - _camera.forward * 3f;
-            int current = _table.CurrentSlot;
             bool occupied = false;
             for (int i = 0; i < _slots.Length; i++)
             {
@@ -36,18 +37,16 @@ namespace MMF.UI
                 if (!visible) continue;
 
                 occupied = true;
-                _dishes[i].color = i == current ? dish.Color : dish.Color * new Color(0.55f, 0.55f, 0.55f, 1f);
+                int remaining = _table.RemainingAt(i);
+                if (_shown[i] != remaining)
+                {
+                    _shown[i] = remaining;
+                    _portions[i].text = remaining.ToString();
+                }
+                _dishes[i].color = _table.IsEating(i) ? dish.Color : dish.Color * new Color(0.55f, 0.55f, 0.55f, 1f);
             }
 
             if (_meal.gameObject.activeSelf != occupied) _meal.gameObject.SetActive(occupied);
-            bool eating = current >= 0;
-            if (_bar.gameObject.activeSelf != eating) _bar.gameObject.SetActive(eating);
-            if (!eating) return;
-
-            _bar.SetPositionAndRotation(_slots[current].position + _camera.up * 0.48f, _camera.rotation);
-            float width = _table.Progress;
-            _fill.localScale = new Vector3(width, 0.12f, 1f);
-            _fill.localPosition = Vector3.right * ((width - 1f) * 0.5f);
         }
     }
 }

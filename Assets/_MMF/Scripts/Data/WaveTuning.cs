@@ -12,6 +12,8 @@ namespace MMF.Data
         [SerializeField, TuningLabel("每波多几只"), Min(0)] private int _growth = 1;
         [SerializeField, TuningLabel("场上最多几只"), Min(0)] private int _maxAlive = 8;
         [SerializeField, TuningLabel("出现时离玩家最近几格"), Min(0f)] private float _playerDistance = 6f;
+        [SerializeField, TuningLabel("出现时离餐车几格"), Min(0f)] private float _truckDistance = 15f;
+        [SerializeField, TuningLabel("走向餐车的速度"), Min(0f)] private float _approachSpeed = 1.5f;
 
         public float FirstDelay => _firstDelay;
         public float Interval => Mathf.Max(1f, _interval);
@@ -19,5 +21,8 @@ namespace MMF.Data
         public int Growth => _growth;
         public int MaxAlive => _maxAlive;
         public float PlayerDistance => _playerDistance;
+        public float TruckDistance => _truckDistance;
+        public float ApproachSpeed => _approachSpeed;
+        public const float SpawnBandWidth = 5f;
     }
 }

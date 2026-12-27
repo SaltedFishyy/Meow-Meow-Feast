@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using MMF.Core;
 using MMF.Data;
+using MMF.Truck;
 using UnityEngine;
 
 namespace MMF.Combat
@@ -10,6 +12,12 @@ namespace MMF.Combat
     public sealed class Monster : MonoBehaviour
     {
         [SerializeField] private MonsterDefinition _definition = null;
+        internal WaveTuning WaveApproach { private get; set; }
+        private ForestTrees _forest;
+        private MapBounds _map;
+        private TruckArea _truck;
+        private CustomerWander _wander;
+        private Vector2? _treeCorner;
         private MonsterTargeting _targeting;
         private MonsterAttack _attack;
         private BoundZombie _binding;
@@ -26,7 +34,14 @@ namespace MMF.Combat
         private MonsterSkillTarget _skillTarget;
         internal int Health => _health;
         internal SpriteRenderer Body => _renderer;
-        internal Color BaseColor => _definition.Color;
+        private Color? _baseColor;
+        internal Color BaseColor => _baseColor ?? _definition.Color;
+
+        internal void SetBaseColor(Color color)
+        {
+            _baseColor = color;
+            _renderer.color = color;
+        }
         internal static event Action<Monster, int> Damaged;
         internal void BeginGrip()
         {
@@ -58,6 +73,13 @@ namespace MMF.Combat
         private void Awake()
         {
             _body = GetComponent<Rigidbody2D>();
+            _forest = FindAnyObjectByType<ForestTrees>();
+            if (_forest != null)
+            {
+                _map = FindAnyObjectByType<MapBounds>();
+                _truck = FindAnyObjectByType<TruckArea>();
+                _wander = GetComponent<CustomerWander>();
+            }
             _targeting = GetComponent<MonsterTargeting>();
             _attack = GetComponent<MonsterAttack>();
             _binding = GetComponent<BoundZombie>();
@@ -73,6 +95,7 @@ namespace MMF.Combat
         private void OnEnable()
         {
             _activeColliders.Add(_collider);
+            _treeCorner = null;
             _health = _definition.Health;
             _flashRemaining = 0f;
             _knockback = Vector2.zero;
@@ -80,7 +103,7 @@ namespace MMF.Combat
             _shoved = false;
             _avoidanceRemaining = 0f;
             transform.localScale = Vector3.one * _definition.Size;
-            _renderer.color = _definition.Color;
+            _renderer.color = BaseColor;
         }
 
         private void OnDisable()
@@ -94,7 +117,7 @@ namespace MMF.Combat
         {
             if (_flashRemaining <= 0f) return;
             _flashRemaining -= Time.deltaTime;
-            if (_flashRemaining <= 0f) _renderer.color = _definition.Color;
+            if (_flashRemaining <= 0f) _renderer.color = BaseColor;
         }
 
         private void FixedUpdate()
@@ -108,7 +131,18 @@ namespace MMF.Combat
             }
             Vector2 target = _body.position;
             float speed = _definition.Speed;
-            if (_brain == null && _targeting != null) target = _targeting.TargetPosition(_body.position);
+            if (_brain == null && _targeting != null)
+            {
+                target = _targeting.TargetPosition(_body.position);
+                speed = _targeting.ScentSpeed ?? speed;
+                if (WaveApproach != null)
+                {
+                    if (_targeting.AtTruck(_body.position, _collider.bounds.extents.x))
+                        WaveApproach = null;
+                    else if (!_targeting.IsChasingPlayer)
+                        speed = WaveApproach.ApproachSpeed;
+                }
+            }
             else if (_animal != null) target = _animal.NextPosition(_body.position, out speed);
             bool hasExternalMotion = _shoved || _knockback.sqrMagnitude > 0f;
             bool held = _skillTarget != null && _skillTarget.HeldBy != null;
@@ -131,8 +165,16 @@ namespace MMF.Combat
             else if (attackControlsMovement)
                 displacement = attackDisplacement;
             else
+            {
+                if (_forest != null && _forest.Trunks.Count != 0)
+                {
+                    target = TreeRoute.NextWaypoint(_body.position, target, _collider.bounds.extents.x,
+                        _forest.Trunks, _map.WorldRect, _truck.ExteriorRect, ref _treeCorner);
+                    if (_wander != null) _wander.RouteCorner = _treeCorner;
+                }
                 displacement = Vector2.ClampMagnitude(target - _body.position,
                     speed * Time.fixedDeltaTime);
+            }
             if (!hasExternalMotion && _skillTarget != null) displacement *= _skillTarget.MovementSpeedMultiplier;
             _shoved = false;
             _shove = Vector2.zero;
@@ -279,7 +321,7 @@ namespace MMF.Combat
         internal void Flash(float seconds)
         {
             _flashRemaining = seconds;
-            _renderer.color = seconds > 0 ? Color.white : _definition.Color;
+            _renderer.color = seconds > 0 ? Color.white : BaseColor;
         }
 
         /// <summary>Applies positive damage and pushes along the supplied attack direction.</summary>

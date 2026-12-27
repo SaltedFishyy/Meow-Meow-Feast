@@ -34,7 +34,9 @@ namespace MMF.Combat
         public bool IsWandering => _state == State.Wandering;
 
         /// <summary>Current destination in world coordinates.</summary>
-        public Vector2 WanderTarget { get; private set; }
+        public Vector2 WanderTarget => _hasWanderTarget
+            ? (Vector2)_truck.transform.position + _wanderOffset : _wanderOffset;
+        private Vector2 _wanderOffset;
 
         private void OnDisable() => ResetWait();
 
@@ -86,7 +88,8 @@ namespace MMF.Combat
                 return;
             }
 
-            if (_hasWanderTarget && (WanderTarget - position).sqrMagnitude <= ArrivalDistance * ArrivalDistance)
+            if (_hasWanderTarget && (!FitsMap(WanderTarget) ||
+                (WanderTarget - position).sqrMagnitude <= ArrivalDistance * ArrivalDistance))
             {
                 SelectWanderTarget(position);
                 return;
@@ -109,19 +112,24 @@ namespace MMF.Combat
             if (_stuckElapsed >= StuckTime) SelectWanderTarget(position);
         }
 
+        private bool FitsMap(Vector2 target)
+        {
+            Rect map = _map.WorldRect;
+            float half = transform.localScale.x * 0.5f;
+            return Rect.MinMaxRect(map.xMin + half, map.yMin + half, map.xMax - half, map.yMax - half)
+                .Contains(target);
+        }
+
         private void SelectWanderTarget(Vector2 position)
         {
             _stuckElapsed = 0f;
             _bestDistance = float.PositiveInfinity;
             _hasWanderTarget = false;
-            WanderTarget = position;
+            _wanderOffset = position;
             if (_truck == null || _map == null) return;
 
             Rect truck = _truck.ExteriorRect;
-            Rect map = _map.WorldRect;
             float halfSize = transform.localScale.x * 0.5f;
-            Rect inside = Rect.MinMaxRect(map.xMin + halfSize, map.yMin + halfSize,
-                map.xMax - halfSize, map.yMax - halfSize);
 
             // Project an exterior sample from its nearest wall point to the sampled distance.
             // This also works when both distance settings are equal.
@@ -136,10 +144,10 @@ namespace MMF.Combat
                 if (outward == Vector2.zero) continue;
 
                 Vector2 target = wall + outward.normalized * Random.Range(_wanderNear, _wanderFar);
-                if (!inside.Contains(target) || (target - position).sqrMagnitude <= ArrivalDistance * ArrivalDistance)
+                if (!FitsMap(target) || (target - position).sqrMagnitude <= ArrivalDistance * ArrivalDistance)
                     continue;
 
-                WanderTarget = target;
+                _wanderOffset = target - (Vector2)_truck.transform.position;
                 _hasWanderTarget = true;
                 return;
             }

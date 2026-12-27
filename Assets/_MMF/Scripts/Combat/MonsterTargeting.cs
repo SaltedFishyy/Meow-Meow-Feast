@@ -14,6 +14,8 @@ namespace MMF.Combat
         [SerializeField] private TruckArea _truck = null;
         private MonsterTruckRoutine _truckRoutine;
         private CustomerWander _wander;
+        private CustomerScent _scent;
+        internal float? ScentSpeed { get; private set; }
         private CustomerStun _stun;
         private bool _chasing;
         private bool _front;
@@ -34,10 +36,22 @@ namespace MMF.Combat
         /// <summary>Whether this monster is assigned to the front (right) end.</summary>
         public bool TargetsFront => _front;
 
+        internal bool AtTruck(Vector2 position, float halfSize)
+        {
+            Rect truck = _truck.ExteriorRect;
+            Vector2 offset = position - truck.center;
+            float dx = Mathf.Abs(offset.x) - truck.width * 0.5f - halfSize;
+            float dy = Mathf.Abs(offset.y) - truck.height * 0.5f - halfSize;
+            // Routing leaves clearance along walls, and attacks can stop short of the end.
+            return Mathf.Max(dx, dy) <= WallClearance + 0.0001f ||
+                (position.y >= truck.yMin && position.y <= truck.yMax && dx <= _definition.AttackRange);
+        }
+
         private void Awake()
         {
             _truckRoutine = GetComponent<MonsterTruckRoutine>();
             _wander = GetComponent<CustomerWander>();
+            _scent = GetComponent<CustomerScent>();
             _stun = GetComponent<CustomerStun>();
         }
 
@@ -51,6 +65,13 @@ namespace MMF.Combat
         /// <summary>Updates chase hysteresis and returns the current destination.</summary>
         public Vector2 TargetPosition(Vector2 position)
         {
+            ScentSpeed = null;
+            if (_scent != null && _scent.TryTarget(position, _truck.ExteriorRect, _definition.Size, out Vector2 spot))
+            {
+                _chasing = false;
+                ScentSpeed = _scent.Speed;
+                return NextWaypoint(position, spot, _truck.ExteriorRect, _definition.Size * 0.5f);
+            }
             if (_wander != null && (_stun == null || !_stun.Provoked))
                 return _wander.NextPosition(position, Time.fixedDeltaTime);
 

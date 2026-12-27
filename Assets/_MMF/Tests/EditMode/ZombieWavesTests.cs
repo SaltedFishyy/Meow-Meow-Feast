@@ -1,5 +1,6 @@
 using MMF.Combat;
 using MMF.Data;
+using MMF.Core;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -26,51 +27,63 @@ namespace MMF.Tests
             }
         }
 
-        [TestCase(3f, 2f)]
-        [TestCase(-13f, -8f)]
-        [TestCase(19f, 12f)]
-        public void EdgePointKeepsBodyInsideAndAwayFromPlayer(float x, float y)
+        [TestCase(0f, 0f, 12f, false)]
+        [TestCase(-46f, -47f, 12f, false)]
+        [TestCase(46f, 47f, 29f, true)]
+        [TestCase(0f, 0f, 29f, true)]
+        public void SamplesRespectBodyPlayerTruckViewAndObstacles(float x, float y, float zoom, bool driving)
         {
-            var map = new Rect(-13f, -8f, 32f, 20f);
-            var player = new Vector2(x, y);
-            const float half = 0.5f;
-            Random.State state = Random.state;
+            var map = new Rect(-50f, -50f, 100f, 100f);
+            var truck = new Rect(x - 4f, y - 3f, 8f, 6f);
+            var player = truck.center + Vector2.right * 20f;
+            var obstacle = new Rect(x - 5f, y + 17f, 10f, 7f);
+            var body = new Vector2(1f, 2f);
+            var view = new GameObject("Wave test").AddComponent<Camera>();
             try
             {
-                Random.InitState(31);
+                view.orthographic = true;
+                view.orthographicSize = zoom;
+                view.aspect = 1f;
+                view.transform.position = truck.center;
+                bool Available(Vector2 p) => !CameraView.Contains(view, p, body: body) &&
+                    !obstacle.Overlaps(new Rect(p - Vector2.one * 0.5f, Vector2.one));
+                var random = new System.Random(31);
+                var directions = new System.Collections.Generic.HashSet<int>();
                 for (int i = 0; i < 256; i++)
                 {
-                    Vector2 p = ZombieWaves.EdgePoint(map, half, player, 6f);
-                    float gap = Mathf.Min(p.x - map.xMin, map.xMax - p.x, p.y - map.yMin, map.yMax - p.y);
-                    Assert.AreEqual(half, gap, 0.00001f);
+                    Assert.IsTrue(ZombieWaves.TryPoint(map, truck, 0.5f, player, 6f, 15f, driving,
+                        (float)random.NextDouble(), (float)random.NextDouble(), Available, out Vector2 p));
+                    Assert.That(p.x, Is.InRange(-49.5f, 49.5f));
+                    Assert.That(p.y, Is.InRange(-49.5f, 49.5f));
                     Assert.GreaterOrEqual(Vector2.Distance(p, player), 6f);
+                    Assert.IsTrue(Available(p));
+                    Vector2 nearest = new Vector2(Mathf.Clamp(p.x, truck.xMin, truck.xMax),
+                        Mathf.Clamp(p.y, truck.yMin, truck.yMax));
+                    float distance = Vector2.Distance(p, nearest);
+                    if (driving) Assert.Greater(distance, 20f);
+                    else Assert.That(distance, Is.InRange(14.9999f, 20.0001f));
+                    directions.Add(Mathf.RoundToInt(Mathf.Atan2(p.y - y, p.x - x) * Mathf.Rad2Deg));
                 }
+                Assert.Greater(directions.Count, 1);
             }
             finally
             {
-                Random.state = state;
+                Object.DestroyImmediate(view.gameObject);
             }
         }
 
         [Test]
-        public void ImpossibleDistanceKeepsFarthestSample()
+        public void BlockedBandRequiresRetryUnlessDriving()
         {
-            var map = new Rect(0f, 0f, 4f, 4f);
-            Random.State state = Random.state;
-            try
-            {
-                Random.InitState(31);
-                Vector2 fallback = ZombieWaves.EdgePoint(map, 0.5f, Vector2.zero, 10f);
-                Random.InitState(31);
-                float best = 0f;
-                for (int i = 0; i < 16; i++)
-                    best = Mathf.Max(best, ZombieWaves.EdgePoint(map, 0.5f, Vector2.zero, 0f).sqrMagnitude);
-                Assert.AreEqual(best, fallback.sqrMagnitude);
-            }
-            finally
-            {
-                Random.state = state;
-            }
+            var map = new Rect(-50f, -50f, 100f, 100f);
+            var truck = new Rect(-4f, -3f, 8f, 6f);
+            bool Try(bool driving, System.Func<Vector2, bool> available, out Vector2 point) =>
+                ZombieWaves.TryPoint(map, truck, 0.5f, Vector2.zero, 6f, 15f, driving, 0f, 0f, available, out point);
+            Assert.IsFalse(Try(false, p => p.x > 26f, out _));
+            Assert.IsFalse(Try(true, p => false, out _));
+            Assert.IsTrue(Try(true, p => p.x > 26f, out Vector2 outside));
+            Assert.That(outside.x, Is.InRange(26f, 26.5f));
+            Assert.IsTrue(Try(false, p => true, out _));
         }
     }
 }

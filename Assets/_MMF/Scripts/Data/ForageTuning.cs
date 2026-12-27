@@ -7,11 +7,18 @@ namespace MMF.Data
     [CreateAssetMenu(menuName = "MMF/Forage Tuning")]
     public sealed class ForageTuning : ScriptableObject
     {
+        [SerializeField, Min(0), TuningLabel("蘑菇点有几个（下次 Play 生效）")]
+        private int _mushroomCount = 8;
+        [SerializeField, Min(0f), TuningLabel("蘑菇点之间最近几格（下次 Play 生效）")]
+        private float _mushroomSpacing = 8f;
+        [SerializeField, TuningLabel("蘑菇的排法编号（下次 Play 生效）")]
+        private int _mushroomSeed = 1;
+
         [SerializeField, Min(0f), TuningLabel("蘑菇摘掉后几秒再长出来")]
         private float _mushroomRegrow = 30f;
 
         [SerializeField, Min(0), TuningLabel("动物有几只（下次 Play 生效）")]
-        private int _animalCount = 3;
+        private int _animalCount = 6;
         [SerializeField, Min(0f), TuningLabel("动物死后几秒再出现")]
         private float _animalRespawn = 15f;
         [SerializeField, Min(0f), TuningLabel("动物出现时离玩家最近几格")]
@@ -21,6 +28,12 @@ namespace MMF.Data
         [SerializeField, Min(0f), TuningLabel("动物逃跑速度")]
         private float _fleeSpeed = 3.5f;
 
+        internal const float MushroomClearance = 1f;
+        internal const float MushroomTruckGap = 3f;
+
+        public int MushroomCount => _mushroomCount;
+        public float MushroomSpacing => _mushroomSpacing;
+        public int MushroomSeed => _mushroomSeed;
         public int AnimalCount => _animalCount;
         public float AnimalRespawn => _animalRespawn;
         public float AnimalDistance => _animalDistance;

@@ -9,7 +9,7 @@ namespace MMF.Combat
         private float _pauseRemaining;
         private float _snackScale = 1f;
 
-        /// <summary>Whether snacks are temporarily preventing decay.</summary>
+        /// <summary>Whether dishes are temporarily preventing decay.</summary>
         public bool IsPaused => _pauseRemaining > 0f;
 
         /// <summary>Raised once when progress reaches 100.</summary>
@@ -27,19 +27,28 @@ namespace MMF.Combat
             Progress = Math.Clamp(startProgress, 0f, 100f);
         }
 
-        /// <summary>Adds a diminishing pause to any time still remaining.</summary>
-        public void EatSnack(float seconds, float repeat)
+        /// <summary>Adds a diminishing pause and progress to any time still remaining.</summary>
+        public void EatSnack(float seconds, float amount, float repeat)
         {
             if (_resolved) return;
             _pauseRemaining += seconds * _snackScale;
+            float gain = amount * _snackScale;
             _snackScale *= repeat;
+            AddProgress(gain);
         }
 
         /// <summary>Restores snack effectiveness without cancelling an active pause.</summary>
-        public void EatMain(float amount)
+        public void EatMain(float amount, float seconds)
         {
             if (_resolved || Progress <= 0f) return;
             _snackScale = 1f;
+            _pauseRemaining += seconds;
+            AddProgress(amount);
+        }
+
+        private void AddProgress(float amount)
+        {
+            if (Progress <= 0f) return;
             Progress = Math.Min(100f, Progress + amount);
             if (Progress >= 100f) Cure();
         }

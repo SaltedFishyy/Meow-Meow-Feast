@@ -17,4 +17,4 @@ MonoBehaviour:
   _color: {r: 0.48749998, g: 0.22749999, b: 0.3575, a: 1}
   _fryingResult: {fileID: 0}
   _neverExpiresOnGround: 0
-  _foodKind: 2
+  _dish: {fileID: 11400000, guid: fd5889c608b2b354ca624ff66b2e1cd8, type: 2}

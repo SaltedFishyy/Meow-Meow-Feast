@@ -8,7 +8,6 @@ namespace MMF.Combat
     public sealed class Customer : MonoBehaviour
     {
         [SerializeField] private CustomerTuning _tuning = null;
-        [SerializeField] private MonsterDefinition _definition = null;
         private Monster _monster;
         private MonsterAttack _attack;
         private MonsterTargeting _targeting;
@@ -16,12 +15,26 @@ namespace MMF.Combat
         private Rigidbody2D _body;
         private SpriteRenderer _renderer;
         private CustomerCondition _condition;
+        private Camera _view;
+        private CustomerStun _stun;
+        private CustomerEncounter _encounter;
+        internal CustomerWander Wander { get; private set; }
         private bool _cured;
         private float _elapsed;
         private Color _startColor;
         private Transform _carrier;
         private Transform _upright;
         private Vector3 _groundOffset;
+
+        /// <summary>Species assigned at spawn, or null for the original template.</summary>
+        public SpeciesDefinition Species { get; private set; }
+
+        internal void SetSpecies(SpeciesDefinition species)
+        {
+            Species = species;
+            if (species.Sprite != null) _renderer.sprite = species.Sprite;
+            _monster.SetBaseColor(species.Color);
+        }
 
         /// <summary>Whether another player already holds this customer.</summary>
         public bool Carried => _carrier != null;
@@ -38,6 +51,9 @@ namespace MMF.Combat
         /// <summary>Raised when this customer turns into a zombie.</summary>
         public event Action<Monster> Turned;
 
+        /// <summary>Raised for an accepted favorite dish before it can trigger purification.</summary>
+        public event Action FavoriteEaten;
+
         /// <summary>Current progress for the overhead bar.</summary>
         public float Progress => _condition.Progress;
 
@@ -46,6 +62,8 @@ namespace MMF.Combat
 
         private void Awake()
         {
+            Wander = GetComponent<CustomerWander>();
+            _stun = GetComponent<CustomerStun>();
             _condition = new CustomerCondition(_tuning.StartProgress);
             _condition.Turned += () => Turned?.Invoke(_monster);
             _monster = GetComponent<Monster>();
@@ -58,8 +76,15 @@ namespace MMF.Combat
             _upright = GetComponentInChildren<MMF.Core.UprightVisual>()?.transform;
         }
 
+        internal void WaitForEncounter(Camera view)
+        {
+            _view = view;
+            _encounter = new CustomerEncounter(_condition);
+        }
+
         internal void PickUp(Transform carrier, float height)
         {
+            _encounter?.Meet();
             _carrier = carrier;
             transform.position = carrier.position;
             _groundOffset = _upright.localPosition;
@@ -69,6 +94,7 @@ namespace MMF.Combat
 
         internal void Sit(Vector2 position)
         {
+            _encounter?.Meet();
             Seated = true;
             if (Carried) PutDown();
             transform.position = position;
@@ -101,19 +127,20 @@ namespace MMF.Combat
         public bool CanEat => Seated && !_cured && Progress > 0f && Progress < 100f;
 
         /// <summary>Consumes a cooked dish only while seated and still curable.</summary>
-        public void TryFeed(ItemDefinition.FoodKind food)
+        public void TryFeed(DishDefinition dish)
         {
-            if (!CanEat) return;
+            if (!CanEat || dish == null) return;
 
-            switch (food)
-            {
-                case ItemDefinition.FoodKind.Snack:
-                    _condition.EatSnack(_tuning.SnackSeconds, _tuning.SnackRepeat);
-                    break;
-                case ItemDefinition.FoodKind.Main:
-                    _condition.EatMain(_tuning.MainProgress);
-                    break;
-            }
+            bool favorite = Species != null && Species.Likes(dish);
+            float multiplier = favorite ? _tuning.FavoriteMultiplier : 1f;
+            float pause = dish.PauseSeconds * multiplier;
+            float gain = dish.ProgressGain * multiplier;
+            if (favorite) FavoriteEaten?.Invoke();
+
+            if (dish.Kind == DishDefinition.DishKind.Snack)
+                _condition.EatSnack(pause, gain, _tuning.SnackRepeat);
+            else
+                _condition.EatMain(gain, pause);
         }
 
         private void BeginPurification()
@@ -124,14 +151,21 @@ namespace MMF.Combat
             _attack.enabled = false;
             _collider.enabled = false;
             _body.simulated = false;
-            _startColor = _definition.Color;
+            _startColor = _monster.BaseColor;
             _renderer.color = _startColor;
         }
 
         private void Update()
         {
             if (Carried) transform.position = _carrier.position;
-            _condition.Tick(Time.deltaTime, _tuning.TurnPerSecond);
+            if (_encounter == null) _condition.Tick(Time.deltaTime, _tuning.TurnPerSecond);
+            else
+            {
+                bool seen = _encounter.Waiting && (_stun.Provoked || _stun.Stunned ||
+                    MMF.Core.CameraView.Contains(_view, transform.position,
+                        body: _renderer.sprite.bounds.size * transform.lossyScale.x));
+                _encounter.Tick(seen, Time.deltaTime, _tuning.TurnPerSecond);
+            }
             if (!_cured) return;
 
             _elapsed += Time.deltaTime;

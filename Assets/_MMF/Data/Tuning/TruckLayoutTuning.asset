@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6bbd819d5a3c38489a9365a942e2aef, type: 3}
+  m_Name: TruckLayoutTuning
+  m_EditorClassIdentifier: MMF.Runtime::MMF.Data.TruckLayoutTuning
+  _fryingX: 0
+  _fryingY: 0
+  _soupX: 0
+  _soupY: 5
+  _tableX: 8
+  _tableY: 2

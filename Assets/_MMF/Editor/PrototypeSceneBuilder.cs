@@ -61,6 +61,7 @@ namespace MMF.Editor
             }
 
             CameraTuning cameraTuning = LoadOrCreateTuning<CameraTuning>("CameraTuning");
+            WorldTuning world = LoadOrCreateTuning<WorldTuning>("WorldTuning");
             Camera camera = PrototypePlayer.CreateCamera(cameraTuning);
             Light2D light = new GameObject("Global Light 2D").AddComponent<Light2D>();
             light.lightType = Light2D.LightType.Global;
@@ -78,6 +79,7 @@ namespace MMF.Editor
             MapBounds arena = bounds.AddComponent<MapBounds>();
             SerializedObject arenaData = new SerializedObject(arena);
             arenaData.FindProperty("_tuning").objectReferenceValue = LoadOrCreateTuning<MapTuning>("MapTuning");
+            arenaData.FindProperty("_world").objectReferenceValue = world;
             arenaData.FindProperty("_camera").objectReferenceValue = camera;
             arenaData.FindProperty("_ground").objectReferenceValue = ground.transform;
             arenaData.FindProperty("_left").objectReferenceValue = left;
@@ -89,6 +91,16 @@ namespace MMF.Editor
 
             PlayerBackpack backpack = PrototypePlayer.CreatePlayer(sprite, controls);
             TruckArea truck = CreateTruck(sprite);
+            var riders = truck.gameObject.AddComponent<TruckRiders>();
+            SetReference(riders, "_player", backpack.GetComponent<Rigidbody2D>());
+            var push = truck.gameObject.AddComponent<TruckPush>();
+            SetReference(push, "_player", backpack.GetComponent<Rigidbody2D>());
+            var drive = truck.gameObject.AddComponent<TruckDrive>();
+            SetReference(drive, "_map", arena);
+            var (zones, trees) = PrototypeWorld.Attach(arena, ground, truck, drive);
+            truck.gameObject.AddComponent<TruckScent>();
+            var driveTuning = LoadOrCreateTuning<DriveTuning>("DriveTuning");
+            SetReference(drive, "_tuning", driveTuning);
             SetReference(backpack.GetComponent<PlayerDowned>(), "_truck", truck);
             SerializedObject throwData = new SerializedObject(backpack.GetComponent<PlayerThrow>());
             SerializedProperty throwWalls = throwData.FindProperty("_walls");
@@ -108,24 +120,39 @@ namespace MMF.Editor
             PlayerAttack attack = backpack.gameObject.AddComponent<PlayerAttack>();
             SetReference(attack, "_truck", truck);
             var workshop = backpack.gameObject.AddComponent<WorkshopWeaponController>();
+            SetReference(riders, "_weapon", workshop);
             SetReference(workshop, "_visualTuning", LoadOrCreateTuning<VisualTuning>("VisualTuning"));
             SetReference(workshop, "_shadowSprite", AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
-            RescueGoal goal = PrototypeMonsters.CreateMonsters(sprite, truck, backpack, arena, camera.transform, out ZombieWaves waves);
+            RescueGoal goal = PrototypeMonsters.CreateMonsters(sprite, truck, backpack, arena, zones, camera.transform, out ZombieWaves waves);
             FollowCamera follow = camera.gameObject.AddComponent<FollowCamera>();
             SetReference(follow, "_tuning", cameraTuning);
+            SetReference(follow, "_world", world);
             SetReference(follow, "_target", backpack.transform);
             SetReference(follow, "_map", arena);
             SetReference(follow, "_truck", truck);
-            PrototypeForage.CreateMushrooms(sprite);
-            PrototypeForage.CreateAnimals(sprite, truck, backpack.transform, arena);
+            PrototypeForage.CreateMushrooms(sprite, truck, zones, trees);
+            PrototypeForage.CreateAnimals(sprite, truck, backpack.transform, arena, zones);
             RectTransform row = PrototypeHud.CreateBackpackContent(sprite, backpack, camera);
             PrototypeHud.CreatePlayerHealthBar(row.parent, backpack.GetComponent<PlayerHealth>());
             PrototypeHud.CreateTruckHealthBar(row.parent, truck.GetComponent<TruckHealth>(), goal, waves);
-            PrototypeCooking.CreateFrying(sprite, backpack, truck, row, camera);
-            PrototypeSeats.Create(sprite, backpack.GetComponent<PlayerCarry>(), truck, camera);
+            Transform frying = PrototypeCooking.CreateFrying(sprite, backpack, truck, row, camera);
+            Transform soup = PrototypeSoup.Create(sprite, backpack, row, camera);
+            frying.SetParent(truck.transform, true);
+            soup.SetParent(truck.transform, true);
+            PrototypeScent.Attach(truck, frying, soup, ground, zones);
+            TruckSeats seats = PrototypeSeats.Create(sprite, backpack.GetComponent<PlayerCarry>(), truck, camera);
+            var layout = truck.gameObject.AddComponent<TruckLayout>();
+            SetReference(layout, "_truck", truck);
+            SetReference(layout, "_tuning", LoadOrCreateTuning<TruckLayoutTuning>("TruckLayoutTuning"));
+            SetReference(layout, "_frying", frying);
+            SetReference(layout, "_soup", soup);
+            SetReference(layout, "_seats", seats);
+            PrototypeDriving.Create(drive, layout, backpack, driveTuning);
+            layout.ApplyLayout();
             TruckHealth health = truck.GetComponent<TruckHealth>();
             PlayerInputReader playerInput = backpack.GetComponent<PlayerInputReader>();
             PrototypeHud.CreateGameOverScreen(row.parent, health, playerInput, controls, goal);
+            PrototypeIndicators.Create(row, camera, truck.transform);
             SetReference(arena, "_backpackRow", row);
             Canvas.ForceUpdateCanvases();
             arena.RefreshLayout();

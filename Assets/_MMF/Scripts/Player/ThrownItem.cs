@@ -16,6 +16,11 @@ namespace MMF.Player
         private ThrowTuning _tuning;
         private BoxCollider2D[] _walls;
         private BoxCollider2D[] _monsterColliders;
+        internal static readonly System.Collections.Generic.HashSet<ThrownItem> Active = new();
+
+        private void OnEnable() => Active.Add(this);
+        private void OnDisable() => Active.Remove(this);
+
         private Vector2 _direction;
         private Vector2 _halfSize;
         private float _speed;

@@ -12,5 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 958ad84e0bcec1541a24a41a8e903bc9, type: 3}
   m_Name: ForageTuning
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.ForageTuning
+  _mushroomCount: 8
+  _mushroomSpacing: 8
+  _mushroomSeed: 1
   _mushroomRegrow: 30
+  _animalCount: 6
   _animalRespawn: 15
+  _animalDistance: 6
+  _fleeSeconds: 4
+  _fleeSpeed: 3.5

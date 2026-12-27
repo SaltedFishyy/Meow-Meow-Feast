@@ -26,12 +26,39 @@ namespace MMF.Combat
         private bool _hasTarget;
         private bool _paused;
 
+        public enum Area { Everywhere, Forest, Grass }
+
+        private WorldZones _zones;
+        private Area _area;
+
+        /// <summary>Changes this individual's roaming area and discards its previous route.</summary>
+        public void SetRange(WorldZones zones, Area area)
+        {
+            _zones = zones;
+            _area = area;
+            _hasTarget = _paused = false;
+            RouteCorner = null;
+        }
+
+        internal Rect RangeRect(MapBounds map) => _area switch
+        {
+            Area.Forest => _zones.ForestRect,
+            Area.Grass => _zones.GrassRect,
+            _ => map.WorldRect
+        };
+
         internal Vector2? RouteCorner { private get; set; }
 
         internal Vector2 NextPosition(Vector2 position, float deltaTime)
         {
             Vector2? corner = RouteCorner;
             RouteCorner = null;
+            if (_area != Area.Everywhere)
+            {
+                Rect area = RangeRect(_map);
+                if (!area.Contains(position)) _paused = false;
+                if (_hasTarget && !area.Contains(_target)) _hasTarget = false;
+            }
             if (_hasTarget && Vector2.Distance(position, _target) <= ArrivalDistance)
             {
                 _hasTarget = false;
@@ -72,11 +99,27 @@ namespace MMF.Combat
         }
 
         private Vector2 Waypoint(Vector2 position) =>
-            MonsterTargeting.NextWaypoint(position, _target, _truck.ExteriorRect, _definition.Size * 0.5f);
+            Route(position, _target, _truck.ExteriorRect, _definition.Size * 0.5f);
+
+        internal Vector2 Route(Vector2 position, Vector2 destination, Rect truck, float half)
+        {
+            Vector2 next = MonsterTargeting.NextWaypoint(position, destination, truck, half);
+            if (_area == Area.Everywhere) return next;
+
+            Rect area = RangeRect(_map);
+            float pad = half + MonsterTargeting.WallClearance;
+            // Close the route around the far side of a truck straddling the zone boundary.
+            if (next.x < area.xMin + pad && position.x >= area.xMin + pad)
+                truck.xMin -= area.width + area.height;
+            else if (next.x > area.xMax - pad && position.x <= area.xMax - pad)
+                truck.xMax += area.width + area.height;
+            else return next;
+            return MonsterTargeting.NextWaypoint(position, destination, truck, half);
+        }
 
         internal bool TryPickPoint(out Vector2 point)
         {
-            Rect map = _map.WorldRect;
+            Rect map = RangeRect(_map);
             float padding = _definition.Size * 0.5f + MonsterTargeting.WallClearance;
             Rect inside = Rect.MinMaxRect(map.xMin + padding, map.yMin + padding,
                 map.xMax - padding, map.yMax - padding);

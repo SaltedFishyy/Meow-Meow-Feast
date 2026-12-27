@@ -1,3 +1,4 @@
+using MMF.Core;
 using MMF.Data;
 using UnityEngine;
 
@@ -10,24 +11,26 @@ namespace MMF.Combat
         [SerializeField] private Monster _template = null;
         [SerializeField] private Transform _player = null;
         [SerializeField] private MonsterDefinition _definition = null;
-        private CustomerWander _wander;
+        [SerializeField] private WorldZones _zones = null;
+        private CustomerWander[] _wander;
         private Monster[] _animals;
         private float[] _deaths;
-
-        private void Awake() => _wander = _template.GetComponent<CustomerWander>();
 
         private void Start()
         {
             _animals = new Monster[_tuning.AnimalCount];
+            _wander = new CustomerWander[_animals.Length];
             _deaths = new float[_animals.Length];
             for (int i = 0; i < _animals.Length; i++)
             {
                 Monster animal = Instantiate(_template, transform);
                 animal.name = "Animal " + i;
                 _animals[i] = animal;
+                _wander[i] = animal.GetComponent<CustomerWander>();
+                _wander[i].SetRange(_zones, CustomerWander.Area.Grass);
                 _deaths[i] = float.NegativeInfinity;
                 animal.Died += OnDeath;
-                TrySpawn(animal);
+                TrySpawn(animal, _wander[i]);
             }
         }
 
@@ -40,14 +43,14 @@ namespace MMF.Combat
         {
             for (int i = 0; i < _animals.Length; i++)
                 if (!_animals[i].gameObject.activeSelf && Time.time - _deaths[i] >= _tuning.AnimalRespawn)
-                    TrySpawn(_animals[i]);
+                    TrySpawn(_animals[i], _wander[i]);
         }
 
-        private void TrySpawn(Monster animal)
+        private void TrySpawn(Monster animal, CustomerWander wander)
         {
             for (int i = 0; i < 32; i++)
             {
-                if (!_wander.TryPickPoint(out Vector2 point)) return;
+                if (!wander.TryPickPoint(out Vector2 point)) return;
                 if (Vector2.Distance(point, _player.position) < _tuning.AnimalDistance) continue;
                 if (Physics2D.OverlapBox(point, Vector2.one * _definition.Size, 0f) != null) continue;
                 animal.transform.position = point;

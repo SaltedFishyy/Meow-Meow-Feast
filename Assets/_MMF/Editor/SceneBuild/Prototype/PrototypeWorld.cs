@@ -11,7 +11,7 @@ namespace MMF.Editor
 {
     internal static class PrototypeWorld
     {
-        internal static void Attach(MapBounds map, SpriteRenderer ground, TruckArea truck, TruckDrive drive)
+        internal static (WorldZones, ForestTrees) Attach(MapBounds map, SpriteRenderer ground, TruckArea truck, TruckDrive drive)
         {
             ground.sortingOrder = -2;
             var zones = new GameObject("World Zones").AddComponent<WorldZones>();
@@ -29,6 +29,8 @@ namespace MMF.Editor
             var data = new SerializedObject(drive);
             data.FindProperty("_obstacles").intValue = 1 << ForestTrees.ObstacleLayer;
             data.ApplyModifiedPropertiesWithoutUndo();
+
+            return (zones, trees);
 
             Transform Ground(string name, Color color)
             {

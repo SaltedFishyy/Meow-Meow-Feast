@@ -97,7 +97,7 @@ namespace MMF.Editor
             SetReference(push, "_player", backpack.GetComponent<Rigidbody2D>());
             var drive = truck.gameObject.AddComponent<TruckDrive>();
             SetReference(drive, "_map", arena);
-            PrototypeWorld.Attach(arena, ground, truck, drive);
+            var (zones, trees) = PrototypeWorld.Attach(arena, ground, truck, drive);
             var driveTuning = LoadOrCreateTuning<DriveTuning>("DriveTuning");
             SetReference(drive, "_tuning", driveTuning);
             SetReference(backpack.GetComponent<PlayerDowned>(), "_truck", truck);
@@ -129,8 +129,8 @@ namespace MMF.Editor
             SetReference(follow, "_target", backpack.transform);
             SetReference(follow, "_map", arena);
             SetReference(follow, "_truck", truck);
-            PrototypeForage.CreateMushrooms(sprite, truck);
-            PrototypeForage.CreateAnimals(sprite, truck, backpack.transform, arena);
+            PrototypeForage.CreateMushrooms(sprite, truck, zones, trees);
+            PrototypeForage.CreateAnimals(sprite, truck, backpack.transform, arena, zones);
             RectTransform row = PrototypeHud.CreateBackpackContent(sprite, backpack, camera);
             PrototypeHud.CreatePlayerHealthBar(row.parent, backpack.GetComponent<PlayerHealth>());
             PrototypeHud.CreateTruckHealthBar(row.parent, truck.GetComponent<TruckHealth>(), goal, waves);

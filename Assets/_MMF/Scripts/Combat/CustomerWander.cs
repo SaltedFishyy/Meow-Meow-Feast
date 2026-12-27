@@ -26,8 +26,12 @@ namespace MMF.Combat
         private bool _hasTarget;
         private bool _paused;
 
+        internal Vector2? RouteCorner { private get; set; }
+
         internal Vector2 NextPosition(Vector2 position, float deltaTime)
         {
+            Vector2? corner = RouteCorner;
+            RouteCorner = null;
             if (_hasTarget && Vector2.Distance(position, _target) <= ArrivalDistance)
             {
                 _hasTarget = false;
@@ -47,10 +51,11 @@ namespace MMF.Combat
             if (_hasTarget)
             {
                 Vector2 waypoint = Waypoint(position);
-                float distance = Vector2.Distance(position, waypoint);
-                if (waypoint != _waypoint || distance <= _bestDistance - ProgressDistance)
+                Vector2 progressTarget = corner ?? waypoint;
+                float distance = Vector2.Distance(position, progressTarget);
+                if (progressTarget != _waypoint || distance <= _bestDistance - ProgressDistance)
                 {
-                    _waypoint = waypoint;
+                    _waypoint = progressTarget;
                     _bestDistance = distance;
                     _stuckElapsed = 0f;
                 }

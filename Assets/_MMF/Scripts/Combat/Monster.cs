@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using MMF.Core;
 using MMF.Data;
+using MMF.Truck;
 using UnityEngine;
 
 namespace MMF.Combat
@@ -10,6 +12,11 @@ namespace MMF.Combat
     public sealed class Monster : MonoBehaviour
     {
         [SerializeField] private MonsterDefinition _definition = null;
+        private ForestTrees _forest;
+        private MapBounds _map;
+        private TruckArea _truck;
+        private CustomerWander _wander;
+        private Vector2? _treeCorner;
         private MonsterTargeting _targeting;
         private MonsterAttack _attack;
         private BoundZombie _binding;
@@ -65,6 +72,13 @@ namespace MMF.Combat
         private void Awake()
         {
             _body = GetComponent<Rigidbody2D>();
+            _forest = FindAnyObjectByType<ForestTrees>();
+            if (_forest != null)
+            {
+                _map = FindAnyObjectByType<MapBounds>();
+                _truck = FindAnyObjectByType<TruckArea>();
+                _wander = GetComponent<CustomerWander>();
+            }
             _targeting = GetComponent<MonsterTargeting>();
             _attack = GetComponent<MonsterAttack>();
             _binding = GetComponent<BoundZombie>();
@@ -80,6 +94,7 @@ namespace MMF.Combat
         private void OnEnable()
         {
             _activeColliders.Add(_collider);
+            _treeCorner = null;
             _health = _definition.Health;
             _flashRemaining = 0f;
             _knockback = Vector2.zero;
@@ -138,8 +153,16 @@ namespace MMF.Combat
             else if (attackControlsMovement)
                 displacement = attackDisplacement;
             else
+            {
+                if (_forest != null && _forest.Trunks.Count != 0)
+                {
+                    target = TreeRoute.NextWaypoint(_body.position, target, _collider.bounds.extents.x,
+                        _forest.Trunks, _map.WorldRect, _truck.ExteriorRect, ref _treeCorner);
+                    if (_wander != null) _wander.RouteCorner = _treeCorner;
+                }
                 displacement = Vector2.ClampMagnitude(target - _body.position,
                     speed * Time.fixedDeltaTime);
+            }
             if (!hasExternalMotion && _skillTarget != null) displacement *= _skillTarget.MovementSpeedMultiplier;
             _shoved = false;
             _shove = Vector2.zero;

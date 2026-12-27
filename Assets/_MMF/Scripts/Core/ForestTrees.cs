@@ -15,20 +15,25 @@ namespace MMF.Core
         [SerializeField] private Sprite _tree = null;
         [SerializeField] private Sprite _circle = null;
 
+        /// <summary>World-space trunk boxes published after placement.</summary>
+        public IReadOnlyList<Rect> Trunks { get; private set; } = System.Array.Empty<Rect>();
+
         private void Start()
         {
             var groups = Layout(_zones.ForestRect, _truck.ExteriorRect, _tuning.Count,
                 _tuning.MaxGroup, _tuning.TrunkSize, _tuning.Seed);
-            int placed = 0;
+            var trunks = new List<Rect>();
+            Vector2 size = Vector2.one * _tuning.TrunkSize;
             foreach (var group in groups)
                 foreach (var position in group)
                 {
                     CreateTree(position);
-                    placed++;
+                    trunks.Add(new Rect(position - size * 0.5f, size));
                 }
 
-            if (placed < _tuning.Count)
-                Debug.LogWarning($"森林按间距和成丛要求只能摆下 {placed} 棵树，计划 {_tuning.Count} 棵。", this);
+            Trunks = trunks.AsReadOnly();
+            if (trunks.Count < _tuning.Count)
+                Debug.LogWarning($"森林按间距和成丛要求只能摆下 {trunks.Count} 棵树，计划 {_tuning.Count} 棵。", this);
         }
 
         private void CreateTree(Vector2 position)

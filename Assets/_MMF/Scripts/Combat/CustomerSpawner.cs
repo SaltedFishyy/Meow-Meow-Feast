@@ -9,6 +9,7 @@ namespace MMF.Combat
         [SerializeField] private CustomerTuning _tuning = null;
         [SerializeField] private Customer _template = null;
         [SerializeField] private TurnedZombies _zombies = null;
+        [SerializeField] private SpeciesDefinition[] _species = null;
         private CustomerWander _wander;
         private int _activeCount;
         private float _elapsed;
@@ -58,6 +59,9 @@ namespace MMF.Combat
             customer.SeatedChanged += ReleaseSlot;
             _activeCount++;
             customer.gameObject.SetActive(true);
+            if (_species == null || _species.Length == 0) return;
+            SpeciesDefinition species = SpeciesDefinition.Pick(_species, Random.value);
+            if (species != null) customer.SetSpecies(species);
         }
 
         private void OnPurified(Monster monster)

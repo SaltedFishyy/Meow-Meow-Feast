@@ -154,7 +154,7 @@ namespace MMF.Editor
             Transform barRoot = new GameObject("Condition Bar").transform;
             barRoot.SetParent(template.GetComponentInChildren<SpriteRenderer>(true).transform.parent, false);
             // Toward the camera, so the truck wall behind a seat cannot hide the bar.
-            barRoot.localPosition = new Vector3(0f, 0.72f, -3f);
+            barRoot.localPosition = new Vector3(0f, 1.27f, -3f);
             SpriteRenderer fill = CreateSprite("Fill", sprite, Color.white, 3);
             fill.transform.SetParent(barRoot, false);
             CustomerConditionBar bar = barRoot.gameObject.AddComponent<CustomerConditionBar>();
@@ -177,8 +177,8 @@ namespace MMF.Editor
             SetReference(wander, "_truck", truck);
             SetReference(wander, "_definition", definition);
             SetReference(customer, "_tuning", tuning);
-            SetReference(customer, "_definition", definition);
             SetReference(spawner, "_tuning", tuning);
+            PrototypeSpecies.Assign(spawner);
             SetReference(spawner, "_template", customer);
             SetReference(spawner, "_zombies", zombies);
             RescueGoal goal = spawner.gameObject.AddComponent<RescueGoal>();

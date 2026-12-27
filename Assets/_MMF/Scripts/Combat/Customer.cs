@@ -8,7 +8,6 @@ namespace MMF.Combat
     public sealed class Customer : MonoBehaviour
     {
         [SerializeField] private CustomerTuning _tuning = null;
-        [SerializeField] private MonsterDefinition _definition = null;
         private Monster _monster;
         private MonsterAttack _attack;
         private MonsterTargeting _targeting;
@@ -22,6 +21,16 @@ namespace MMF.Combat
         private Transform _carrier;
         private Transform _upright;
         private Vector3 _groundOffset;
+
+        /// <summary>Species assigned at spawn, or null for the original template.</summary>
+        public SpeciesDefinition Species { get; private set; }
+
+        internal void SetSpecies(SpeciesDefinition species)
+        {
+            Species = species;
+            if (species.Sprite != null) _renderer.sprite = species.Sprite;
+            _monster.SetBaseColor(species.Color);
+        }
 
         /// <summary>Whether another player already holds this customer.</summary>
         public bool Carried => _carrier != null;
@@ -119,7 +128,7 @@ namespace MMF.Combat
             _attack.enabled = false;
             _collider.enabled = false;
             _body.simulated = false;
-            _startColor = _definition.Color;
+            _startColor = _monster.BaseColor;
             _renderer.color = _startColor;
         }
 

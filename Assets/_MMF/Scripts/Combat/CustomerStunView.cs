@@ -1,3 +1,4 @@
+using MMF.Data;
 using UnityEngine;
 
 namespace MMF.Combat
@@ -20,7 +21,9 @@ namespace MMF.Combat
 
         private void ShowDowned()
         {
-            _visual.color = _downedColor;
+            // Darken the species color so a downed guest is still recognizable.
+            SpeciesDefinition species = GetComponent<Customer>().Species;
+            _visual.color = species != null ? _downedColor * species.Color : _downedColor;
             _visual.transform.localScale = Vector3.Scale(_visual.transform.localScale,
                 new Vector3(_downedScale.x, _downedScale.y, 1f));
         }

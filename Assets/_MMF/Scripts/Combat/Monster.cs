@@ -26,7 +26,14 @@ namespace MMF.Combat
         private MonsterSkillTarget _skillTarget;
         internal int Health => _health;
         internal SpriteRenderer Body => _renderer;
-        internal Color BaseColor => _definition.Color;
+        private Color? _baseColor;
+        internal Color BaseColor => _baseColor ?? _definition.Color;
+
+        internal void SetBaseColor(Color color)
+        {
+            _baseColor = color;
+            _renderer.color = color;
+        }
         internal static event Action<Monster, int> Damaged;
         internal void BeginGrip()
         {
@@ -80,7 +87,7 @@ namespace MMF.Combat
             _shoved = false;
             _avoidanceRemaining = 0f;
             transform.localScale = Vector3.one * _definition.Size;
-            _renderer.color = _definition.Color;
+            _renderer.color = BaseColor;
         }
 
         private void OnDisable()
@@ -94,7 +101,7 @@ namespace MMF.Combat
         {
             if (_flashRemaining <= 0f) return;
             _flashRemaining -= Time.deltaTime;
-            if (_flashRemaining <= 0f) _renderer.color = _definition.Color;
+            if (_flashRemaining <= 0f) _renderer.color = BaseColor;
         }
 
         private void FixedUpdate()
@@ -279,7 +286,7 @@ namespace MMF.Combat
         internal void Flash(float seconds)
         {
             _flashRemaining = seconds;
-            _renderer.color = seconds > 0 ? Color.white : _definition.Color;
+            _renderer.color = seconds > 0 ? Color.white : BaseColor;
         }
 
         /// <summary>Applies positive damage and pushes along the supplied attack direction.</summary>

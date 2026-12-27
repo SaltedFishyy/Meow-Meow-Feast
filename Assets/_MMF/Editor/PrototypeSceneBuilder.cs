@@ -95,7 +95,8 @@ namespace MMF.Editor
             SetReference(riders, "_player", backpack.GetComponent<Rigidbody2D>());
             var drive = truck.gameObject.AddComponent<TruckDrive>();
             SetReference(drive, "_map", arena);
-            SetReference(drive, "_tuning", LoadOrCreateTuning<DriveTuning>("DriveTuning"));
+            var driveTuning = LoadOrCreateTuning<DriveTuning>("DriveTuning");
+            SetReference(drive, "_tuning", driveTuning);
             SetReference(backpack.GetComponent<PlayerDowned>(), "_truck", truck);
             SerializedObject throwData = new SerializedObject(backpack.GetComponent<PlayerThrow>());
             SerializedProperty throwWalls = throwData.FindProperty("_walls");
@@ -141,6 +142,7 @@ namespace MMF.Editor
             SetReference(layout, "_frying", frying);
             SetReference(layout, "_soup", soup);
             SetReference(layout, "_seats", seats);
+            PrototypeDriving.Create(drive, layout, backpack, driveTuning);
             layout.ApplyLayout();
             TruckHealth health = truck.GetComponent<TruckHealth>();
             PlayerInputReader playerInput = backpack.GetComponent<PlayerInputReader>();

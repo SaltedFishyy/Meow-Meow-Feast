@@ -11,18 +11,25 @@ namespace MMF.UI
         [SerializeField] private Transform _camera = null;
         [SerializeField] private TextMesh _prompt = null;
 
+        private PlayerDriving _driver;
         private string _label;
+
+        private void Awake() => _driver = _carry.GetComponent<PlayerDriving>();
 
         private void LateUpdate()
         {
-            bool serving = !_carry.Carrying && _serve.CanServe;
-            Transform target = serving ? null : _carry.InteractionTarget();
+            bool driving = _driver != null && _driver.Driving;
+            bool serving = !driving && !_carry.Carrying && _serve.CanServe;
+            Transform target = serving || driving ? null : _carry.InteractionTarget();
+            bool seat = driving || (!serving && target == null && _driver != null && _driver.CanEnter);
+            if (seat) target = _driver.Seat;
             bool visible = serving || target != null;
             if (_prompt.gameObject.activeSelf != visible) _prompt.gameObject.SetActive(visible);
             if (!visible) return;
 
             bool binding = _carry.Carrying;
-            string label = binding ? "按 E 绑上" : serving ? "按 E 上菜" : "按 E 扛起";
+            string label = driving ? "按 E 离座" : seat ? "按 E 驾驶" :
+                binding ? "按 E 绑上" : serving ? "按 E 上菜" : "按 E 扛起";
             if (_label != label)
             {
                 _label = label;

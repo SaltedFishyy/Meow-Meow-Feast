@@ -22,12 +22,18 @@ namespace MMF.Core
         private Vector3 _positionStart;
         private Vector3 _followPosition;
         private bool _positionTransition;
+        private MMF.Player.PlayerDriving _driver;
+        private bool _driving;
         private bool _inside;
         private float _zoomStart;
         private float _zoomElapsed;
         private bool FixedOutside => _world == null && _tuning.FixedOutside;
         private float OutsideSize => _world != null ? _world.OutsideSize : _tuning.OutsideSize;
-        private void Awake() { _camera = GetComponent<Camera>(); }
+        private void Awake()
+        {
+            _camera = GetComponent<Camera>();
+            if (_target != null) _driver = _target.GetComponent<MMF.Player.PlayerDriving>();
+        }
         private void Start()
         {
             _inside = _truck.Contains(_target.position);
@@ -44,8 +50,10 @@ namespace MMF.Core
         private void LateUpdate()
         {
             bool inside = _truck.Contains(_target.position);
-            if (inside != _inside)
+            bool driving = _driver != null && _driver.Driving;
+            if (inside != _inside || driving != _driving)
             {
+                _driving = driving;
                 _inside = inside;
                 _zoomStart = _size;
                 _zoomElapsed = 0f;
@@ -61,7 +69,9 @@ namespace MMF.Core
             Vector3 target = _target.position;
             target.z = 0f;
             Vector3 position;
-            if (_inside)
+            if (_driving)
+                position = _truck.transform.position;
+            else if (_inside)
             {
                 position = InsidePosition(FixedOutside ? targetSize : _size);
             }
@@ -105,7 +115,7 @@ namespace MMF.Core
             }
             else
             {
-                targetSize = _inside ? _tuning.InsideSize : OutsideSize;
+                targetSize = _driving ? _driver.CameraSize : _inside ? _tuning.InsideSize : OutsideSize;
                 if (FixedOutside)
                     targetSize = Mathf.Min(targetSize, limit);
             }

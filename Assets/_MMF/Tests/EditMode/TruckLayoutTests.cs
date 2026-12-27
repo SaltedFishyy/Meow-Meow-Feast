@@ -17,7 +17,8 @@ namespace MMF.Tests.EditMode
             var tuning = ScriptableObject.CreateInstance<TruckLayoutTuning>();
             try
             {
-                var layout = new TruckLayoutSolver(Interior, 2f, tuning.Table, tuning.Frying, tuning.Soup);
+                var layout = new TruckLayoutSolver(Interior, 2f, tuning.Table, tuning.Frying, tuning.Soup, tuning.Driver);
+                Assert.AreEqual(new Vector2Int(10, 0), layout.Driver);
                 Assert.AreEqual(tuning.Table, layout.Table);
                 Assert.AreEqual(tuning.Frying, layout.Frying);
                 Assert.AreEqual(tuning.Soup, layout.Soup);
@@ -32,6 +33,26 @@ namespace MMF.Tests.EditMode
             finally { Object.DestroyImmediate(tuning); }
         }
 
+        [TestCase(10, 0, 10, 0)]
+        [TestCase(8, 2, 7, 1)]
+        [TestCase(5, 0, 5, 1)]
+        public void DriverUsesNearestFreeCell(int x, int y, int expectedX, int expectedY)
+        {
+            var layout = new TruckLayoutSolver(Interior, 2f, Table, Vector2Int.zero,
+                new Vector2Int(0, 5), new Vector2Int(x, y));
+            Assert.AreEqual(new Vector2Int(expectedX, expectedY), layout.Driver);
+        }
+
+        [Test]
+        public void DriverMovesAfterBothStationsReserveTheirCells()
+        {
+            var cell = new Vector2Int(10, 0);
+            var layout = new TruckLayoutSolver(Interior, 2f, Table, cell, cell, cell);
+            Assert.AreEqual(cell, layout.Frying);
+            Assert.AreEqual(new Vector2Int(9, 0), layout.Soup);
+            Assert.AreEqual(new Vector2Int(10, 1), layout.Driver);
+        }
+
         [TestCase(99, 99, 10, 5)]
         [TestCase(5, 0, 5, 1)]
         [TestCase(8, 2, 7, 1)]
@@ -39,7 +60,7 @@ namespace MMF.Tests.EditMode
         [TestCase(4, 0, 3, 0)]
         public void StationUsesNearestFreeCell(int x, int y, int expectedX, int expectedY)
         {
-            var layout = new TruckLayoutSolver(Interior, 2f, Table, new Vector2Int(x, y), Vector2Int.zero);
+            var layout = new TruckLayoutSolver(Interior, 2f, Table, new Vector2Int(x, y), Vector2Int.zero, new Vector2Int(10, 0));
             Assert.AreEqual(Table, layout.Table);
             Assert.AreEqual(new Vector2Int(expectedX, expectedY), layout.Frying);
         }
@@ -51,7 +72,7 @@ namespace MMF.Tests.EditMode
         public void DiningCornersRemainFree(int x, int y)
         {
             var corner = new Vector2Int(x, y);
-            var layout = new TruckLayoutSolver(Interior, 2f, Table, corner, Vector2Int.zero);
+            var layout = new TruckLayoutSolver(Interior, 2f, Table, corner, Vector2Int.zero, new Vector2Int(10, 0));
             Assert.AreEqual(Table, layout.Table);
             Assert.AreEqual(corner, layout.Frying);
         }
@@ -60,7 +81,7 @@ namespace MMF.Tests.EditMode
         public void SharedRequestMovesSoupUpFirst()
         {
             var cell = new Vector2Int(2, 3);
-            var layout = new TruckLayoutSolver(Interior, 2f, Table, cell, cell);
+            var layout = new TruckLayoutSolver(Interior, 2f, Table, cell, cell, new Vector2Int(10, 0));
             Assert.AreEqual(cell, layout.Frying);
             Assert.AreEqual(new Vector2Int(2, 2), layout.Soup);
         }
@@ -68,14 +89,14 @@ namespace MMF.Tests.EditMode
         [Test]
         public void TableMovesInwardFromRightWall()
         {
-            var layout = new TruckLayoutSolver(Interior, 2f, new Vector2Int(10, 2), Table, Table);
+            var layout = new TruckLayoutSolver(Interior, 2f, new Vector2Int(10, 2), Table, Table, new Vector2Int(10, 0));
             Assert.AreEqual(Table, layout.Table);
         }
 
         [Test]
         public void FullWidthDoorsStillLeaveTwoStationsInMinimumTruck()
         {
-            var layout = new TruckLayoutSolver(new Rect(0, 0, 3, 2), 3f, Table, Vector2Int.zero, Vector2Int.zero);
+            var layout = new TruckLayoutSolver(new Rect(0, 0, 3, 2), 3f, Table, Vector2Int.zero, Vector2Int.zero, new Vector2Int(10, 0));
             Assert.IsNull(layout.Table);
             Assert.AreEqual(Vector2Int.zero, layout.Frying);
             Assert.AreEqual(new Vector2Int(0, 1), layout.Soup);
@@ -89,11 +110,12 @@ namespace MMF.Tests.EditMode
         public void ResizedTruckKeepsFootprintsInsideAndSeparate(float length, float width)
         {
             var interior = new Rect(0f, 0f, length - 1f, width - 1f);
-            var layout = new TruckLayoutSolver(interior, 2f, Table, Vector2Int.zero, new Vector2Int(0, 5));
+            var layout = new TruckLayoutSolver(interior, 2f, Table, Vector2Int.zero, new Vector2Int(0, 5), new Vector2Int(10, 0));
             Assert.AreEqual(Mathf.Floor(interior.height) - 0.5f, layout.CellCenter(Vector2Int.zero).y);
             var boxes = new List<Rect> { new Rect(interior.center - Vector2.one * 0.5f, Vector2.one) };
             Check(layout.CellCenter(layout.Frying), 1f);
             Check(layout.CellCenter(layout.Soup), 1f);
+            if (layout.Driver.HasValue) Check(layout.CellCenter(layout.Driver.Value), 1f);
             if (!layout.Table.HasValue) return;
             Check(layout.TableCenter, 2f);
             for (int i = 0; i < 4; i++) Check(TruckSeats.SeatPosition(layout.TableCenter, i), 1f);

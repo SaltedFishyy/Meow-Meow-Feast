@@ -64,7 +64,7 @@ namespace MMF.Tests.EditMode
         public void BothStartingCellsRemainAvailable()
         {
             var layout = new TruckLayoutSolver(_truck.InteriorRect, _truck.DoorWidth,
-                new Vector2Int(8, 2), Vector2Int.zero, new Vector2Int(0, 5));
+                new Vector2Int(8, 2), Vector2Int.zero, new Vector2Int(0, 5), new Vector2Int(10, 0));
             Assert.IsFalse(_truck.BlocksDoor(layout.CellCenter(layout.Frying), Vector2.one));
             Assert.IsFalse(_truck.BlocksDoor(layout.CellCenter(layout.Soup), Vector2.one));
         }

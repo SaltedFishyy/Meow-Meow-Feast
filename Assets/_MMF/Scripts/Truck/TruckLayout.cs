@@ -11,6 +11,7 @@ namespace MMF.Truck
         [SerializeField] private TruckSeats _seats = null;
         [SerializeField] private Transform _frying = null;
         [SerializeField] private Transform _soup = null;
+        [SerializeField] private Transform _driver = null;
 
         private void Start() => ApplyLayout();
 
@@ -18,10 +19,18 @@ namespace MMF.Truck
         public void ApplyLayout()
         {
             var layout = new TruckLayoutSolver(_truck.InteriorRect, _truck.DoorWidth,
-                _tuning.Table, _tuning.Frying, _tuning.Soup);
+                _tuning.Table, _tuning.Frying, _tuning.Soup, _tuning.Driver);
             _seats.ApplyLayout(layout.TableCenter, layout.Table.HasValue);
             _frying.position = layout.CellCenter(layout.Frying);
             _soup.position = layout.CellCenter(layout.Soup);
+            _driver.gameObject.SetActive(layout.Driver.HasValue);
+            if (layout.Driver.HasValue)
+            {
+                _driver.position = layout.CellCenter(layout.Driver.Value);
+                Warn("驾驶座", _tuning.Driver, layout.Driver.Value);
+            }
+            else
+                Debug.LogWarning("车内没有可放驾驶座的空格。", this);
             if (layout.Table.HasValue)
                 Warn("餐桌（左上角）", _tuning.Table, layout.Table.Value);
             else

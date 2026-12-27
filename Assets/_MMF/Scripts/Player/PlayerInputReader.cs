@@ -17,6 +17,8 @@ namespace MMF.Player
         private InputActionAsset _controlsInstance;
         private InputAction _moveAction;
         private PlayerMovement _movement;
+        private PlayerDriving _driving;
+        private bool Driving => _driving != null && _driving.Driving;
         private PlayerCarry _carry;
         private PlayerServe _serve;
         private PlayerBackpack _backpack;
@@ -24,6 +26,7 @@ namespace MMF.Player
         private PlayerHarvest _harvest;
         private PlayerAttack _attack;
         private WorkshopWeaponController _weapon;
+        private Vector2 _walkDirection;
         private float _attackSpeed = 1f;
         private bool _rightAttack;
         private PlayerThrow _throw;
@@ -34,6 +37,7 @@ namespace MMF.Player
         {
             _stationDrags = GetComponents<StationDragInput>();
             _movement = GetComponent<PlayerMovement>();
+            _driving = GetComponent<PlayerDriving>();
             _carry = GetComponent<PlayerCarry>();
             _serve = GetComponent<PlayerServe>();
             _backpack = GetComponent<PlayerBackpack>();
@@ -64,10 +68,22 @@ namespace MMF.Player
             var interact = _gameplay.FindAction("PlaceInPan", true);
             interact.performed += context =>
             {
+                if (Driving)
+                {
+                    _driving.Exit();
+                    return;
+                }
                 if (_serve != null && _serve.TryServeSelected()) return;
                 if (_carry != null && _carry.TryInteract())
                 {
                     if (_carry.Carrying) CancelSlotInput();
+                    return;
+                }
+                if (_driving != null && _driving.CanEnter)
+                {
+                    CancelSlotInput();
+                    _walkDirection = Vector2.zero;
+                    _driving.Enter(_moveAction.ReadValue<Vector2>());
                     return;
                 }
                 if (_harvest != null && _harvest.TryBegin()) return;
@@ -80,9 +96,10 @@ namespace MMF.Player
                 }
             };
             interact.canceled += context => _harvest?.Cancel();
-            _gameplay.FindAction("Drop", true).performed += context => { if (_interactor == null || _interactor.CanDrop) _backpack?.Drop(); };
+            _gameplay.FindAction("Drop", true).performed += context => { if (!Driving && (_interactor == null || _interactor.CanDrop)) _backpack?.Drop(); };
             _gameplay.FindAction("Throw", true).performed += context =>
             {
+                if (Driving) return;
                 _rightAttack = _attack != null && _attack.HasWorkshopWeapon;
                 if (!_rightAttack) _throw?.TryStartCharge();
                 else if (TryGetMouseWorldPosition(out var aim))
@@ -90,6 +107,7 @@ namespace MMF.Player
             };
             _gameplay.FindAction("Throw", true).canceled += context =>
             {
+                if (Driving) return;
                 if (_rightAttack)
                 {
                     _rightAttack = false;
@@ -102,6 +120,7 @@ namespace MMF.Player
             };
             _gameplay.FindAction("Lift", true).performed += context =>
             {
+                if (Driving) return;
                 if (context.control.device is Mouse mouse)
                 {
                     foreach (StationDragInput drag in _stationDrags)
@@ -120,6 +139,7 @@ namespace MMF.Player
             };
             _gameplay.FindAction("Lift", true).canceled += context =>
             {
+                if (Driving) return;
                 if (isActiveAndEnabled && TryGetMouseWorldPosition(out Vector2 aim)) _attack?.ReleaseWorkshopInput(SkillInputKey.MouseLeft, aim);
                 else _attack?.CancelWorkshop();
             };
@@ -143,11 +163,12 @@ namespace MMF.Player
 
         private void Update()
         {
+            if (Driving) return;
             float speed = _weapon != null ? _weapon.MovementScale : 1f;
             if (_attackSpeed != speed)
             {
                 _attackSpeed = speed;
-                _movement.SetMoveDirection(Vector2.ClampMagnitude(_moveAction.ReadValue<Vector2>(), 1f) * speed);
+                _movement.SetMoveDirection(_walkDirection * speed);
             }
             if (_throw != null && _throw.Charging && TryGetMouseWorldPosition(out Vector2 worldPosition))
                 _throw.SetAim(worldPosition);
@@ -156,7 +177,7 @@ namespace MMF.Player
         public bool TryGetMouseWorldPosition(out Vector2 worldPosition)
         {
             worldPosition = default;
-            if (Mouse.current == null || _camera == null) return false;
+            if (Driving || Mouse.current == null || _camera == null) return false;
             Vector2 screenPosition = Mouse.current.position.ReadValue();
             return MMF.Core.GroundPicker.TryPick(_camera, screenPosition, out worldPosition);
         }
@@ -168,15 +189,21 @@ namespace MMF.Player
 
         private void OnMove(InputAction.CallbackContext context)
         {
-            _movement.SetMoveDirection(context.canceled
-                ? Vector2.zero
-                : Vector2.ClampMagnitude(context.ReadValue<Vector2>(), 1f) * _attackSpeed);
+            if (Driving)
+            {
+                _driving.Steer(context.canceled ? Vector2.zero : context.ReadValue<Vector2>());
+                return;
+            }
+            _walkDirection = context.canceled ? Vector2.zero : Vector2.ClampMagnitude(context.ReadValue<Vector2>(), 1f);
+            _movement.SetMoveDirection(_walkDirection * _attackSpeed);
         }
 
         private void OnDisable()
         {
+            _driving?.Exit();
             _harvest?.Cancel();
             CancelSlotInput();
+            _walkDirection = Vector2.zero;
             _attackSpeed = 1f;
             _gameplay?.Disable();
             _movement.CancelDash();

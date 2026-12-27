@@ -28,6 +28,7 @@ namespace MMF.UI
         private RectTransform _foodRect;
         private bool _screenSpace;
         private Camera _camera;
+        private MMF.Player.PlayerDriving _driver;
         private CookStation[] _stations;
 
         protected CookingTuning Tuning => _tuning;
@@ -43,7 +44,7 @@ namespace MMF.UI
         public Camera EventCamera => _camera;
         /// <summary>Whether this view is selected by the live tuning switch and within reach.</summary>
         public bool IsVisible => isActiveAndEnabled && _screenSpace == _tuning.PanViewOnRight &&
-            SelectedStation() == _station;
+            (_driver == null || !_driver.Driving) && SelectedStation() == _station;
 
         private CookStation SelectedStation()
         {
@@ -56,6 +57,7 @@ namespace MMF.UI
 
         protected void Awake()
         {
+            _driver = _player.GetComponent<MMF.Player.PlayerDriving>();
             _stations = FindObjectsByType<CookStation>(FindObjectsInactive.Include);
             _foodRect = _food.rectTransform;
             _screenSpace = _canvas.renderMode == RenderMode.ScreenSpaceOverlay;

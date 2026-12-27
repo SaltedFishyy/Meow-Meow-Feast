@@ -15,3 +15,5 @@ MonoBehaviour:
   _speed: 8
   _acceleration: 0.4
   _braking: 0.3
+  _seatRange: 2.2
+  _cameraSize: 14

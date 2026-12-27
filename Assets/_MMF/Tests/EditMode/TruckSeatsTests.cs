@@ -68,7 +68,7 @@ namespace MMF.Tests
                 new Rect(interior.center - Vector2.one * 0.5f, Vector2.one)
             };
             var layout = new TruckLayoutSolver(interior, doorWidth, new Vector2Int(8, 2),
-                Vector2Int.zero, new Vector2Int(0, 5));
+                Vector2Int.zero, new Vector2Int(0, 5), new Vector2Int(10, 0));
             Assert.AreEqual(expected == 4, layout.Table.HasValue);
             if (!layout.Table.HasValue) return;
 

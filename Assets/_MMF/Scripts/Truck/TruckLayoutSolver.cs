@@ -10,14 +10,15 @@ namespace MMF.Truck
         private readonly float _doorWidth;
         private readonly int _columns;
         private readonly int _rows;
-        private readonly List<Rect> _occupied = new List<Rect>(7);
+        private readonly List<Rect> _occupied = new List<Rect>(8);
 
         public Vector2Int? Table { get; }
         public Vector2Int Frying { get; }
         public Vector2Int Soup { get; }
+        public Vector2Int? Driver { get; }
 
-        /// <summary>Reserves the spawn area, then places dining furniture and both stations in order.</summary>
-        public TruckLayoutSolver(Rect interior, float doorWidth, Vector2Int table, Vector2Int frying, Vector2Int soup)
+        /// <summary>Reserves the spawn area, then places dining furniture, both stations and the driver in order.</summary>
+        public TruckLayoutSolver(Rect interior, float doorWidth, Vector2Int table, Vector2Int frying, Vector2Int soup, Vector2Int driver)
         {
             _interior = interior;
             _doorWidth = doorWidth;
@@ -34,6 +35,8 @@ namespace MMF.Truck
             Frying = Station(frying);
             _occupied.Add(Box(CellCenter(Frying), 1f));
             Soup = Station(soup);
+            _occupied.Add(Box(CellCenter(Soup), 1f));
+            Driver = Find(driver, false, false) ?? Find(driver, false, true);
         }
 
         /// <summary>World center of the table, or the truck center for hidden furniture.</summary>

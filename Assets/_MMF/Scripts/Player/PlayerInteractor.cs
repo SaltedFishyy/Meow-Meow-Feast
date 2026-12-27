@@ -7,52 +7,52 @@ namespace MMF.Player
     /// <summary>Player-owned station interaction and carrying.</summary>
     public sealed class PlayerInteractor : MonoBehaviour
     {
-        [SerializeField] private FryingStation _station = null;
         [SerializeField] private TruckArea _truck = null;
         [SerializeField] private SpriteRenderer _placementShadow = null;
         [SerializeField] private SpriteRenderer _placementFailure = null;
         [SerializeField] private Vector3 _carryOffset = new Vector3(0f, 1.65f, 0f);
         private PlayerMovement _movement;
         private PlayerCarry _carry;
-        private bool _carrying;
+        private CookStation _carriedStation;
         private Vector3 _stationPositionBeforeLift;
         private readonly List<Collider2D> _placementOverlaps = new List<Collider2D>(16);
         private const float PlacementInset = 0.05f;
-        public bool CanDrop => !_carrying && (_carry == null || !_carry.Carrying);
+        public bool CanDrop => _carriedStation == null && (_carry == null || !_carry.Carrying);
         private void Awake()
         {
             _movement = GetComponent<PlayerMovement>();
             _carry = GetComponent<PlayerCarry>();
         }
-        /// <summary>Carries the pan or places it on a valid interior cell.</summary>
+        /// <summary>Carries the nearest station or places it on a valid interior cell.</summary>
         public bool Lift()
         {
             if (_carry != null && _carry.Carrying) return false;
-            if (!_carrying)
+            if (_carriedStation == null)
             {
-                if (!_station.InRange(transform.position)) return false;
-                _stationPositionBeforeLift = _station.transform.position;
-                _carrying = true; _station.SetCarried(true);
-                _station.transform.SetParent(transform, false); _station.transform.localPosition = _carryOffset;
+                _carriedStation = CookStation.NearestInRange(transform.position);
+                if (_carriedStation == null) return false;
+                _stationPositionBeforeLift = _carriedStation.transform.position;
+                _carriedStation.SetCarried(true);
+                _carriedStation.transform.SetParent(transform, false); _carriedStation.transform.localPosition = _carryOffset;
                 return true;
             }
             // EditMode callers may invoke Lift before Awake has run.
             if (_movement == null) _movement = GetComponent<PlayerMovement>();
             if (!TryGetPlacement(out Vector2 target)) return true;
-            _station.transform.SetParent(null, true); _station.transform.position = target;
-            _station.SetCarried(false); _carrying = false;
+            _carriedStation.transform.SetParent(null, true); _carriedStation.transform.position = target;
+            _carriedStation.SetCarried(false); _carriedStation = null;
             HidePlacement();
             return true;
         }
         /// <summary>Sets down the station on this cell or returns it to its last position.</summary>
         public void DropCarriedStation()
         {
-            if (!_carrying) return;
+            if (_carriedStation == null) return;
             bool valid = TryGetPlacement(transform.position, out Vector2 target);
-            _station.transform.SetParent(null, true);
-            _station.transform.position = valid ? (Vector3)target : _stationPositionBeforeLift;
-            _station.SetCarried(false);
-            _carrying = false;
+            _carriedStation.transform.SetParent(null, true);
+            _carriedStation.transform.position = valid ? (Vector3)target : _stationPositionBeforeLift;
+            _carriedStation.SetCarried(false);
+            _carriedStation = null;
             HidePlacement();
         }
         private bool TryGetPlacement(out Vector2 target) =>
@@ -60,10 +60,10 @@ namespace MMF.Player
 
         private bool TryGetPlacement(Vector2 position, out Vector2 target)
         {
-            target = _truck.SnapCell(position, _station.Size);
-            if (!_truck.ContainsFootprint(target, _station.Size)) return false;
+            target = _truck.SnapCell(position, _carriedStation.Size);
+            if (!_truck.ContainsFootprint(target, _carriedStation.Size)) return false;
             Physics2D.SyncTransforms();
-            Physics2D.OverlapBox(target, _station.Size - Vector2.one * (2f * PlacementInset), 0f,
+            Physics2D.OverlapBox(target, _carriedStation.Size - Vector2.one * (2f * PlacementInset), 0f,
                 ContactFilter2D.noFilter, _placementOverlaps);
             for (int i = 0; i < _placementOverlaps.Count; i++)
                 if (!_placementOverlaps[i].isTrigger && _placementOverlaps[i].enabled) return false;
@@ -71,7 +71,7 @@ namespace MMF.Player
         }
         private void LateUpdate()
         {
-            if (!_carrying) { HidePlacement(); return; }
+            if (_carriedStation == null) { HidePlacement(); return; }
             bool valid = TryGetPlacement(out Vector2 target);
             _placementShadow.transform.position = target;
             _placementShadow.enabled = true;

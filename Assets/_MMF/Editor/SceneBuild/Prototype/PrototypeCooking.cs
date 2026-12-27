@@ -31,7 +31,7 @@ namespace MMF.Editor
             root.AddComponent<BoxCollider2D>().size = Vector2.one;
             Sprite card = PrototypeFurniture.LoadCard("FryingStation", Vector2.one, height);
             var visual = PrototypeFurniture.Create(root.transform, Vector2.one, height, card, stationColor);
-            FryingStation station = root.AddComponent<FryingStation>();
+            CookStation station = root.AddComponent<CookStation>();
             SetReference(station, "_tuning", LoadOrCreateTuning<CookingTuning>("CookingTuning"));
             SetReference(station, "_truck", truck);
             SpriteRenderer food = CreateSprite("Pan Contents", sprite, Color.white, 4);
@@ -43,7 +43,7 @@ namespace MMF.Editor
             SetReference(panCooking, "_station", station);
             SetReference(panCooking, "_tuning", LoadOrCreateTuning<CookingTuning>("CookingTuning"));
             CreatePanCookingViews(panCooking, station, backpack, camera, LoadMark(true), backpackRow);
-            SetReference(interactor, "_station", station); SetReference(interactor, "_truck", truck);
+            SetReference(interactor, "_truck", truck);
             var preview = new GameObject("Placement Preview").AddComponent<UnityEngine.Rendering.SortingGroup>();
             preview.sortingOrder = 1;
             SpriteRenderer shadow = CreateSprite("Placement Shadow", sprite,
@@ -56,7 +56,7 @@ namespace MMF.Editor
             SetReference(interactor, "_placementFailure", failure);
             AssetDatabase.SaveAssets();
         }
-        private static void CreatePanCookingViews(PanCooking panCooking, FryingStation station,
+        private static void CreatePanCookingViews(PanCooking panCooking, CookStation station,
             PlayerBackpack backpack, Camera camera, Sprite panSprite, RectTransform backpackRow)
         {
             RectTransform rect = PrototypeHud.UiRect("Pan Cooking Canvas", station.transform, new Vector2(300f, 300f), Vector2.zero);
@@ -100,7 +100,7 @@ namespace MMF.Editor
             SetReference(drag, "_icon", dragIcon);
         }
 
-        private static PanCookingView CreatePanCookingView(PanCooking panCooking, FryingStation station,
+        private static PanCookingView CreatePanCookingView(PanCooking panCooking, CookStation station,
             PlayerBackpack backpack, RectTransform backpackRow, Canvas canvas, RectTransform hitRect,
             RectTransform rect, Sprite panSprite)
         {

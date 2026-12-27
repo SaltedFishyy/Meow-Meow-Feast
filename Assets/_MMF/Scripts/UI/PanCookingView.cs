@@ -11,7 +11,7 @@ namespace MMF.UI
     public sealed class PanCookingView : MonoBehaviour
     {
         [SerializeField] private PanCooking _pan = null;
-        [SerializeField] private FryingStation _station = null;
+        [SerializeField] private CookStation _station = null;
         [SerializeField] private Transform _player = null;
         [SerializeField] private CookingTuning _tuning = null;
         [SerializeField] private Canvas _canvas = null;

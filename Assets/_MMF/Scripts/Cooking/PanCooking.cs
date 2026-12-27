@@ -5,10 +5,10 @@ using UnityEngine;
 namespace MMF.Cooking
 {
     /// <summary>Runs pan cooking on the station and keeps its contents marker in sync.</summary>
-    [RequireComponent(typeof(FryingStation))]
+    [RequireComponent(typeof(CookStation))]
     public sealed class PanCooking : MonoBehaviour
     {
-        [SerializeField] private FryingStation _station = null;
+        [SerializeField] private CookStation _station = null;
         [SerializeField] private CookingTuning _tuning = null;
 
         private PanCookingModel _model;

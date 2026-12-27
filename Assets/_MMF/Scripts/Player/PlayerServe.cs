@@ -9,7 +9,6 @@ namespace MMF.Player
     public sealed class PlayerServe : MonoBehaviour
     {
         [SerializeField] private DiningTable _table = null;
-        [SerializeField] private FryingStation _station = null;
         private PlayerBackpack _backpack;
         private PlayerInteractor _interactor;
         private PlayerHealth _health;
@@ -49,8 +48,8 @@ namespace MMF.Player
             var item = _backpack.ItemAt(_backpack.Model.SelectedSlot);
             // The pan would otherwise show a failure for these slots in overlapping ranges.
             if (item == null || item.WorkshopWeapon != null) return true;
-            if (_station.InRange(transform.position)) return false;
-            if (item.FryingResult == null && item != _station.BurntItem) return false;
+            if (CookStation.NearestInRange(transform.position) != null) return false;
+            if (item.FryingResult == null && !CookStation.IsBurnt(item)) return false;
 
             _backpack.ShowFailure();
             return true;

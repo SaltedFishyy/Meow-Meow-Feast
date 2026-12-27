@@ -37,7 +37,7 @@ namespace MMF.Truck
 
         /// <summary>Checks food and available space without applying effects.</summary>
         public bool CanServe(ItemDefinition dish) =>
-            dish != null && dish.Food != ItemDefinition.FoodKind.None &&
+            dish != null && dish.Dish != null &&
             (!_dishes.IsFull || Progress >= 1f);
 
         /// <summary>Places a dish even if nobody can eat yet.</summary>
@@ -54,7 +54,7 @@ namespace MMF.Truck
         private void FinishIfDue()
         {
             if (Progress < 1f) return;
-            var food = CurrentDish.Food;
+            var food = CurrentDish.Dish;
             _dishes.Remove(CurrentSlot);
             CurrentSlot = -1;
             if (_tuning.EatSeconds <= 0f) _instantMealFrame = Time.frameCount;

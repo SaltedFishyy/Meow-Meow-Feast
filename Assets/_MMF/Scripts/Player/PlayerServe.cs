@@ -35,7 +35,7 @@ namespace MMF.Player
             if (!AtTable) return false;
             int slot = _backpack.Model.SelectedSlot;
             var item = _backpack.ItemAt(slot);
-            if (item == null || item.Food == ItemDefinition.FoodKind.None) return false;
+            if (item == null || item.Dish == null) return false;
 
             if (_table.TryServe(item)) _backpack.Model.TryTakeOne(slot, out _);
             else _backpack.ShowFailure();

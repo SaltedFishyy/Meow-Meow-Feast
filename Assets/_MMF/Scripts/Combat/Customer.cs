@@ -101,19 +101,14 @@ namespace MMF.Combat
         public bool CanEat => Seated && !_cured && Progress > 0f && Progress < 100f;
 
         /// <summary>Consumes a cooked dish only while seated and still curable.</summary>
-        public void TryFeed(ItemDefinition.FoodKind food)
+        public void TryFeed(DishDefinition dish)
         {
-            if (!CanEat) return;
+            if (!CanEat || dish == null) return;
 
-            switch (food)
-            {
-                case ItemDefinition.FoodKind.Snack:
-                    _condition.EatSnack(_tuning.SnackSeconds, _tuning.SnackRepeat);
-                    break;
-                case ItemDefinition.FoodKind.Main:
-                    _condition.EatMain(_tuning.MainProgress);
-                    break;
-            }
+            if (dish.Kind == DishDefinition.DishKind.Snack)
+                _condition.EatSnack(dish.PauseSeconds, dish.ProgressGain, _tuning.SnackRepeat);
+            else
+                _condition.EatMain(dish.ProgressGain, dish.PauseSeconds);
         }
 
         private void BeginPurification()

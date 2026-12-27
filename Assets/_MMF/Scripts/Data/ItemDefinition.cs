@@ -11,12 +11,10 @@ namespace MMF.Data
         [SerializeField] private Color _color = Color.white;
         [SerializeField] private ItemDefinition _fryingResult = null;
         [SerializeField] private bool _neverExpiresOnGround = false;
-        [SerializeField] private FoodKind _foodKind = FoodKind.None;
+        [SerializeField] private DishDefinition _dish = null;
 
-        /// <summary>Effect for each seated customer when served at the table.</summary>
-        public enum FoodKind { None, Snack, Main }
-
-        public FoodKind Food => _foodKind;
+        /// <summary>Serving effects, or null for items that cannot be served.</summary>
+        public DishDefinition Dish => _dish;
 
         private SkillDefinition _workshopWeapon;
         public SkillDefinition WorkshopWeapon => _workshopWeapon;

@@ -7,15 +7,13 @@ namespace MMF.Editor
 {
     internal static class PrototypeItems
     {
-        internal static ItemDefinition LoadItem(string id, string displayName, Color color, ItemDefinition.FoodKind foodKind = ItemDefinition.FoodKind.None)
+        internal static ItemDefinition LoadItem(string id, string displayName, Color color, DishDefinition dish = null)
         {
             string path = Root + "/Data/Items/" + id + ".asset";
             ItemDefinition item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(path);
             if (item != null)
             {
-                SerializedObject existingData = new SerializedObject(item);
-                existingData.FindProperty("_foodKind").intValue = (int)foodKind;
-                existingData.ApplyModifiedPropertiesWithoutUndo();
+                if (dish != null && item.Dish == null) SetReference(item, "_dish", dish);
                 return item;
             }
             item = ScriptableObject.CreateInstance<ItemDefinition>();
@@ -23,7 +21,7 @@ namespace MMF.Editor
             data.FindProperty("_id").stringValue = id;
             data.FindProperty("_displayName").stringValue = displayName;
             data.FindProperty("_color").colorValue = color;
-            data.FindProperty("_foodKind").intValue = (int)foodKind;
+            data.FindProperty("_dish").objectReferenceValue = dish;
             data.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.CreateAsset(item, path);
             return item;

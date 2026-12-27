@@ -14,6 +14,7 @@ namespace MMF.Tests
         private DiningTuning _tuning;
         private CustomerTuning _customers;
         private ItemDefinition _dish;
+        private DishDefinition _recipe;
         private TruckSeat[] _seats;
 
         [SetUp]
@@ -22,8 +23,11 @@ namespace MMF.Tests
             _root = new GameObject("Table");
             _tuning = ScriptableObject.CreateInstance<DiningTuning>();
             _customers = ScriptableObject.CreateInstance<CustomerTuning>();
+            _recipe = ScriptableObject.CreateInstance<DishDefinition>();
+            Set(_recipe, "_kind", DishDefinition.DishKind.Main);
+            Set(_recipe, "_progressGain", 40f);
             _dish = ScriptableObject.CreateInstance<ItemDefinition>();
-            Set(_dish, "_foodKind", ItemDefinition.FoodKind.Main);
+            Set(_dish, "_dish", _recipe);
             _seats = new[] { Child().AddComponent<TruckSeat>(), Child().AddComponent<TruckSeat>() };
             var layout = _root.AddComponent<TruckSeats>();
             Set(layout, "_seats", _seats);
@@ -37,6 +41,7 @@ namespace MMF.Tests
         {
             Object.DestroyImmediate(_root);
             Object.DestroyImmediate(_dish);
+            Object.DestroyImmediate(_recipe);
             Object.DestroyImmediate(_customers);
             Object.DestroyImmediate(_tuning);
         }
@@ -47,9 +52,9 @@ namespace MMF.Tests
             Assert.IsTrue(_table.CanServe(_dish));
             Assert.IsFalse(_table.CanServe(null));
             var guest = Sit(0, 10f);
-            Set(_dish, "_foodKind", ItemDefinition.FoodKind.None);
+            Set(_dish, "_dish", null);
             Assert.IsFalse(_table.CanServe(_dish));
-            Set(_dish, "_foodKind", ItemDefinition.FoodKind.Main);
+            Set(_dish, "_dish", _recipe);
             Assert.IsTrue(_table.CanServe(_dish));
             Assert.AreEqual(-1, _table.CurrentSlot);
             Assert.AreEqual(10f, guest.Progress);
@@ -113,7 +118,9 @@ namespace MMF.Tests
         [Test]
         public void OnlyTheRepeatGuestGetsHalfThePause()
         {
-            Set(_dish, "_foodKind", ItemDefinition.FoodKind.Snack);
+            Set(_recipe, "_kind", DishDefinition.DishKind.Snack);
+            Set(_recipe, "_progressGain", 0f);
+            Set(_recipe, "_pauseSeconds", 30f);
             var first = Sit(0, 20f);
             Assert.IsTrue(_table.TryServe(_dish));
             Assert.IsFalse(first.IsPaused);

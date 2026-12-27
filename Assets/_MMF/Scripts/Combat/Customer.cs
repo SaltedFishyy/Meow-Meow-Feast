@@ -15,6 +15,10 @@ namespace MMF.Combat
         private Rigidbody2D _body;
         private SpriteRenderer _renderer;
         private CustomerCondition _condition;
+        private Camera _view;
+        private CustomerStun _stun;
+        private CustomerEncounter _encounter;
+        internal CustomerWander Wander { get; private set; }
         private bool _cured;
         private float _elapsed;
         private Color _startColor;
@@ -58,6 +62,8 @@ namespace MMF.Combat
 
         private void Awake()
         {
+            Wander = GetComponent<CustomerWander>();
+            _stun = GetComponent<CustomerStun>();
             _condition = new CustomerCondition(_tuning.StartProgress);
             _condition.Turned += () => Turned?.Invoke(_monster);
             _monster = GetComponent<Monster>();
@@ -70,8 +76,15 @@ namespace MMF.Combat
             _upright = GetComponentInChildren<MMF.Core.UprightVisual>()?.transform;
         }
 
+        internal void WaitForEncounter(Camera view)
+        {
+            _view = view;
+            _encounter = new CustomerEncounter(_condition);
+        }
+
         internal void PickUp(Transform carrier, float height)
         {
+            _encounter?.Meet();
             _carrier = carrier;
             transform.position = carrier.position;
             _groundOffset = _upright.localPosition;
@@ -81,6 +94,7 @@ namespace MMF.Combat
 
         internal void Sit(Vector2 position)
         {
+            _encounter?.Meet();
             Seated = true;
             if (Carried) PutDown();
             transform.position = position;
@@ -144,7 +158,14 @@ namespace MMF.Combat
         private void Update()
         {
             if (Carried) transform.position = _carrier.position;
-            _condition.Tick(Time.deltaTime, _tuning.TurnPerSecond);
+            if (_encounter == null) _condition.Tick(Time.deltaTime, _tuning.TurnPerSecond);
+            else
+            {
+                bool seen = _encounter.Waiting && (_stun.Provoked || _stun.Stunned ||
+                    MMF.Core.CameraView.Contains(_view, transform.position,
+                        body: _renderer.sprite.bounds.size * transform.lossyScale.x));
+                _encounter.Tick(seen, Time.deltaTime, _tuning.TurnPerSecond);
+            }
             if (!_cured) return;
 
             _elapsed += Time.deltaTime;

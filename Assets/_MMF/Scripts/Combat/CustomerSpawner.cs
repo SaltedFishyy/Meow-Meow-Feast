@@ -1,3 +1,4 @@
+using MMF.Core;
 using MMF.Data;
 using UnityEngine;
 
@@ -10,6 +11,17 @@ namespace MMF.Combat
         [SerializeField] private Customer _template = null;
         [SerializeField] private TurnedZombies _zombies = null;
         [SerializeField] private SpeciesDefinition[] _species = null;
+        [SerializeField] private CustomerWorldTuning _world = null;
+        [SerializeField] private WorldZones _zones = null;
+        private const float InitialSpacing = 8f;
+        private Camera _view;
+        private Vector2[] _positions;
+        private int _placed;
+        private Sprite _defaultSprite;
+        private Vector2 _bodySize;
+        private Vector2? _fallback;
+        private System.Func<Vector2, bool> _accept;
+        private int Limit => _world == null ? _tuning.MaxCount : _world.MaxCount;
         private CustomerWander _wander;
         private int _activeCount;
         private float _elapsed;
@@ -23,17 +35,35 @@ namespace MMF.Combat
         private void Awake()
         {
             _wander = _template.GetComponent<CustomerWander>();
+            if (_world != null) _defaultSprite = _template.GetComponentInChildren<SpriteRenderer>(true).sprite;
         }
 
         private void Start()
         {
+            if (_world != null)
+            {
+                _view = Camera.main;
+                _positions = new Vector2[Mathf.Min(_world.InitialCount, Limit)];
+                _accept = AcceptPoint;
+                return;
+            }
             int count = Mathf.Min(_tuning.InitialCount, _tuning.MaxCount);
             for (int i = 0; i < count; i++) SpawnCustomer();
         }
 
         private void Update()
         {
-            if (_activeCount >= _tuning.MaxCount)
+            // All Start methods (including tree placement and camera setup) have now run.
+            if (_world != null && _placed < _positions.Length && _activeCount < Limit)
+            {
+                while (_placed < _positions.Length && _activeCount < Limit)
+                {
+                    if (!TrySpawnWorld(out Vector2 point)) return;
+                    _positions[_placed++] = point;
+                }
+                return;
+            }
+            if (_activeCount >= Limit)
             {
                 _elapsed = 0f;
                 return;
@@ -44,13 +74,66 @@ namespace MMF.Combat
             _elapsed += deltaTime;
             if (_elapsed < _tuning.Interval) return;
 
+            if (_world != null && !TrySpawnWorld(out _)) return;
             _elapsed = 0f;
-            SpawnCustomer();
+            if (_world == null) SpawnCustomer();
         }
 
         private void SpawnCustomer()
         {
             if (!_wander.TryPickPoint(out Vector2 position)) return;
+            Customer customer = Create(position);
+            if (_species == null || _species.Length == 0) return;
+            SpeciesDefinition species = SpeciesDefinition.Pick(_species, Random.value);
+            if (species != null) customer.SetSpecies(species);
+        }
+
+        /// <summary>Maps a uniform sample to the individual's lifelong roaming area.</summary>
+        public static CustomerWander.Area PickArea(CustomerWander.Area home, float chance, float sample) =>
+            chance >= 1f || sample < chance ? CustomerWander.Area.Everywhere : home;
+
+        private bool TrySpawnWorld(out Vector2 position)
+        {
+            SpeciesDefinition species = SpeciesDefinition.Pick(_species, Random.value);
+            var area = PickArea(species.MainArea, _world.EverywhereChance, Random.value);
+            _wander.SetRange(_zones, area);
+            Sprite sprite = species.Sprite != null ? species.Sprite : _defaultSprite;
+            _bodySize = sprite.bounds.size * _wander.BodySize;
+            _fallback = null;
+            Physics2D.SyncTransforms();
+            if (!_wander.TryPickPoint(_world.TruckDistance, _accept, out position))
+            {
+                if (!_fallback.HasValue) return false;
+                position = _fallback.Value;
+            }
+            Customer customer = Create(position);
+            customer.SetSpecies(species);
+            customer.Wander.SetRange(_zones, area);
+            customer.WaitForEncounter(_view);
+            return true;
+        }
+
+        private bool AcceptPoint(Vector2 point)
+        {
+            if (CameraView.Contains(_view, point, body: _bodySize) ||
+                Physics2D.OverlapBox(point, Vector2.one * _wander.BodySize, 0f, Physics2D.AllLayers) != null)
+                return false;
+
+            if (_placed == _positions.Length || IsSpaced(point, _positions, _placed)) return true;
+            _fallback ??= point;
+            return false;
+        }
+
+        /// <summary>Checks spacing against the already populated part of the opening batch.</summary>
+        public static bool IsSpaced(Vector2 point, Vector2[] positions, int count)
+        {
+            for (int i = 0; i < count; i++)
+                if (Vector2.Distance(point, positions[i]) < InitialSpacing) return false;
+            return true;
+        }
+
+        private Customer Create(Vector2 position)
+        {
             Customer customer = Instantiate(_template, position,
                 _template.transform.rotation, transform);
             customer.name = "Customer";
@@ -59,9 +142,7 @@ namespace MMF.Combat
             customer.SeatedChanged += ReleaseSlot;
             _activeCount++;
             customer.gameObject.SetActive(true);
-            if (_species == null || _species.Length == 0) return;
-            SpeciesDefinition species = SpeciesDefinition.Pick(_species, Random.value);
-            if (species != null) customer.SetSpecies(species);
+            return customer;
         }
 
         private void OnPurified(Monster monster)
@@ -82,7 +163,7 @@ namespace MMF.Combat
 
         private void ReleaseSlot()
         {
-            if (_activeCount >= _tuning.MaxCount) _elapsed = 0f;
+            if (_activeCount >= Limit) _elapsed = 0f;
             _activeCount--;
         }
 

@@ -6,9 +6,9 @@ namespace MMF.Data
     [TuningGroup("顾客", 6)]
     public sealed class CustomerTuning : ScriptableObject
     {
-        [SerializeField, TuningLabel("开局有几个"), Min(0)] private int _initialCount = 1;
+        [SerializeField, TuningLabel("开局有几个（只用于队友的测试场景）"), Min(0)] private int _initialCount = 1;
         [SerializeField, TuningLabel("每隔几秒来一个"), Min(0f)] private float _interval = 35f;
-        [SerializeField, TuningLabel("场上最多几个"), Min(0)] private int _maxCount = 2;
+        [SerializeField, TuningLabel("场上最多几个（只用于队友的测试场景）"), Min(0)] private int _maxCount = 2;
         [SerializeField, TuningLabel("出现和走动时离餐车最近几格"), Min(0f)] private float _truckDistance = 3f;
         [SerializeField, TuningLabel("走到后停几秒"), Min(0f)] private float _wanderPause = 1f;
 

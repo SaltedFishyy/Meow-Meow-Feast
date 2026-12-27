@@ -26,7 +26,7 @@ namespace MMF.Combat
         private bool _hasTarget;
         private bool _paused;
 
-        public enum Area { Everywhere, Forest, Grass }
+        public enum Area { [InspectorName("到处")] Everywhere, [InspectorName("森林")] Forest, [InspectorName("草原")] Grass }
 
         private WorldZones _zones;
         private Area _area;
@@ -119,16 +119,24 @@ namespace MMF.Combat
 
         internal bool TryPickPoint(out Vector2 point)
         {
+            return TryPickPoint(_tuning.TruckDistance, null, out point);
+        }
+
+        internal float BodySize => _definition.Size;
+
+        internal bool TryPickPoint(float minimumDistance, System.Func<Vector2, bool> accept, out Vector2 point)
+        {
             Rect map = RangeRect(_map);
             float padding = _definition.Size * 0.5f + MonsterTargeting.WallClearance;
             Rect inside = Rect.MinMaxRect(map.xMin + padding, map.yMin + padding,
                 map.xMax - padding, map.yMax - padding);
-            return TryPickPoint(inside, _truck.ExteriorRect, _tuning.TruckDistance, Range, out point, padding);
+            return TryPickPoint(inside, _truck.ExteriorRect, minimumDistance, Range, out point, padding, accept);
         }
 
         /// <summary>Samples outside the truck with a bounded number of attempts.</summary>
         public static bool TryPickPoint(Rect map, Rect truck, float minimumDistance,
-            System.Func<float, float, float> range, out Vector2 point, float padding = 0f)
+            System.Func<float, float, float> range, out Vector2 point, float padding = 0f,
+            System.Func<Vector2, bool> accept = null)
         {
             point = default;
             if (map.width <= 0f || map.height <= 0f) return false;
@@ -143,6 +151,7 @@ namespace MMF.Combat
                     Mathf.Clamp(sample.y, truck.yMin, truck.yMax));
                 float distance = Vector2.Distance(sample, nearest);
                 if (distance <= 0f || distance < minimumDistance) continue;
+                if (accept != null && !accept(sample)) continue;
                 point = sample;
                 return true;
             }

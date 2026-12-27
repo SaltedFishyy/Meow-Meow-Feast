@@ -1,3 +1,4 @@
+using MMF.Combat;
 using UnityEngine;
 
 namespace MMF.Data
@@ -12,6 +13,12 @@ namespace MMF.Data
         [SerializeField, TuningLabel("已经知道时的图标")] private Sprite _knownIcon = null;
         [SerializeField, TuningLabel("出现比重"), Min(0f)] private float _weight = 1f;
         [SerializeField, TuningLabel("喜欢的标签")] private DishDefinition.Tags _favoriteTags = DishDefinition.Tags.None;
+
+        [SerializeField, TuningLabel("主要在哪")] private CustomerWander.Area _mainArea = CustomerWander.Area.Everywhere;
+        [SerializeField, HideInInspector] private bool _areaInitialized = false;
+
+        /// <summary>Preferred roaming region for new customers.</summary>
+        public CustomerWander.Area MainArea => _areaInitialized ? _mainArea : CustomerWander.Area.Everywhere;
 
         public string DisplayName => _displayName;
         public Color Color => _color;

@@ -15,7 +15,7 @@ namespace MMF.Editor
     internal static class PrototypeMonsters
     {
         internal static RescueGoal CreateMonsters(Sprite sprite, TruckArea truck, PlayerBackpack player, MapBounds arena,
-            Transform camera, out ZombieWaves waves)
+            WorldZones zones, Transform camera, out ZombieWaves waves)
         {
             EnsureFolder(Root + "/Data/Monsters");
             string path = Root + "/Data/Monsters/CursedDumpling.asset";
@@ -101,7 +101,7 @@ namespace MMF.Editor
                 monsters.GetArrayElementAtIndex(i).objectReferenceValue = monster;
             }
             spawnData.ApplyModifiedPropertiesWithoutUndo();
-            RescueGoal goal = CreateCustomers(sprite, truck, arena, truckHealth, playerHealth, playerCollider, zombies);
+            RescueGoal goal = CreateCustomers(sprite, truck, arena, zones, truckHealth, playerHealth, playerCollider, zombies);
             AssetDatabase.SaveAssets();
             return goal;
         }
@@ -130,7 +130,7 @@ namespace MMF.Editor
             SetReference(view, "_prompt", prompt);
         }
 
-        private static RescueGoal CreateCustomers(Sprite sprite, TruckArea truck, MapBounds arena,
+        private static RescueGoal CreateCustomers(Sprite sprite, TruckArea truck, MapBounds arena, WorldZones zones,
             TruckHealth truckHealth, PlayerHealth playerHealth, Collider2D playerCollider, TurnedZombies zombies)
         {
             string path = Root + "/Data/Monsters/Customer.asset";
@@ -179,6 +179,8 @@ namespace MMF.Editor
             SetReference(wander, "_definition", definition);
             SetReference(customer, "_tuning", tuning);
             SetReference(spawner, "_tuning", tuning);
+            SetReference(spawner, "_world", LoadOrCreateTuning<CustomerWorldTuning>("CustomerWorldTuning"));
+            SetReference(spawner, "_zones", zones);
             PrototypeSpecies.Assign(spawner);
             PrototypeClues.Attach(spawner, customer, tuning, barRoot, size);
             SetReference(spawner, "_template", customer);

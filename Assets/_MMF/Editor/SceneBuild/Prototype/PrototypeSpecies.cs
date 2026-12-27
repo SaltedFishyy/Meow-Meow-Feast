@@ -31,6 +31,7 @@ namespace MMF.Editor
             string path = folder + "/" + name + ".asset";
             var existing = AssetDatabase.LoadAssetAtPath<SpeciesDefinition>(path);
             var favorite = rabbit ? DishDefinition.Tags.Mushroom : DishDefinition.Tags.Meat;
+            var area = rabbit ? CustomerWander.Area.Forest : CustomerWander.Area.Grass;
             if (existing != null)
             {
                 var saved = new SerializedObject(existing);
@@ -45,6 +46,12 @@ namespace MMF.Editor
                     tags.intValue = (int)favorite;
                     saved.ApplyModifiedPropertiesWithoutUndo();
                 }
+                if (!saved.FindProperty("_areaInitialized").boolValue)
+                {
+                    saved.FindProperty("_mainArea").intValue = (int)area;
+                    saved.FindProperty("_areaInitialized").boolValue = true;
+                    saved.ApplyModifiedPropertiesWithoutUndo();
+                }
                 return existing;
             }
             if (File.Exists(path)) throw new IOException("Cannot load species: " + path);
@@ -56,6 +63,8 @@ namespace MMF.Editor
             data.FindProperty("_color").colorValue = color;
             data.FindProperty("_sprite").objectReferenceValue = sprite;
             data.FindProperty("_knownIcon").objectReferenceValue = icon;
+            data.FindProperty("_mainArea").intValue = (int)area;
+            data.FindProperty("_areaInitialized").boolValue = true;
             data.FindProperty("_favoriteTags").intValue = (int)favorite;
             data.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.CreateAsset(species, path);

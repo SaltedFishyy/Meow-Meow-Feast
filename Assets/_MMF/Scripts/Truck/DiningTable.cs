@@ -3,15 +3,23 @@ using UnityEngine;
 
 namespace MMF.Truck
 {
-    /// <summary>Feeds seated customers once and holds the dish until eating ends.</summary>
+    /// <summary>Shares queued dishes with guests seated when each meal begins.</summary>
     public sealed class DiningTable : MonoBehaviour
     {
         [SerializeField] private DiningTuning _tuning = null;
         [SerializeField] private TruckSeats _seats = null;
+        private readonly DishQueue _dishes = new DishQueue();
+        private int _instantMealFrame = -1;
         private double _servedAt;
 
-        /// <summary>Dish on the table, or null when free.</summary>
-        public ItemDefinition CurrentDish { get; private set; }
+        /// <summary>Position being eaten, or -1 while idle.</summary>
+        public int CurrentSlot { get; private set; } = -1;
+
+        /// <summary>Dish at a fixed table position, including waiting dishes.</summary>
+        public ItemDefinition DishAt(int slot) => _dishes.DishAt(slot);
+
+        /// <summary>Dish being eaten, or null while idle.</summary>
+        public ItemDefinition CurrentDish => CurrentSlot < 0 ? null : DishAt(CurrentSlot);
 
         /// <summary>Elapsed fraction of the current meal.</summary>
         public float Progress => CurrentDish == null ? 0f : _tuning.EatSeconds <= 0f ? 1f :
@@ -23,31 +31,40 @@ namespace MMF.Truck
 
         private void Update()
         {
-            if (Progress >= 1f) CurrentDish = null;
+            FinishIfDue();
+            TryStartMeal();
         }
 
-        /// <summary>Checks dish, table availability and guests without applying food effects.</summary>
-        public bool CanServe(ItemDefinition dish)
-        {
-            if (dish == null || dish.Food == ItemDefinition.FoodKind.None) return false;
-            // Input can run before Update on the frame a meal ends.
-            if (CurrentDish != null && Progress < 1f) return false;
-            var seats = _seats.Seats;
-            for (int i = 0; i < seats.Count; i++)
-            {
-                var seat = seats[i];
-                var guest = seat.Occupant;
-                if (seat.isActiveAndEnabled && guest != null && guest.Seated &&
-                    guest.Progress > 0f && guest.Progress < 100f) return true;
-            }
-            return false;
-        }
+        /// <summary>Checks food and available space without applying effects.</summary>
+        public bool CanServe(ItemDefinition dish) =>
+            dish != null && dish.Food != ItemDefinition.FoodKind.None &&
+            (!_dishes.IsFull || Progress >= 1f);
 
-        /// <summary>Accepts one dish only if at least one guest eats it.</summary>
+        /// <summary>Places a dish even if nobody can eat yet.</summary>
         public bool TryServe(ItemDefinition dish)
         {
             if (!CanServe(dish)) return false;
-            CurrentDish = null;
+            // Input can run before Update on the frame a meal ends.
+            FinishIfDue();
+            if (!_dishes.TryAdd(dish)) return false;
+            TryStartMeal();
+            return true;
+        }
+
+        private void FinishIfDue()
+        {
+            if (Progress < 1f) return;
+            _dishes.Remove(CurrentSlot);
+            CurrentSlot = -1;
+            if (_tuning.EatSeconds <= 0f) _instantMealFrame = Time.frameCount;
+        }
+
+        private void TryStartMeal()
+        {
+            int slot = _dishes.NextSlot;
+            if (CurrentSlot >= 0 || slot < 0 || _instantMealFrame == Time.frameCount) return;
+
+            var dish = DishAt(slot);
             bool fed = false;
             var seats = _seats.Seats;
             for (int i = 0; i < seats.Count; i++)
@@ -56,11 +73,11 @@ namespace MMF.Truck
                 if (seat.isActiveAndEnabled && seat.Occupant != null)
                     fed |= seat.Occupant.TryFeed(dish.Food);
             }
-            if (!fed) return false;
+            if (!fed) return;
 
+            CurrentSlot = slot;
             _servedAt = Time.timeAsDouble;
-            if (_tuning.EatSeconds > 0f) CurrentDish = dish;
-            return true;
+            if (_tuning.EatSeconds <= 0f) FinishIfDue();
         }
     }
 }

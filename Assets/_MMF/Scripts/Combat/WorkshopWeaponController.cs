@@ -28,6 +28,8 @@ namespace MMF.Combat
         private Quaternion _rotation = Quaternion.identity;
         private float _pendingHealing;
         private SkillInputKey? _heldKey;
+        private bool _chargeInside;
+        private bool Inside => _attack.Truck != null && _attack.Truck.ExteriorRect.Contains(Position);
         public bool PressInput(SkillInputKey key, Vector2 aim)
         {
             if (!HasWeapon) return false;
@@ -64,15 +66,16 @@ namespace MMF.Combat
 
         public IEnumerable<ISkillTarget> CaptureLaunchTargets()
         {
-            // Evaluate permission now. The roster itself must stay live as enemies spawn and die.
-            if (_attack.Truck != null && _attack.Truck.Contains(Position)) return System.Array.Empty<ISkillTarget>();
-            return OutsideTargets();
+            // Capture the launch side, but enumerate the live roster on each hit check.
+            return TargetsOnSide(Inside);
         }
 
-        private IEnumerable<ISkillTarget> OutsideTargets()
+        private IEnumerable<ISkillTarget> TargetsOnSide(bool inside)
         {
             foreach (var target in MonsterSkillTarget.Active)
-                if (target != null && target.gameObject.scene == gameObject.scene) yield return target;
+                if (target != null && target.gameObject.scene == gameObject.scene &&
+                    (_attack.Truck == null || _attack.Truck.ExteriorRect.Contains(target.Position) == inside))
+                    yield return target;
         }
         private void Awake()
         {
@@ -135,13 +138,14 @@ namespace MMF.Combat
             RefreshWalls();
             Aim(aim);
             if (mouseClick) _executor.ShowCooldownAt(_weapon, this, slot, aim);
+            if (!_release.IsCharging) _chargeInside = Inside;
             var result = _release.PressHeld(_weapon, this, aim, slot);
             return result == CastResult.Success || result == CastResult.Charging || result == CastResult.Buffered;
         }
         public void Release(Vector2 aim)
         {
             RefreshWeapon();
-            if (!IsAlive || (_input != null && !_input.isActiveAndEnabled)) { Cancel(); return; }
+            if (!IsAlive || (_input != null && !_input.isActiveAndEnabled) || (_release.IsCharging && Inside != _chargeInside)) { Cancel(); return; }
             RefreshWalls();
             Aim(aim); if (_release.IsCharging) _release.Release(aim);
         }
@@ -152,14 +156,8 @@ namespace MMF.Combat
             RefreshWalls();
             RefreshWeapon();
             if (!IsAlive || (_input != null && !_input.isActiveAndEnabled)) { Cancel(); _executor.Reset(); return; }
-            if ((_release.Buffered || _release.Repeating) && ((_interactor != null && !_interactor.CanDrop) ||
-                (_attack.Truck != null && _attack.Truck.Contains(Position)))) Cancel();
-            if (_attack.Truck != null && _attack.Truck.Contains(Position))
-            {
-                _executor.ClearCombo(this);
-                _executor.CancelGrip(this);
-                if (_release.ChargingGrip) Cancel();
-            }
+            if ((_release.Buffered || _release.Repeating) && _interactor != null && !_interactor.CanDrop) Cancel();
+            if (_release.IsCharging && Inside != _chargeInside) Cancel();
             _release.Tick(UnityEngine.Time.deltaTime);
             if (!_release.IsCharging) _heldKey = null;
             _executor.Tick(UnityEngine.Time.deltaTime);

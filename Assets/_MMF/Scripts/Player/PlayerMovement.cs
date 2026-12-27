@@ -31,6 +31,18 @@ namespace MMF.Player
         private bool _blocked;
         private bool _hitReactionControlsMovement;
         private float _speedMultiplier = 1f;
+        private CarryTuning _carry;
+
+        /// <summary>Combined walking scale, including live carry tuning.</summary>
+        public float WalkMultiplier => _speedMultiplier * _upgradeSpeedMultiplier * (_carry != null ? _carry.CarrySpeed : 1f);
+
+        /// <summary>Applies carry restrictions until cleared with null.</summary>
+        public void SetCarry(CarryTuning tuning)
+        {
+            _carry = tuning;
+            if (_carry != null) CancelDash();
+        }
+
         private float _upgradeSpeedMultiplier = 1f;
 
         /// <summary>Current movement intent, or zero while movement is blocked.</summary>
@@ -42,7 +54,7 @@ namespace MMF.Player
         /// <summary>Start an independent dash without altering weapon or interaction input.</summary>
         public bool TryDash(Vector2 direction)
         {
-            if (!isActiveAndEnabled || IsDashing || _blocked || _hitReactionControlsMovement || _tuning == null) return false;
+            if (!isActiveAndEnabled || _carry != null || IsDashing || _blocked || _hitReactionControlsMovement || _tuning == null) return false;
             return _dash.TryStart(direction, Time.timeAsDouble, _tuning.DashDistance, _tuning.DashDuration, _tuning.DashCooldown);
         }
 
@@ -107,7 +119,7 @@ namespace MMF.Player
             if (_dash.Active) { StepDash(); return; }
             // Never feed the high dash speed into ordinary deceleration.
             if (_dashVelocity) CancelDash();
-            Vector2 targetVelocity = _moveDirection * (_tuning.MaxSpeed * _speedMultiplier * _upgradeSpeedMultiplier);
+            Vector2 targetVelocity = _moveDirection * (_tuning.MaxSpeed * WalkMultiplier);
             float duration = _moveDirection.sqrMagnitude > 0f
                 ? _tuning.AccelerationTime : _tuning.DecelerationTime;
             _body.linearVelocity = duration <= 0f

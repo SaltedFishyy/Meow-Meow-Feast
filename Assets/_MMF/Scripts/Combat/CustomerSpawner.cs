@@ -3,19 +3,32 @@ using UnityEngine;
 
 namespace MMF.Combat
 {
-    /// <summary>Creates customers at alternating points and removes each customer on death or purification.</summary>
+    /// <summary>Creates customers at random map positions and removes each customer on transformation or purification.</summary>
     public sealed class CustomerSpawner : MonoBehaviour
     {
         [SerializeField] private CustomerTuning _tuning = null;
         [SerializeField] private Customer _template = null;
-        [SerializeField] private Transform[] _spawnPoints = null;
+        [SerializeField] private TurnedZombies _zombies = null;
+        private CustomerWander _wander;
         private int _activeCount;
-        private int _nextPoint;
         private float _elapsed;
-        private bool _hasSpawned;
 
         /// <summary>Raised only when a customer's purification finishes.</summary>
         public event System.Action CustomerPurified;
+
+        /// <summary>Raised after a customer has been replaced by a zombie.</summary>
+        public event System.Action CustomerTurned;
+
+        private void Awake()
+        {
+            _wander = _template.GetComponent<CustomerWander>();
+        }
+
+        private void Start()
+        {
+            int count = Mathf.Min(_tuning.InitialCount, _tuning.MaxCount);
+            for (int i = 0; i < count; i++) SpawnCustomer();
+        }
 
         private void Update()
         {
@@ -28,33 +41,23 @@ namespace MMF.Combat
             float deltaTime = Time.deltaTime;
             if (deltaTime <= 0f) return;
             _elapsed += deltaTime;
-            if (_elapsed < (_hasSpawned ? _tuning.Interval : _tuning.FirstDelay)) return;
+            if (_elapsed < _tuning.Interval) return;
 
             _elapsed = 0f;
-            _hasSpawned = true;
-            Customer customer = Instantiate(_template, _spawnPoints[_nextPoint].position,
+            SpawnCustomer();
+        }
+
+        private void SpawnCustomer()
+        {
+            if (!_wander.TryPickPoint(out Vector2 position)) return;
+            Customer customer = Instantiate(_template, position,
                 _template.transform.rotation, transform);
             customer.name = "Customer";
             customer.Purified += OnPurified;
-            _nextPoint = (_nextPoint + 1) % _spawnPoints.Length;
+            customer.Turned += OnTurned;
+            customer.SeatedChanged += ReleaseSlot;
             _activeCount++;
             customer.gameObject.SetActive(true);
-            customer.Monster.Died += RemoveCustomer;
-        }
-
-        /// <summary>Removes spawned customers and restarts the first arrival delay.</summary>
-        public void ClearAll()
-        {
-            foreach (Customer customer in GetComponentsInChildren<Customer>(true))
-            {
-                if (customer == _template) continue;
-                customer.gameObject.SetActive(false);
-                RemoveCustomer(customer.Monster);
-            }
-            _activeCount = 0;
-            _nextPoint = 0;
-            _elapsed = 0f;
-            _hasSpawned = false;
         }
 
         private void OnPurified(Monster monster)
@@ -63,12 +66,29 @@ namespace MMF.Combat
             CustomerPurified?.Invoke();
         }
 
-        private void RemoveCustomer(Monster monster)
+        private void OnTurned(Monster monster)
+        {
+            bool seated = monster.GetComponent<Customer>().Seated;
+            Vector3 position = monster.transform.position;
+            monster.gameObject.SetActive(false);
+            RemoveCustomer(monster);
+            _zombies.SpawnAt(position, seated);
+            CustomerTurned?.Invoke();
+        }
+
+        private void ReleaseSlot()
         {
             if (_activeCount >= _tuning.MaxCount) _elapsed = 0f;
             _activeCount--;
-            monster.Died -= RemoveCustomer;
-            monster.GetComponent<Customer>().Purified -= OnPurified;
+        }
+
+        private void RemoveCustomer(Monster monster)
+        {
+            Customer customer = monster.GetComponent<Customer>();
+            customer.SeatedChanged -= ReleaseSlot;
+            if (!customer.Seated) ReleaseSlot();
+            customer.Purified -= OnPurified;
+            customer.Turned -= OnTurned;
             Destroy(monster.gameObject);
         }
     }

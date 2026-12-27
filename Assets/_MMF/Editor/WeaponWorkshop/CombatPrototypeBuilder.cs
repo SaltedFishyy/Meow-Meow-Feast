@@ -44,6 +44,10 @@ namespace MMF.Editor.WeaponWorkshop
             if (scene.path != Copy) throw new InvalidOperationException(scene.path);
             var roots = scene.GetRootGameObjects();
             var spawner = roots.SelectMany(go => go.GetComponentsInChildren<MonsterSpawner>()).Single();
+            spawner.enabled = true;
+            if (spawner.TryGetComponent<ZombieWaves>(out var waves)) UnityEngine.Object.DestroyImmediate(waves);
+            foreach (var notice in roots.SelectMany(go => go.GetComponentsInChildren<MMF.UI.WaveNotice>(true)))
+                UnityEngine.Object.DestroyImmediate(notice.gameObject);
             if (spawner.TryGetComponent<EnemyEncounter>(out _)) return;
             var truck = roots.SelectMany(go => go.GetComponentsInChildren<TruckArea>()).Single();
             var players = roots.SelectMany(go => go.GetComponentsInChildren<PlayerHealth>()).ToArray();

@@ -18,20 +18,24 @@ namespace MMF.Editor
         {
             ItemDefinition meat = AssetDatabase.LoadAssetAtPath<ItemDefinition>(Root + "/Data/Items/MonsterMeat.asset");
             ItemDefinition mushroom = AssetDatabase.LoadAssetAtPath<ItemDefinition>(Root + "/Data/Items/Mushroom.asset");
-            ItemDefinition friedMeat = PrototypeItems.LoadItem("FriedMonsterMeat", "煎怪肉", meat.Color * new Color(0.65f, 0.65f, 0.65f, 1f), feedsCustomer: true);
-            ItemDefinition friedMushroom = PrototypeItems.LoadItem("FriedMushroom", "煎蘑菇", mushroom.Color * new Color(0.65f, 0.65f, 0.65f, 1f), feedsCustomer: true);
+            ItemDefinition friedMeat = PrototypeItems.LoadItem("FriedMonsterMeat", "煎怪肉", meat.Color * new Color(0.65f, 0.65f, 0.65f, 1f), ItemDefinition.FoodKind.Main);
+            ItemDefinition friedMushroom = PrototypeItems.LoadItem("FriedMushroom", "煎蘑菇", mushroom.Color * new Color(0.65f, 0.65f, 0.65f, 1f), ItemDefinition.FoodKind.Snack);
             ItemDefinition burnt = PrototypeItems.LoadItem("Burnt", "焦土", new Color(0.15f, 0.08f, 0.04f));
             // Only set defaults on raw definitions; keep subsequent Inspector tuning.
             if (meat.FryingResult == null) SetReference(meat, "_fryingResult", friedMeat);
             if (mushroom.FryingResult == null) SetReference(mushroom, "_fryingResult", friedMushroom);
-            SpriteRenderer stationBody = CreateSprite("Frying Station", sprite, new Color(0.25f, 0.27f, 0.3f), 3);
-            stationBody.transform.position = (Vector3)truck.TopLeftCell(Vector2.one);
-            stationBody.gameObject.AddComponent<BoxCollider2D>().size = Vector2.one;
-            FryingStation station = stationBody.gameObject.AddComponent<FryingStation>();
+            const float height = 0.5f;
+            Color stationColor = new Color(0.25f, 0.27f, 0.3f);
+            GameObject root = new GameObject("Frying Station");
+            root.transform.position = (Vector3)truck.TopLeftCell(Vector2.one);
+            root.AddComponent<BoxCollider2D>().size = Vector2.one;
+            Sprite card = PrototypeFurniture.LoadCard("FryingStation", Vector2.one, height);
+            var visual = PrototypeFurniture.Create(root.transform, Vector2.one, height, card, stationColor);
+            FryingStation station = root.AddComponent<FryingStation>();
             SetReference(station, "_tuning", LoadOrCreateTuning<CookingTuning>("CookingTuning"));
             SetReference(station, "_truck", truck);
             SpriteRenderer food = CreateSprite("Pan Contents", sprite, Color.white, 4);
-            food.transform.SetParent(station.transform, false); food.transform.localScale = Vector3.one * 0.4f;
+            food.transform.SetParent(visual.Surface, false); food.transform.localScale = Vector3.one * 0.4f;
             food.enabled = false; SetReference(station, "_food", food); SetReference(station, "_burntItem", burnt);
 
             PlayerInteractor interactor = backpack.GetComponent<PlayerInteractor>();
@@ -42,13 +46,12 @@ namespace MMF.Editor
             SetReference(interactor, "_station", station); SetReference(interactor, "_truck", truck);
             var preview = new GameObject("Placement Preview").AddComponent<UnityEngine.Rendering.SortingGroup>();
             preview.sortingOrder = 1;
-            SpriteRenderer shadow = CreateSprite("Placement Shadow", stationBody.sprite,
-                new Color(stationBody.color.r, stationBody.color.g, stationBody.color.b, 0.5f), 0);
+            SpriteRenderer shadow = CreateSprite("Placement Shadow", sprite,
+                new Color(stationColor.r, stationColor.g, stationColor.b, 0.5f), 0);
             SpriteRenderer failure = CreateSprite("Placement Failure", LoadMark(false), Color.red, 1);
             shadow.transform.SetParent(preview.transform, false);
             failure.transform.SetParent(preview.transform, false);
             shadow.enabled = false; failure.enabled = false;
-            SetReference(interactor, "_stationRenderer", stationBody);
             SetReference(interactor, "_placementShadow", shadow);
             SetReference(interactor, "_placementFailure", failure);
             AssetDatabase.SaveAssets();

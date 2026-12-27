@@ -13,5 +13,9 @@ MonoBehaviour:
   m_Name: CustomerTuning
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.CustomerTuning
   _firstDelay: 15
-  _interval: 15
-  _maxCount: 3
+  _interval: 35
+  _maxCount: 2
+  _initialCount: 1
+  _snackSeconds: 30
+  _mainProgress: 40
+  _turnPerSecond: 0.15

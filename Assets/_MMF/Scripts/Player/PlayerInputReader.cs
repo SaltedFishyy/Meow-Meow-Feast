@@ -18,6 +18,8 @@ namespace MMF.Player
         private InputActionAsset _controlsInstance;
         private InputAction _moveAction;
         private PlayerMovement _movement;
+        private PlayerCarry _carry;
+        private PlayerServe _serve;
         private PlayerBackpack _backpack;
         private PlayerInteractor _interactor;
         private PlayerHarvest _harvest;
@@ -32,6 +34,8 @@ namespace MMF.Player
         private void Awake()
         {
             _movement = GetComponent<PlayerMovement>();
+            _carry = GetComponent<PlayerCarry>();
+            _serve = GetComponent<PlayerServe>();
             _backpack = GetComponent<PlayerBackpack>();
             _interactor = GetComponent<PlayerInteractor>();
             _harvest = GetComponent<PlayerHarvest>();
@@ -60,7 +64,15 @@ namespace MMF.Player
             var interact = _gameplay.FindAction("PlaceInPan", true);
             interact.performed += context =>
             {
-                if (_harvest == null || !_harvest.TryBegin()) _panDrag?.TryPlaceSelected();
+                if (_serve != null && _serve.TryServeSelected()) return;
+                if (_carry != null && _carry.TryInteract())
+                {
+                    if (_carry.Carrying) CancelSlotInput();
+                    return;
+                }
+                if (_harvest != null && _harvest.TryBegin()) return;
+                if (_serve != null && _serve.TryHandleTableFallback()) return;
+                _panDrag?.TryPlaceSelected();
             };
             interact.canceled += context => _harvest?.Cancel();
             _gameplay.FindAction("Drop", true).performed += context => { if (_interactor == null || _interactor.CanDrop) _backpack?.Drop(); };

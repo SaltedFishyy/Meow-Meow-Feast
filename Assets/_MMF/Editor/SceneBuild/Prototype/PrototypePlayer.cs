@@ -69,6 +69,8 @@ namespace MMF.Editor
             SetReference(backpack, "_heldIcon", icon);
             SetReference(backpack, "_failureSprite", PrototypeCooking.LoadMark(false));
             PlayerInteractor interactor = player.AddComponent<PlayerInteractor>();
+            PlayerCarry carry = player.AddComponent<PlayerCarry>();
+            SetReference(carry, "_tuning", LoadOrCreateTuning<CarryTuning>("CarryTuning"));
             PlayerThrow playerThrow = player.AddComponent<PlayerThrow>();
             SetReference(playerThrow, "_tuning", LoadOrCreateTuning<ThrowTuning>("ThrowTuning"));
             SetReference(playerThrow, "_backpack", backpack);

@@ -691,14 +691,14 @@ namespace MMF.Tests.Workshop
                 _executor = new SkillExecutor(this, controller);
                 _executor.Walls.Solids = truck.CombatWalls;
                 Assert.That(target.IsAlive, Is.True);
-                Assert.That(controller.Targets.Contains(target), Is.EqualTo(!inside));
+                Assert.That(controller.Targets.Contains(target), Is.True);
                 var skill = Load("Fork");
                 Assert.That(_executor.TryCast(skill, controller, origin + _aim, 1, SkillKind.SpecialAttack), Is.EqualTo(CastResult.Success));
                 controller.transform.position = inside ? outside : center;
-                Assert.That(controller.Targets.Contains(target), Is.EqualTo(inside));
+                Assert.That(controller.Targets.Contains(target), Is.False);
                 Tick(.4f);
-                Assert.That(deaths, Is.EqualTo(inside ? 0 : 1));
-                Assert.That(target.IsAlive, Is.EqualTo(inside));
+                Assert.That(deaths, Is.EqualTo(1));
+                Assert.That(target.IsAlive, Is.False);
             }
             finally
             {

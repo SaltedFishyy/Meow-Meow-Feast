@@ -2,10 +2,11 @@ using MMF.Core;
 using MMF.Combat;
 using MMF.Player;
 using MMF.Data;
+using MMF.Run;
 using MMF.Truck;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.UI;
+using MMF.UI;
 using static MMF.Editor.BuildAssets;
 using static MMF.Editor.BuildObjects;
 
@@ -13,8 +14,8 @@ namespace MMF.Editor
 {
     internal static class PrototypeMonsters
     {
-        internal static PurifyGoal CreateMonsters(Sprite sprite, TruckArea truck, PlayerBackpack player, MapBounds arena,
-            out MonsterSpawner spawner)
+        internal static RescueGoal CreateMonsters(Sprite sprite, TruckArea truck, PlayerBackpack player, MapBounds arena,
+            Transform camera, out ZombieWaves waves)
         {
             EnsureFolder(Root + "/Data/Monsters");
             string path = Root + "/Data/Monsters/CursedDumpling.asset";
@@ -26,8 +27,14 @@ namespace MMF.Editor
             }
             DropTable drops = LoadMonsterDrops();
             BackpackTuning backpackTuning = LoadOrCreateTuning<BackpackTuning>("BackpackTuning");
-            spawner = new GameObject("Monster Spawner").AddComponent<MonsterSpawner>();
+            MonsterSpawner spawner = new GameObject("Monster Spawner").AddComponent<MonsterSpawner>();
+            spawner.enabled = false;
             SetReference(spawner, "_definition", definition);
+            waves = spawner.gameObject.AddComponent<ZombieWaves>();
+            SetReference(waves, "_tuning", LoadOrCreateTuning<WaveTuning>("WaveTuning"));
+            SetReference(waves, "_map", arena);
+            SetReference(waves, "_player", player.transform);
+            SetReference(waves, "_definition", definition);
             SerializedObject truckData = new SerializedObject(truck);
             SerializedProperty doors = truckData.FindProperty("_doorBlockers");
             doors.arraySize = 2;
@@ -55,6 +62,15 @@ namespace MMF.Editor
             SerializedProperty points = spawnData.FindProperty("_spawnPoints");
             SerializedProperty monsters = spawnData.FindProperty("_monsters");
             points.arraySize = monsters.arraySize = positions.Length;
+            TurnedZombies zombies = spawner.gameObject.AddComponent<TurnedZombies>();
+            SetReference(zombies, "_truck", truck);
+            SetReference(zombies, "_player", playerCollider);
+            var zombieData = new SerializedObject(zombies);
+            SerializedProperty zombieDoors = zombieData.FindProperty("_doorBlockers");
+            zombieDoors.arraySize = blockers.arraySize;
+            for (int i = 0; i < blockers.arraySize; i++)
+                zombieDoors.GetArrayElementAtIndex(i).objectReferenceValue = blockers.GetArrayElementAtIndex(i).objectReferenceValue;
+            zombieData.ApplyModifiedPropertiesWithoutUndo();
             for (int i = 0; i < positions.Length; i++)
             {
                 Transform point = new GameObject("Monster Spawn " + i).transform;
@@ -70,17 +86,52 @@ namespace MMF.Editor
                 SerializedObject dropsData = new SerializedObject(dropsComponent);
                 dropsData.FindProperty("_size").floatValue = 0.4f;
                 dropsData.ApplyModifiedPropertiesWithoutUndo();
+                if (i == 0)
+                {
+                    Monster zombie = Object.Instantiate(monster, spawner.transform);
+                    zombie.name = "Turned Zombie Template";
+                    Object.DestroyImmediate(zombie.GetComponent<MonsterDrops>());
+                    zombie.gameObject.SetActive(false);
+                    CreateBinding(zombie, camera);
+                    SetReference(zombies, "_template", zombie);
+                    SetReference(waves, "_template", zombie);
+                }
+                monster.gameObject.SetActive(false);
                 points.GetArrayElementAtIndex(i).objectReferenceValue = point;
                 monsters.GetArrayElementAtIndex(i).objectReferenceValue = monster;
             }
             spawnData.ApplyModifiedPropertiesWithoutUndo();
-            PurifyGoal goal = CreateCustomers(sprite, truck, arena, truckHealth, playerHealth, playerCollider);
+            RescueGoal goal = CreateCustomers(sprite, truck, arena, truckHealth, playerHealth, playerCollider, zombies);
             AssetDatabase.SaveAssets();
             return goal;
         }
 
-        private static PurifyGoal CreateCustomers(Sprite sprite, TruckArea truck, MapBounds arena,
-            TruckHealth truckHealth, PlayerHealth playerHealth, Collider2D playerCollider)
+        private static void CreateBinding(Monster zombie, Transform camera)
+        {
+            var binding = zombie.gameObject.AddComponent<BoundZombie>();
+            SetReference(binding, "_tuning", LoadOrCreateTuning<DiningTuning>("DiningTuning"));
+            var prompt = new GameObject("Break Free Prompt").AddComponent<TextMesh>();
+            prompt.transform.SetParent(zombie.transform, false);
+            prompt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var renderer = prompt.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = prompt.font.material;
+            renderer.sortingOrder = 11;
+            prompt.anchor = TextAnchor.MiddleCenter;
+            prompt.alignment = TextAlignment.Center;
+            prompt.fontSize = 64;
+            prompt.characterSize = 0.1f;
+            prompt.color = new Color(1f, 0.48f, 0.05f);
+            prompt.text = "挣脱绳子！";
+            prompt.gameObject.SetActive(false);
+            var view = zombie.gameObject.AddComponent<BoundZombieView>();
+            SetReference(view, "_binding", binding);
+            SetReference(view, "_visual", zombie.GetComponentInChildren<UprightVisual>(true).Body.transform);
+            SetReference(view, "_camera", camera);
+            SetReference(view, "_prompt", prompt);
+        }
+
+        private static RescueGoal CreateCustomers(Sprite sprite, TruckArea truck, MapBounds arena,
+            TruckHealth truckHealth, PlayerHealth playerHealth, Collider2D playerCollider, TurnedZombies zombies)
         {
             string path = Root + "/Data/Monsters/Customer.asset";
             MonsterDefinition definition = AssetDatabase.LoadAssetAtPath<MonsterDefinition>(path);
@@ -95,56 +146,50 @@ namespace MMF.Editor
 
             CustomerSpawner spawner = new GameObject("Customer Spawner").AddComponent<CustomerSpawner>();
             Monster template = CreateMonster("Customer Template", sprite, definition, truck.transform.position,
-                truck, arena, truckHealth, playerHealth, playerCollider);
+                truck, arena, truckHealth, playerHealth, playerCollider, customer: true);
             template.gameObject.SetActive(false);
             template.transform.SetParent(spawner.transform, true);
             Customer customer = template.gameObject.AddComponent<Customer>();
 
-            Canvas icon = new GameObject("Hunger Icon", typeof(RectTransform)).AddComponent<Canvas>();
-            icon.renderMode = RenderMode.WorldSpace;
-            icon.sortingOrder = 3;
-            RectTransform iconRect = (RectTransform)icon.transform;
-            iconRect.SetParent(template.GetComponentInChildren<SpriteRenderer>(true).transform.parent, false);
-            iconRect.localPosition = new Vector3(0f, 0.72f, 0f);
-            iconRect.localScale = Vector3.one * 0.01f;
-            iconRect.sizeDelta = new Vector2(40f, 40f);
-            Text label = PrototypeHud.UiText("Hunger Label", iconRect, iconRect.sizeDelta, Vector2.zero, 32);
-            label.text = "饿";
-            if (!label.font.HasCharacter('饿'))
-            {
-                label.enabled = false;
-                SpriteRenderer square = CreateSprite("Hunger Square", sprite, Color.white, 3);
-                square.transform.SetParent(iconRect.parent, false);
-                square.transform.localPosition = iconRect.localPosition;
-                square.transform.localScale = Vector3.one * 0.25f;
-            }
+            Transform barRoot = new GameObject("Condition Bar").transform;
+            barRoot.SetParent(template.GetComponentInChildren<SpriteRenderer>(true).transform.parent, false);
+            // Toward the camera, so the truck wall behind a seat cannot hide the bar.
+            barRoot.localPosition = new Vector3(0f, 0.72f, -3f);
+            SpriteRenderer fill = CreateSprite("Fill", sprite, Color.white, 3);
+            fill.transform.SetParent(barRoot, false);
+            CustomerConditionBar bar = barRoot.gameObject.AddComponent<CustomerConditionBar>();
+            SetReference(bar, "_customer", customer);
+            SetReference(bar, "_fill", fill);
+            Vector2 size = new SerializedObject(bar).FindProperty("_size").vector2Value;
+            SpriteRenderer background = CreateSprite("Background", sprite, new Color(0.12f, 0.1f, 0.15f), 2);
+            background.transform.SetParent(barRoot, false);
+            background.transform.localScale = new Vector3(size.x, size.y, 1f);
 
             CustomerTuning tuning = LoadOrCreateTuning<CustomerTuning>("CustomerTuning");
 
+            CustomerStun stun = template.gameObject.AddComponent<CustomerStun>();
+            SetReference(stun, "_tuning", tuning);
+            CustomerStunView view = template.gameObject.AddComponent<CustomerStunView>();
+            SetReference(view, "_visual", template.GetComponentInChildren<SpriteRenderer>(true));
+            CustomerWander wander = template.gameObject.AddComponent<CustomerWander>();
+            SetReference(wander, "_tuning", tuning);
+            SetReference(wander, "_map", arena);
+            SetReference(wander, "_truck", truck);
+            SetReference(wander, "_definition", definition);
             SetReference(customer, "_tuning", tuning);
             SetReference(customer, "_definition", definition);
             SetReference(spawner, "_tuning", tuning);
             SetReference(spawner, "_template", customer);
-            SerializedObject spawnData = new SerializedObject(spawner);
-            SerializedProperty points = spawnData.FindProperty("_spawnPoints");
-            Vector2[] offsets = { new Vector2(-6f, -7.5f), new Vector2(6f, -7.5f) };
-            points.arraySize = offsets.Length;
-            for (int i = 0; i < offsets.Length; i++)
-            {
-                Transform point = new GameObject("Customer Spawn " + i).transform;
-                point.SetParent(spawner.transform, false);
-                point.position = truck.transform.position + (Vector3)offsets[i];
-                points.GetArrayElementAtIndex(i).objectReferenceValue = point;
-            }
-            spawnData.ApplyModifiedPropertiesWithoutUndo();
-            PurifyGoal goal = spawner.gameObject.AddComponent<PurifyGoal>();
+            SetReference(spawner, "_zombies", zombies);
+            RescueGoal goal = spawner.gameObject.AddComponent<RescueGoal>();
             SetReference(goal, "_spawner", spawner);
+            SetReference(goal, "_tuning", LoadOrCreateTuning<MissionTuning>("MissionTuning"));
             return goal;
         }
 
         private static Monster CreateMonster(string name, Sprite sprite, MonsterDefinition definition,
             Vector3 position, TruckArea truck, MapBounds arena, TruckHealth truckHealth,
-            PlayerHealth playerHealth, Collider2D playerCollider)
+            PlayerHealth playerHealth, Collider2D playerCollider, bool customer = false)
         {
             GameObject root = new GameObject(name);
             root.transform.position = position;
@@ -170,12 +215,11 @@ namespace MMF.Editor
             SetReference(attack, "_playerCollider", playerCollider);
             SetReference(attack, "_truck", truck);
             SetReference(attack, "_truckHealth", truckHealth);
+            if (customer) return monster;
             MonsterTruckRoutine truckRoutine = root.AddComponent<MonsterTruckRoutine>();
             SetReference(truckRoutine, "_definition", definition);
             SetReference(truckRoutine, "_truck", truck);
             SetReference(truckRoutine, "_map", arena);
-            SetReference(targeting, "_truckRoutine", truckRoutine);
-            SetReference(attack, "_truckRoutine", truckRoutine);
             return monster;
         }
 
@@ -208,7 +252,7 @@ namespace MMF.Editor
         private static ItemDefinition LoadMonsterPart(string id, string displayName, Color color)
         {
             Color friedColor = color * new Color(0.65f, 0.65f, 0.65f, 1f);
-            ItemDefinition fried = PrototypeItems.LoadItem("Fried" + id, "煎" + displayName, friedColor, feedsCustomer: true);
+            ItemDefinition fried = PrototypeItems.LoadItem("Fried" + id, "煎" + displayName, friedColor, ItemDefinition.FoodKind.Main);
             ConfigureMonsterPart(fried, "Fried" + id, "煎" + displayName, friedColor, null);
             ItemDefinition raw = PrototypeItems.LoadItem(id, displayName, color);
             ConfigureMonsterPart(raw, id, displayName, color, fried);

@@ -179,6 +179,7 @@ namespace MMF.Editor
             SetReference(customer, "_tuning", tuning);
             SetReference(spawner, "_tuning", tuning);
             PrototypeSpecies.Assign(spawner);
+            PrototypeClues.Attach(spawner, customer, tuning, barRoot, size);
             SetReference(spawner, "_template", customer);
             SetReference(spawner, "_zombies", zombies);
             RescueGoal goal = spawner.gameObject.AddComponent<RescueGoal>();

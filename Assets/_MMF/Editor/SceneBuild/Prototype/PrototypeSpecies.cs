@@ -26,6 +26,7 @@ namespace MMF.Editor
         private static SpeciesDefinition Load(string name, string label, Color color, bool rabbit)
         {
             Sprite sprite = LoadSprite(name, rabbit);
+            Sprite icon = PrototypeClues.PreferenceIcon(rabbit);
             const string folder = Root + "/Data/Species";
             string path = folder + "/" + name + ".asset";
             var existing = AssetDatabase.LoadAssetAtPath<SpeciesDefinition>(path);
@@ -33,6 +34,11 @@ namespace MMF.Editor
             if (existing != null)
             {
                 var saved = new SerializedObject(existing);
+                if (existing.KnownIcon == null)
+                {
+                    saved.FindProperty("_knownIcon").objectReferenceValue = icon;
+                    saved.ApplyModifiedPropertiesWithoutUndo();
+                }
                 var tags = saved.FindProperty("_favoriteTags");
                 if (tags.intValue == (int)DishDefinition.Tags.None)
                 {
@@ -49,6 +55,7 @@ namespace MMF.Editor
             data.FindProperty("_displayName").stringValue = label;
             data.FindProperty("_color").colorValue = color;
             data.FindProperty("_sprite").objectReferenceValue = sprite;
+            data.FindProperty("_knownIcon").objectReferenceValue = icon;
             data.FindProperty("_favoriteTags").intValue = (int)favorite;
             data.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.CreateAsset(species, path);

@@ -15,5 +15,6 @@ MonoBehaviour:
   _displayName: "\u732B\u65CF"
   _color: {r: 0.55, g: 0.8, b: 1, a: 1}
   _sprite: {fileID: 21300000, guid: 55bdb85985e0ea2439b37127b24824b6, type: 3}
+  _knownIcon: {fileID: 21300000, guid: 8b2afb8c55d568a4c9491f37a5097314, type: 3}
   _weight: 1
   _favoriteTags: 1

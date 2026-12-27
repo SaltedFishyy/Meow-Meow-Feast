@@ -17,6 +17,7 @@ namespace MMF.Data
 
         [SerializeField, TuningLabel("连着吃小食，每次效果剩多少（0.5 = 减半）"), Range(0f, 1f)] private float _snackRepeat = 0.5f;
         [SerializeField, TuningLabel("吃到喜欢的菜，效果乘几"), Min(0f)] private float _favoriteMultiplier = 1.5f;
+        [SerializeField, TuningLabel("爱心显示几秒"), Min(0f)] private float _heartSeconds = 1.5f;
         [SerializeField, TuningLabel("治愈后几秒消失"), Min(0f)] private float _purifySeconds = 1f;
 
         [SerializeField, TuningLabel("出现时的进度（0 变丧尸，100 治愈）"), Range(0f, 100f)] private float _startProgress = 50f;
@@ -39,6 +40,9 @@ namespace MMF.Data
 
         /// <summary>Scales both pause and progress for a favorite dish.</summary>
         public float FavoriteMultiplier => _favoriteMultiplier;
+
+        /// <summary>Seconds the favorite reaction remains visible.</summary>
+        public float HeartSeconds => _heartSeconds;
 
         /// <summary>Time from cure to disappearance, in seconds.</summary>
         public float PurifySeconds => _purifySeconds;

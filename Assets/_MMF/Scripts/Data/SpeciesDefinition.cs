@@ -9,12 +9,16 @@ namespace MMF.Data
         [SerializeField, TuningLabel("名字")] private string _displayName = "";
         [SerializeField, TuningLabel("颜色（下次出生生效）")] private Color _color = Color.white;
         [SerializeField, TuningLabel("样子（下次出生生效）")] private Sprite _sprite = null;
+        [SerializeField, TuningLabel("已经知道时的图标")] private Sprite _knownIcon = null;
         [SerializeField, TuningLabel("出现比重"), Min(0f)] private float _weight = 1f;
         [SerializeField, TuningLabel("喜欢的标签")] private DishDefinition.Tags _favoriteTags = DishDefinition.Tags.None;
 
         public string DisplayName => _displayName;
         public Color Color => _color;
         public Sprite Sprite => _sprite;
+
+        /// <summary>Preference shown once discovered this run.</summary>
+        public Sprite KnownIcon => _knownIcon;
 
         /// <summary>Whether the dish has at least one preferred tag.</summary>
         public bool Likes(DishDefinition dish) => dish != null && (_favoriteTags & dish.DishTags) != 0;

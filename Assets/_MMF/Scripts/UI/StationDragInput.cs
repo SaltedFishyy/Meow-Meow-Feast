@@ -180,8 +180,11 @@ namespace MMF.UI
 
         protected void OnDisable() => CancelDrag();
 
+        protected virtual void OnDragEnded() { }
+
         private void CancelDrag()
         {
+            if (_mouse != null) OnDragEnded();
             _mouse = null;
             _sourceItem = null;
             _dragView = null;

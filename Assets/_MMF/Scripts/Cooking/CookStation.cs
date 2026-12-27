@@ -14,6 +14,8 @@ namespace MMF.Cooking
         [SerializeField] private SpriteRenderer _food = null;
         [SerializeField] private CookingTuning _tuning = null;
         [SerializeField] private TruckArea _truck = null;
+        public enum StartCorner { TopLeft, BottomLeft }
+        [SerializeField] private StartCorner _startCorner = StartCorner.TopLeft;
         private FurnitureVisual _visual;
         private BoxCollider2D _collider;
         private ItemDefinition _displayedItem;
@@ -58,7 +60,11 @@ namespace MMF.Cooking
             return false;
         }
 
-        private void Start() { transform.position = _truck.TopLeftCell(Vector2.one); }
+        private void Start()
+        {
+            transform.position = _startCorner == StartCorner.BottomLeft
+                ? _truck.BottomLeftCell(Vector2.one) : _truck.TopLeftCell(Vector2.one);
+        }
         /// <summary>Checks the configured player-to-station distance.</summary>
         public bool InRange(Vector2 player) => InRange(player, out _);
         private bool InRange(Vector2 player, out float distanceSquared)

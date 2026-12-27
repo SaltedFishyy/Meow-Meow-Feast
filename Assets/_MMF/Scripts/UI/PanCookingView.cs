@@ -14,14 +14,9 @@ namespace MMF.UI
         [SerializeField] private RectTransform _progressRing = null;
         [SerializeField] private Image _progress = null;
         [SerializeField] private Text _flipHint = null;
-        [SerializeField] private Image[] _smoke = null;
         [SerializeField, Min(0f)] private float _pulseFrequency = 3f;
         [SerializeField, Range(0f, 1f)] private float _pulseAmount = 0.15f;
         [SerializeField] private Color _warningColor = Color.red;
-        [SerializeField] private Color _smokeColor = new Color(0.72f, 0.72f, 0.72f, 0.8f);
-        [SerializeField, Min(0f)] private float _smokeCyclesPerSecond = 1.2f;
-        [SerializeField] private Vector2 _smokeRise = new Vector2(0f, 100f);
-        [SerializeField] private float _smokeSpacing = 22f;
 
         private CookingState _state;
         private ItemDefinition _flippingItem;
@@ -99,24 +94,6 @@ namespace MMF.UI
             float height = flipping ? size * Mathf.Abs(1f - 2f * flipPhase) : size;
             FoodRect.localScale = new Vector3(size, height, 1f);
             Food.color = warning ? Color.Lerp(color, _warningColor, pulse) : color;
-        }
-
-        private void UpdateSmoke(bool warning, float elapsed)
-        {
-            for (int i = 0; i < _smoke.Length; i++)
-            {
-                Image particle = _smoke[i];
-                particle.enabled = warning;
-                if (!warning)
-                    continue;
-
-                float phase = Mathf.Repeat(elapsed * _smokeCyclesPerSecond + (float)i / _smoke.Length, 1f);
-                float x = (i - (_smoke.Length - 1) * 0.5f) * _smokeSpacing;
-                particle.rectTransform.anchoredPosition = new Vector2(x, 25f) + _smokeRise * phase;
-                Color color = _smokeColor;
-                color.a *= 1f - phase;
-                particle.color = color;
-            }
         }
     }
 }

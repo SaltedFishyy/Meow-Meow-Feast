@@ -68,11 +68,14 @@ namespace MMF.Truck
                 max.x <= rect.xMax + PlacementTolerance && max.y <= rect.yMax + PlacementTolerance;
         }
         /// <summary>Returns the top-left complete cell in the interior grid.</summary>
-        public Vector2 TopLeftCell(Vector2 cellSize)
+        public Vector2 TopLeftCell(Vector2 cellSize) => LeftCell(cellSize, true);
+        /// <summary>Returns the bottom-left complete cell in the interior grid.</summary>
+        public Vector2 BottomLeftCell(Vector2 cellSize) => LeftCell(cellSize, false);
+        private Vector2 LeftCell(Vector2 cellSize, bool top)
         {
             Rect rect = InteriorRect;
             return rect.min + new Vector2(cellSize.x * 0.5f,
-                (Mathf.Floor((rect.height + PlacementTolerance) / cellSize.y) - 0.5f) * cellSize.y);
+                (top ? Mathf.Floor((rect.height + PlacementTolerance) / cellSize.y) - 0.5f : 0.5f) * cellSize.y);
         }
         private void Awake() { RefreshLayout(); }
         /// <summary>Applies configured dimensions to the floor, walls and door blockers.</summary>

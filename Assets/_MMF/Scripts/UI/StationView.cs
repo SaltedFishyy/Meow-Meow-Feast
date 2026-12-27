@@ -19,6 +19,12 @@ namespace MMF.UI
         [SerializeField, Min(0.01f)] private float _worldSize = 3f;
         [SerializeField] private float _height = 2f;
 
+        [SerializeField] private Image[] _smoke = null;
+        [SerializeField] private Color _smokeColor = new Color(0.72f, 0.72f, 0.72f, 0.8f);
+        [SerializeField, Min(0f)] private float _smokeCyclesPerSecond = 1.2f;
+        [SerializeField] private Vector2 _smokeRise = new Vector2(0f, 100f);
+        [SerializeField] private float _smokeSpacing = 22f;
+
         private RectTransform _foodRect;
         private bool _screenSpace;
         private Camera _camera;
@@ -62,6 +68,24 @@ namespace MMF.UI
             if (_hitRect.gameObject.activeSelf != visible)
                 _hitRect.gameObject.SetActive(visible);
             return visible;
+        }
+
+        protected void UpdateSmoke(bool warning, float elapsed)
+        {
+            for (int i = 0; i < _smoke.Length; i++)
+            {
+                Image particle = _smoke[i];
+                particle.enabled = warning;
+                if (!warning)
+                    continue;
+
+                float phase = Mathf.Repeat(elapsed * _smokeCyclesPerSecond + (float)i / _smoke.Length, 1f);
+                float x = (i - (_smoke.Length - 1) * 0.5f) * _smokeSpacing;
+                particle.rectTransform.anchoredPosition = new Vector2(x, 25f) + _smokeRise * phase;
+                Color color = _smokeColor;
+                color.a *= 1f - phase;
+                particle.color = color;
+            }
         }
 
         protected void LateUpdate()

@@ -90,7 +90,6 @@ namespace MMF.Editor
 
             PlayerInputReader input = backpack.GetComponent<PlayerInputReader>();
             PanDragInput drag = backpack.gameObject.AddComponent<PanDragInput>();
-            SetReference(input, "_panDrag", drag);
             SetReference(drag, "_input", input);
             SetReference(drag, "_backpack", backpack);
             SetReference(drag, "_bar", backpackRow.parent.GetComponent<BackpackBar>());

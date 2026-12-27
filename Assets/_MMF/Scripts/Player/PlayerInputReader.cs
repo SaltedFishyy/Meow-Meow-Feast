@@ -13,8 +13,7 @@ namespace MMF.Player
     {
         [SerializeField] private InputActionAsset _controls = null;
 
-        [SerializeField] private PanDragInput _panDrag = null;
-
+        private StationDragInput[] _stationDrags;
         private InputActionAsset _controlsInstance;
         private InputAction _moveAction;
         private PlayerMovement _movement;
@@ -33,6 +32,7 @@ namespace MMF.Player
 
         private void Awake()
         {
+            _stationDrags = GetComponents<StationDragInput>();
             _movement = GetComponent<PlayerMovement>();
             _carry = GetComponent<PlayerCarry>();
             _serve = GetComponent<PlayerServe>();
@@ -72,7 +72,12 @@ namespace MMF.Player
                 }
                 if (_harvest != null && _harvest.TryBegin()) return;
                 if (_serve != null && _serve.TryHandleTableFallback()) return;
-                _panDrag?.TryPlaceSelected();
+                foreach (StationDragInput drag in _stationDrags)
+                {
+                    if (!drag.IsVisible) continue;
+                    drag.TryPlaceSelected();
+                    return;
+                }
             };
             interact.canceled += context => _harvest?.Cancel();
             _gameplay.FindAction("Drop", true).performed += context => { if (_interactor == null || _interactor.CanDrop) _backpack?.Drop(); };
@@ -97,8 +102,15 @@ namespace MMF.Player
             };
             _gameplay.FindAction("Lift", true).performed += context =>
             {
-                if (context.control.device is Mouse mouse && _panDrag != null && _panDrag.TryHandlePress(mouse))
-                { _weapon?.CancelBufferedAttack(); return; }
+                if (context.control.device is Mouse mouse)
+                {
+                    foreach (StationDragInput drag in _stationDrags)
+                    {
+                        if (!drag.TryHandlePress(mouse)) continue;
+                        _weapon?.CancelBufferedAttack();
+                        return;
+                    }
+                }
                 if (_throw != null && _throw.Charging) { _throw.Cancel(); return; }
                 if (_interactor == null || _interactor.Lift()) return;
                 if (_attack != null && TryGetMouseWorldPosition(out Vector2 worldPosition))

@@ -30,7 +30,7 @@ namespace MMF.Editor
             SetReference(scent, "_circle", circle);
         }
 
-        private static Sprite ScentSprite()
+        internal static Sprite ScentSprite()
         {
             const string path = Root + "/Art/Placeholder/ScentCircle.png";
             const int size = 512;

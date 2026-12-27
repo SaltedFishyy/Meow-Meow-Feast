@@ -152,6 +152,7 @@ namespace MMF.Editor
             TruckHealth health = truck.GetComponent<TruckHealth>();
             PlayerInputReader playerInput = backpack.GetComponent<PlayerInputReader>();
             PrototypeHud.CreateGameOverScreen(row.parent, health, playerInput, controls, goal);
+            PrototypeIndicators.Create(row, camera, truck.transform);
             SetReference(arena, "_backpackRow", row);
             Canvas.ForceUpdateCanvases();
             arena.RefreshLayout();

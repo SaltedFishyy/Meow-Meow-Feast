@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using MMF.Core;
 using MMF.Data;
 using UnityEngine;
@@ -25,6 +26,11 @@ namespace MMF.Combat
         private CustomerWander _wander;
         private int _activeCount;
         private float _elapsed;
+        private readonly List<(Customer customer, SpriteRenderer body)> _customers =
+            new List<(Customer, SpriteRenderer)>();
+
+        /// <summary>Live customers and their body sprites in spawn order, including passengers.</summary>
+        public IReadOnlyList<(Customer customer, SpriteRenderer body)> Customers => _customers;
 
         /// <summary>Raised only when a customer's purification finishes.</summary>
         public event System.Action CustomerPurified;
@@ -141,6 +147,7 @@ namespace MMF.Combat
             customer.Turned += OnTurned;
             customer.SeatedChanged += ReleaseSlot;
             _activeCount++;
+            _customers.Add((customer, customer.GetComponentInChildren<SpriteRenderer>(true)));
             customer.gameObject.SetActive(true);
             return customer;
         }
@@ -171,6 +178,12 @@ namespace MMF.Combat
         {
             Customer customer = monster.GetComponent<Customer>();
             customer.SeatedChanged -= ReleaseSlot;
+            for (int i = 0; i < _customers.Count; i++)
+            {
+                if (_customers[i].customer != customer) continue;
+                _customers.RemoveAt(i);
+                break;
+            }
             if (!customer.Seated) ReleaseSlot();
             customer.Purified -= OnPurified;
             customer.Turned -= OnTurned;

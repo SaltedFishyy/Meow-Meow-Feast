@@ -46,7 +46,7 @@ namespace MMF.Truck
         {
             return (Vector2)transform.position + Vector2.right * (front ? _size.x : -_size.x) * 0.5f;
         }
-        private const float PlacementTolerance = 0.0001f;
+        internal const float PlacementTolerance = 0.0001f;
         /// <summary>World rectangle bounded by the wall outer faces.</summary>
         public Rect ExteriorRect => new Rect((Vector2)transform.position - _size * 0.5f, _size);
         /// <summary>Interior rectangle bounded by the wall inner faces.</summary>
@@ -71,21 +71,17 @@ namespace MMF.Truck
         /// <summary>Checks for overlap with the first interior cell depth at either door.</summary>
         public bool BlocksDoor(Vector2 center, Vector2 size)
         {
-            Rect interior = InteriorRect;
-            Rect footprint = new Rect(center - size * 0.5f, size);
-            float left = transform.position.x - _doorWidth * 0.5f;
-            return footprint.Overlaps(new Rect(left, interior.yMin, _doorWidth, 1f)) ||
-                footprint.Overlaps(new Rect(left, interior.yMax - 1f, _doorWidth, 1f));
+            return BlocksDoor(InteriorRect, _doorWidth, new Rect(center - size * 0.5f, size));
         }
-        /// <summary>Returns the top-left complete cell in the interior grid.</summary>
-        public Vector2 TopLeftCell(Vector2 cellSize) => LeftCell(cellSize, true);
-        /// <summary>Returns the bottom-left complete cell in the interior grid.</summary>
-        public Vector2 BottomLeftCell(Vector2 cellSize) => LeftCell(cellSize, false);
-        private Vector2 LeftCell(Vector2 cellSize, bool top)
+
+        /// <summary>Opening width after applying the truck dimensions.</summary>
+        public float DoorWidth => _doorWidth;
+
+        internal static bool BlocksDoor(Rect interior, float doorWidth, Rect footprint)
         {
-            Rect rect = InteriorRect;
-            return rect.min + new Vector2(cellSize.x * 0.5f,
-                (top ? Mathf.Floor((rect.height + PlacementTolerance) / cellSize.y) - 0.5f : 0.5f) * cellSize.y);
+            float left = interior.center.x - doorWidth * 0.5f;
+            return footprint.Overlaps(new Rect(left, interior.yMin, doorWidth, 1f)) ||
+                footprint.Overlaps(new Rect(left, interior.yMax - 1f, doorWidth, 1f));
         }
         private void Awake() { RefreshLayout(); }
         /// <summary>Applies configured dimensions to the floor, walls and door blockers.</summary>

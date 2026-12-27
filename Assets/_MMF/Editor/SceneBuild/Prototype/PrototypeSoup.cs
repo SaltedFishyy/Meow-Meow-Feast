@@ -1,7 +1,6 @@
 using MMF.Cooking;
 using MMF.Data;
 using MMF.Player;
-using MMF.Truck;
 using MMF.UI;
 using UnityEditor;
 using UnityEngine;
@@ -12,11 +11,11 @@ namespace MMF.Editor
 {
     internal static class PrototypeSoup
     {
-        internal static void Create(Sprite sprite, PlayerBackpack backpack, TruckArea truck, RectTransform row, Camera camera)
+        internal static Transform Create(Sprite sprite, PlayerBackpack backpack, RectTransform row, Camera camera)
         {
             var burnt = AssetDatabase.LoadAssetAtPath<ItemDefinition>(Root + "/Data/Items/Burnt.asset");
-            var station = PrototypeCooking.CreateStation("Soup", sprite, truck, burnt,
-                new Color(0.08f, 0.72f, 0.67f), CookStation.StartCorner.BottomLeft);
+            var station = PrototypeCooking.CreateStation("Soup", sprite, burnt,
+                new Color(0.08f, 0.72f, 0.67f));
             var pot = station.gameObject.AddComponent<SoupPot>();
             SetReference(pot, "_station", station);
             SetReference(pot, "_tuning", LoadOrCreateTuning<SoupTuning>("SoupTuning"));
@@ -47,6 +46,7 @@ namespace MMF.Editor
                     SetReference(view, "_hint", hint);
                     SetReference(view, "_dish", dish);
                 });
+            return station.transform;
         }
     }
 }

@@ -12,10 +12,9 @@ namespace MMF.Editor
 {
     internal static class PrototypeSeats
     {
-        internal static void Create(Sprite sprite, PlayerCarry carry, TruckArea truck, Camera camera)
+        internal static TruckSeats Create(Sprite sprite, PlayerCarry carry, TruckArea truck, Camera camera)
         {
             var seats = truck.gameObject.AddComponent<TruckSeats>();
-            SetReference(seats, "_truck", truck);
             SetReference(seats, "_tuning", LoadOrCreateTuning<CarryTuning>("CarryTuning"));
             SetReference(carry, "_seats", seats);
             var table = new GameObject("Dining Table");
@@ -41,7 +40,7 @@ namespace MMF.Editor
                 items.GetArrayElementAtIndex(i).objectReferenceValue = body.AddComponent<TruckSeat>();
             }
             data.ApplyModifiedPropertiesWithoutUndo();
-            seats.RefreshLayout();
+            collider.size = Vector2.one * TruckSeats.TableSize;
             const float tableHeight = 0.5f;
             Sprite tableCard = PrototypeFurniture.LoadCard("DiningTable", collider.size, tableHeight, hasLegs: true);
             FurnitureVisual visual = PrototypeFurniture.Create(table.transform, collider.size, tableHeight, tableCard,
@@ -65,6 +64,7 @@ namespace MMF.Editor
             CreateMeal(sprite, dining, camera.transform, visual.Surface);
             for (int i = 0; i < seats.Seats.Count; i++)
                 CreateSeatMeal(sprite, dining, seats.Seats[i], i);
+            return seats;
         }
 
         private static void CreateSeatMeal(Sprite sprite, DiningTable table, TruckSeat seat, int index)

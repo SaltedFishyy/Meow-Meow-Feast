@@ -51,7 +51,7 @@ namespace MMF.Tests
         [TestCase(10, 3, 0)]
         [TestCase(8, 6, 0)]
         [TestCase(9, 6, 0)]
-        [TestCase(10, 6, 0)]
+        [TestCase(10, 6, 4)]
         [TestCase(11, 4, 0)]
         [TestCase(11, 5, 4)]
         [TestCase(12, 7, 4)]
@@ -63,13 +63,16 @@ namespace MMF.Tests
             var blocked = new List<Rect>
             {
                 new Rect(interior.xMin, interior.yMax - 1f, 1f, 1f),
-                new Rect(left, interior.yMin, doorWidth, interior.height)
+                new Rect(left, interior.yMin, doorWidth, 1f),
+                new Rect(left, interior.yMax - 1f, doorWidth, 1f),
+                new Rect(interior.center - Vector2.one * 0.5f, Vector2.one)
             };
-            bool fits = TruckSeats.TryPosition(interior, doorWidth, out Vector2 table);
-            Assert.AreEqual(expected == 4, fits);
-            if (!fits) return;
+            var layout = new TruckLayoutSolver(interior, doorWidth, new Vector2Int(8, 2),
+                Vector2Int.zero, new Vector2Int(0, 5));
+            Assert.AreEqual(expected == 4, layout.Table.HasValue);
+            if (!layout.Table.HasValue) return;
 
-            Assert.AreEqual(new Vector2(interior.xMax - 2f, interior.center.y), table);
+            Vector2 table = layout.TableCenter;
             CheckFootprint(new Rect(table - Vector2.one, Vector2.one * 2f));
             var directions = new[] { Vector2.up, Vector2.down, Vector2.left, Vector2.right };
             for (int i = 0; i < expected; i++)

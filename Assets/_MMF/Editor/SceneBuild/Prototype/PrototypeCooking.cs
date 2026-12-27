@@ -14,7 +14,7 @@ namespace MMF.Editor
 {
     internal static class PrototypeCooking
     {
-        internal static void CreateFrying(Sprite sprite, PlayerBackpack backpack, TruckArea truck, RectTransform backpackRow, Camera camera)
+        internal static Transform CreateFrying(Sprite sprite, PlayerBackpack backpack, TruckArea truck, RectTransform backpackRow, Camera camera)
         {
             ItemDefinition meat = AssetDatabase.LoadAssetAtPath<ItemDefinition>(Root + "/Data/Items/MonsterMeat.asset");
             ItemDefinition mushroom = AssetDatabase.LoadAssetAtPath<ItemDefinition>(Root + "/Data/Items/Mushroom.asset");
@@ -26,7 +26,7 @@ namespace MMF.Editor
             if (meat.FryingResult == null) SetReference(meat, "_fryingResult", friedMeat);
             if (mushroom.FryingResult == null) SetReference(mushroom, "_fryingResult", friedMushroom);
             Color stationColor = new Color(0.25f, 0.27f, 0.3f);
-            CookStation station = CreateStation("Frying", sprite, truck, burnt, stationColor, CookStation.StartCorner.TopLeft);
+            CookStation station = CreateStation("Frying", sprite, burnt, stationColor);
             PlayerInteractor interactor = backpack.GetComponent<PlayerInteractor>();
             PanCooking panCooking = station.gameObject.AddComponent<PanCooking>();
             SetReference(panCooking, "_station", station);
@@ -53,24 +53,19 @@ namespace MMF.Editor
             SetReference(interactor, "_placementShadow", shadow);
             SetReference(interactor, "_placementFailure", failure);
             AssetDatabase.SaveAssets();
+            return station.transform;
         }
 
-        internal static CookStation CreateStation(string name, Sprite sprite, TruckArea truck, ItemDefinition burnt,
-            Color stationColor, CookStation.StartCorner corner)
+        internal static CookStation CreateStation(string name, Sprite sprite, ItemDefinition burnt,
+            Color stationColor)
         {
             const float height = 0.5f;
             GameObject root = new GameObject(name + " Station");
-            root.transform.position = corner == CookStation.StartCorner.BottomLeft
-                ? truck.BottomLeftCell(Vector2.one) : truck.TopLeftCell(Vector2.one);
             root.AddComponent<BoxCollider2D>().size = Vector2.one;
             Sprite card = PrototypeFurniture.LoadCard(name + "Station", Vector2.one, height);
             var visual = PrototypeFurniture.Create(root.transform, Vector2.one, height, card, stationColor);
             CookStation station = root.AddComponent<CookStation>();
-            using var data = new SerializedObject(station);
-            data.FindProperty("_startCorner").enumValueIndex = (int)corner;
-            data.ApplyModifiedPropertiesWithoutUndo();
             SetReference(station, "_tuning", LoadOrCreateTuning<CookingTuning>("CookingTuning"));
-            SetReference(station, "_truck", truck);
             SpriteRenderer food = CreateSprite("Pan Contents", sprite, Color.white, 4);
             food.transform.SetParent(visual.Surface, false); food.transform.localScale = Vector3.one * 0.4f;
             food.enabled = false; SetReference(station, "_food", food); SetReference(station, "_burntItem", burnt);

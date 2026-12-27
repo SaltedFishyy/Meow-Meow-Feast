@@ -1,0 +1,93 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace MMF.Truck
+{
+    /// <summary>Resolves starting cells on the bottom-aligned interior grid.</summary>
+    public sealed class TruckLayoutSolver
+    {
+        private readonly Rect _interior;
+        private readonly float _doorWidth;
+        private readonly int _columns;
+        private readonly int _rows;
+        private readonly List<Rect> _occupied = new List<Rect>(7);
+
+        public Vector2Int? Table { get; }
+        public Vector2Int Frying { get; }
+        public Vector2Int Soup { get; }
+
+        /// <summary>Reserves the spawn area, then places dining furniture and both stations in order.</summary>
+        public TruckLayoutSolver(Rect interior, float doorWidth, Vector2Int table, Vector2Int frying, Vector2Int soup)
+        {
+            _interior = interior;
+            _doorWidth = doorWidth;
+            _columns = Mathf.FloorToInt(interior.width + TruckArea.PlacementTolerance);
+            _rows = Mathf.FloorToInt(interior.height + TruckArea.PlacementTolerance);
+            _occupied.Add(Box(interior.center, 1f));
+            Table = Find(table, true, false);
+            if (Table.HasValue)
+            {
+                _occupied.Add(Box(TableCenter, TruckSeats.TableSize));
+                for (int i = 0; i < 4; i++)
+                    _occupied.Add(Box(TruckSeats.SeatPosition(TableCenter, i), 1f));
+            }
+            Frying = Station(frying);
+            _occupied.Add(Box(CellCenter(Frying), 1f));
+            Soup = Station(soup);
+        }
+
+        /// <summary>World center of the table, or the truck center for hidden furniture.</summary>
+        public Vector2 TableCenter => Table.HasValue ? DiningCenter(Table.Value) : _interior.center;
+
+        /// <summary>Converts a left-to-right, top-to-bottom cell to world coordinates.</summary>
+        public Vector2 CellCenter(Vector2Int cell) =>
+            _interior.min + new Vector2(cell.x + 0.5f, _rows - cell.y - 0.5f);
+
+        private Vector2 DiningCenter(Vector2Int cell) => CellCenter(cell) + new Vector2(0.5f, -0.5f);
+
+        private Vector2Int Station(Vector2Int request) =>
+            Find(request, false, false) ?? Find(request, false, true).Value;
+
+        private Vector2Int? Find(Vector2Int request, bool dining, bool allowDoor)
+        {
+            Vector2Int? best = null;
+            long distance = long.MaxValue;
+            // Scan in tie-break order. Dining needs one seat beyond each side of the 2x2 table.
+            int first = dining ? 1 : 0;
+            int margin = dining ? 2 : 0;
+            for (int y = first; y < _rows - margin; y++)
+            for (int x = first; x < _columns - margin; x++)
+            {
+                long dx = (long)x - request.x, dy = (long)y - request.y;
+                long squared = dx * dx + dy * dy;
+                if (squared >= distance) continue;
+                var cell = new Vector2Int(x, y);
+                if (dining ? !FitsDining(DiningCenter(cell)) : !Free(Box(CellCenter(cell), 1f), allowDoor))
+                    continue;
+                if (squared == 0) return cell;
+                distance = squared;
+                best = cell;
+            }
+            return best;
+        }
+
+        private bool FitsDining(Vector2 center)
+        {
+            if (!Free(Box(center, TruckSeats.TableSize), false)) return false;
+            for (int i = 0; i < 4; i++)
+                if (!Free(Box(TruckSeats.SeatPosition(center, i), 1f), false)) return false;
+            return true;
+        }
+
+        private bool Free(Rect box, bool allowDoor)
+        {
+            if (!allowDoor && TruckArea.BlocksDoor(_interior, _doorWidth, box)) return false;
+            foreach (Rect other in _occupied)
+                if (box.Overlaps(other)) return false;
+            return true;
+        }
+
+        private static Rect Box(Vector2 center, float size) =>
+            new Rect(center - Vector2.one * (size * 0.5f), Vector2.one * size);
+    }
+}

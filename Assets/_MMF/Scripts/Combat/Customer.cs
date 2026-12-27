@@ -47,6 +47,9 @@ namespace MMF.Combat
         /// <summary>Raised when this customer turns into a zombie.</summary>
         public event Action<Monster> Turned;
 
+        /// <summary>Raised for an accepted favorite dish before it can trigger purification.</summary>
+        public event Action FavoriteEaten;
+
         /// <summary>Current progress for the overhead bar.</summary>
         public float Progress => _condition.Progress;
 
@@ -114,10 +117,16 @@ namespace MMF.Combat
         {
             if (!CanEat || dish == null) return;
 
+            bool favorite = Species != null && Species.Likes(dish);
+            float multiplier = favorite ? _tuning.FavoriteMultiplier : 1f;
+            float pause = dish.PauseSeconds * multiplier;
+            float gain = dish.ProgressGain * multiplier;
+            if (favorite) FavoriteEaten?.Invoke();
+
             if (dish.Kind == DishDefinition.DishKind.Snack)
-                _condition.EatSnack(dish.PauseSeconds, dish.ProgressGain, _tuning.SnackRepeat);
+                _condition.EatSnack(pause, gain, _tuning.SnackRepeat);
             else
-                _condition.EatMain(dish.ProgressGain, dish.PauseSeconds);
+                _condition.EatMain(gain, pause);
         }
 
         private void BeginPurification()

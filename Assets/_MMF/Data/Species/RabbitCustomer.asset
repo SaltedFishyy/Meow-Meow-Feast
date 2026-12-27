@@ -16,3 +16,4 @@ MonoBehaviour:
   _color: {r: 1, g: 0.72, b: 0.82, a: 1}
   _sprite: {fileID: 21300000, guid: ccdf14a8cbdb3f44e8acd9aaf9cc84c8, type: 3}
   _weight: 1
+  _favoriteTags: 2

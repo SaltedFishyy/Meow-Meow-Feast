@@ -29,7 +29,18 @@ namespace MMF.Editor
             const string folder = Root + "/Data/Species";
             string path = folder + "/" + name + ".asset";
             var existing = AssetDatabase.LoadAssetAtPath<SpeciesDefinition>(path);
-            if (existing != null) return existing;
+            var favorite = rabbit ? DishDefinition.Tags.Mushroom : DishDefinition.Tags.Meat;
+            if (existing != null)
+            {
+                var saved = new SerializedObject(existing);
+                var tags = saved.FindProperty("_favoriteTags");
+                if (tags.intValue == (int)DishDefinition.Tags.None)
+                {
+                    tags.intValue = (int)favorite;
+                    saved.ApplyModifiedPropertiesWithoutUndo();
+                }
+                return existing;
+            }
             if (File.Exists(path)) throw new IOException("Cannot load species: " + path);
 
             EnsureFolder(folder);
@@ -38,6 +49,7 @@ namespace MMF.Editor
             data.FindProperty("_displayName").stringValue = label;
             data.FindProperty("_color").colorValue = color;
             data.FindProperty("_sprite").objectReferenceValue = sprite;
+            data.FindProperty("_favoriteTags").intValue = (int)favorite;
             data.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.CreateAsset(species, path);
             return species;

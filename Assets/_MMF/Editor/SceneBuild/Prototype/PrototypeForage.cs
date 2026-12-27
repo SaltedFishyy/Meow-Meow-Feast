@@ -90,7 +90,7 @@ namespace MMF.Editor
             return table;
         }
 
-        internal static void CreateMushrooms(Sprite sprite)
+        internal static void CreateMushrooms(Sprite sprite, TruckArea truck)
         {
             var tuning = LoadOrCreateTuning<ForageTuning>("ForageTuning");
             var circle = AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath);
@@ -106,6 +106,7 @@ namespace MMF.Editor
                 var root = new GameObject(mushroom.name + " " + i);
                 root.transform.position = (Vector3)positions[i];
                 var spot = root.AddComponent<MushroomSpot>();
+                SetReference(spot, "_truck", truck);
                 SetReference(spot, "_mushroom", mushroom);
                 SetReference(spot, "_sprite", sprite);
                 SetReference(spot, "_circle", circle);

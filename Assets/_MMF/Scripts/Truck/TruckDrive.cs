@@ -13,6 +13,7 @@ namespace MMF.Truck
         [SerializeField] private LayerMask _obstacles = 0;
         private TruckArea _area;
         private TruckRiders _riders;
+        private TruckPush _push;
         private Vector2 _direction;
         private const float Gap = 0.015f; // Wider than the skin Box2D adds to casts.
 
@@ -23,6 +24,7 @@ namespace MMF.Truck
         {
             _area = GetComponent<TruckArea>();
             _riders = GetComponent<TruckRiders>();
+            _push = GetComponent<TruckPush>();
         }
 
         /// <summary>Requests proportional movement, or braking for zero input.</summary>
@@ -74,7 +76,9 @@ namespace MMF.Truck
             }
 
             transform.position += (Vector3)delta;
+            if (_push != null) _push.Collect(before, _area.ExteriorRect);
             _riders.Translate(before, delta);
+            if (_push != null) _push.Apply(_area.ExteriorRect, delta, map, _obstacles, _tuning.SideSlip);
             Physics2D.SyncTransforms();
         }
 

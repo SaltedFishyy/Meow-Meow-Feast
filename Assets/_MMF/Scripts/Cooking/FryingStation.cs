@@ -1,3 +1,4 @@
+using MMF.Core;
 using MMF.Data;
 using MMF.Truck;
 using UnityEngine;
@@ -11,6 +12,7 @@ namespace MMF.Cooking
         [SerializeField] private SpriteRenderer _food = null;
         [SerializeField] private CookingTuning _tuning = null;
         [SerializeField] private TruckArea _truck = null;
+        private FurnitureVisual _visual;
         private BoxCollider2D _collider;
         private ItemDefinition _displayedItem;
         private BoxCollider2D Collider
@@ -23,7 +25,11 @@ namespace MMF.Cooking
         }
         public ItemDefinition BurntItem => _burntItem;
         public Vector2 Size => Vector2.Scale(Collider.size, transform.lossyScale);
-        private void Awake() { _collider = GetComponent<BoxCollider2D>(); }
+        private void Awake()
+        {
+            _collider = GetComponent<BoxCollider2D>();
+            _visual = GetComponent<FurnitureVisual>();
+        }
         private void Start() { transform.position = _truck.TopLeftCell(Vector2.one); }
         /// <summary>Checks the configured player-to-station distance.</summary>
         public bool InRange(Vector2 player)
@@ -44,6 +50,10 @@ namespace MMF.Cooking
             if (item != null) _food.color = item.Color;
         }
         /// <summary>Removes collision while carried.</summary>
-        public void SetCarried(bool carried) { Collider.enabled = !carried; }
+        public void SetCarried(bool carried)
+        {
+            Collider.enabled = !carried;
+            if (_visual != null) _visual.SetShadowVisible(!carried);
+        }
     }
 }

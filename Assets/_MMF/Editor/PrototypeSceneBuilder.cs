@@ -61,6 +61,7 @@ namespace MMF.Editor
             }
 
             CameraTuning cameraTuning = LoadOrCreateTuning<CameraTuning>("CameraTuning");
+            WorldTuning world = LoadOrCreateTuning<WorldTuning>("WorldTuning");
             Camera camera = PrototypePlayer.CreateCamera(cameraTuning);
             Light2D light = new GameObject("Global Light 2D").AddComponent<Light2D>();
             light.lightType = Light2D.LightType.Global;
@@ -78,6 +79,7 @@ namespace MMF.Editor
             MapBounds arena = bounds.AddComponent<MapBounds>();
             SerializedObject arenaData = new SerializedObject(arena);
             arenaData.FindProperty("_tuning").objectReferenceValue = LoadOrCreateTuning<MapTuning>("MapTuning");
+            arenaData.FindProperty("_world").objectReferenceValue = world;
             arenaData.FindProperty("_camera").objectReferenceValue = camera;
             arenaData.FindProperty("_ground").objectReferenceValue = ground.transform;
             arenaData.FindProperty("_left").objectReferenceValue = left;
@@ -113,6 +115,7 @@ namespace MMF.Editor
             RescueGoal goal = PrototypeMonsters.CreateMonsters(sprite, truck, backpack, arena, camera.transform, out ZombieWaves waves);
             FollowCamera follow = camera.gameObject.AddComponent<FollowCamera>();
             SetReference(follow, "_tuning", cameraTuning);
+            SetReference(follow, "_world", world);
             SetReference(follow, "_target", backpack.transform);
             SetReference(follow, "_map", arena);
             SetReference(follow, "_truck", truck);

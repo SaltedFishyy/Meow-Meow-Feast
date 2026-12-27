@@ -7,6 +7,7 @@ namespace MMF.Core
     public sealed class MapBounds : MonoBehaviour
     {
         [SerializeField] private MapTuning _tuning = null;
+        [SerializeField] private WorldTuning _world = null;
         [SerializeField, Min(0.1f)] private float _wallThickness = 1f;
         [SerializeField] private Transform _ground = null;
         [SerializeField] private BoxCollider2D _left = null;
@@ -21,7 +22,8 @@ namespace MMF.Core
         {
             get
             {
-                Vector2 size = new Vector2(_tuning.Width, _tuning.Height);
+                Vector2 size = _world != null ? new Vector2(_world.Width, _world.Height)
+                    : new Vector2(_tuning.Width, _tuning.Height);
                 return new Rect((Vector2)transform.position - size * 0.5f, size);
             }
         }

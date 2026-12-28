@@ -46,6 +46,13 @@ namespace MMF.Editor
             SetReference(held, "_backpack", backpack);
             SetReference(held, "_font", font);
             canvasObject.AddComponent<BackpackPanel>();
+            var drag = backpack.gameObject.AddComponent<BackpackDragInput>();
+            var icon = UiRect("Backpack Drag Icon", canvasObject.transform, new Vector2(24f, 24f),
+                Vector2.zero).gameObject.AddComponent<Image>();
+            icon.raycastTarget = false;
+            icon.enabled = false;
+            SetReference(drag, "_grid", bar);
+            SetReference(drag, "_icon", icon);
             if (font == null || !font.HasCharacter('怪') || !font.HasCharacter('肉') ||
                 !font.HasCharacter('蘑') || !font.HasCharacter('菇') || !font.HasCharacter('空'))
                 Debug.LogError("Backpack font cannot display the required Chinese characters.");

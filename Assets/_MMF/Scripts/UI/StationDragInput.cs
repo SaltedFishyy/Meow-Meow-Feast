@@ -64,7 +64,7 @@ namespace MMF.UI
             if (!CanDrag || view == null) return false;
 
             Vector2 point = mouse.position.ReadValue();
-            int slot = _bar.SlotAtScreenPoint(point);
+            int slot = _input.HasPanel ? -1 : _bar.SlotAtScreenPoint(point);
             bool onPan = (view != _rightView || slot < 0) && !_input.OverPanel(point) &&
                 RectTransformUtility.RectangleContainsScreenPoint(view.HitRect, point, view.EventCamera);
             if (!onPan && slot < 0) return false;
@@ -93,11 +93,18 @@ namespace MMF.UI
         }
 
         /// <summary>Attempts to place one item from the selected slot for the visible station.</summary>
-        public void TryPlaceSelected()
+        public void TryPlaceSelected() => PlaceOne(_backpack.Model.SelectedSlot);
+
+        internal bool Contains(Vector2 point)
+        {
+            StationView view = VisibleView;
+            return view != null && RectTransformUtility.RectangleContainsScreenPoint(view.HitRect, point, view.EventCamera);
+        }
+
+        internal void PlaceOne(int slot)
         {
             if (!CanDrag) return;
 
-            int slot = _backpack.Model.SelectedSlot;
             ItemDefinition item = _backpack.ItemAt(slot);
             if (item != null && TryPlace(item))
                 _backpack.Model.TryTakeOne(slot, out _);
@@ -136,10 +143,7 @@ namespace MMF.UI
             CancelDrag();
             if (slot >= 0 && onPan)
             {
-                if (TryPlace(item))
-                    _backpack.Model.TryTakeOne(slot, out _);
-                else
-                    _backpack.ShowFailure();
+                PlaceOne(slot);
             }
             else if (slot < 0 && OverInventory(point))
             {

@@ -16,11 +16,15 @@ namespace MMF.Player
         public event System.Action BackpackToggled;
 
         internal BackpackPanel Panel { private get; set; }
+        internal bool HasPanel => Panel != null;
+        internal bool CanUseBackpack => isActiveAndEnabled && !Driving &&
+            (_health == null || !_health.IsDown) && (_carry == null || !_carry.Carrying);
         internal bool OverPanel(Vector2 point) => Panel != null && Panel.Contains(point);
 
         private InputAction _togglePanel;
         private PlayerHealth _health;
         private StationDragInput[] _stationDrags;
+        private BackpackDragInput _backpackDrag;
         private InputActionAsset _controlsInstance;
         private InputAction _moveAction;
         private PlayerMovement _movement;
@@ -45,6 +49,7 @@ namespace MMF.Player
         private void Awake()
         {
             _stationDrags = GetComponents<StationDragInput>();
+            _backpackDrag = GetComponent<BackpackDragInput>();
             _movement = GetComponent<PlayerMovement>();
             _driving = GetComponent<PlayerDriving>();
             _carry = GetComponent<PlayerCarry>();
@@ -108,7 +113,10 @@ namespace MMF.Player
                 }
             };
             interact.canceled += context => _harvest?.Cancel();
-            _gameplay.FindAction("Drop", true).performed += context => { if (!Driving && (_interactor == null || _interactor.CanDrop)) _backpack?.Drop(); };
+            _gameplay.FindAction("Drop", true).performed += context =>
+            {
+                if (_backpack != null) DropSlot(_backpack.Model.SelectedSlot);
+            };
             _gameplay.FindAction("Throw", true).performed += context =>
             {
                 if (Driving) return;
@@ -139,13 +147,19 @@ namespace MMF.Player
                 if (context.control.device is Mouse mouse)
                 {
                     _panelLeftPress = OverPanel(mouse.position.ReadValue());
+                    if (_panelLeftPress)
+                    {
+                        if (_throw != null && _throw.Charging) _throw.Cancel();
+                        _weapon?.CancelBufferedAttack();
+                        _backpackDrag?.Begin(mouse);
+                        return;
+                    }
                     foreach (StationDragInput drag in _stationDrags)
                     {
                         if (!drag.TryHandlePress(mouse)) continue;
                         _weapon?.CancelBufferedAttack();
                         return;
                     }
-                    if (_panelLeftPress) return;
                 }
                 if (_throw != null && _throw.Charging) { _throw.Cancel(); return; }
                 if (_interactor == null || _interactor.Lift()) return;
@@ -162,6 +176,11 @@ namespace MMF.Player
             };
             _moveAction.performed += OnMove;
             _moveAction.canceled += OnMove;
+        }
+
+        internal void DropSlot(int slot)
+        {
+            if (!Driving && (_interactor == null || _interactor.CanDrop)) _backpack.Drop(slot);
         }
 
         private void Start()
@@ -217,6 +236,7 @@ namespace MMF.Player
 
         private void OnDisable()
         {
+            _backpackDrag?.Cancel();
             _driving?.Exit();
             _harvest?.Cancel();
             CancelSlotInput();

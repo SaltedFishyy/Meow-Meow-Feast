@@ -94,10 +94,10 @@ namespace MMF.Player
             return false;
         }
         /// <summary>Drops one item at the player position with a pickup cooldown.</summary>
-        public void Drop()
+        public void Drop(int slot)
         {
-            ItemDefinition item = ItemAt(Model.SelectedSlot);
-            if (item == null || !Model.TryDrop(out _)) return;
+            ItemDefinition item = ItemAt(slot);
+            if (item == null || !Model.TryTakeOne(slot, out _)) return;
             DropItem(item);
         }
         private int StackLimitFor(ItemDefinition item) =>

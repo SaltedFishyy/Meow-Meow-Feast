@@ -12,12 +12,16 @@ namespace MMF.Player
         private PlayerBackpack _backpack;
         private PlayerInteractor _interactor;
         private PlayerHealth _health;
+        private SpriteRenderer _tableCard;
+        private Camera _camera;
 
         private void Awake()
         {
             _backpack = GetComponent<PlayerBackpack>();
             _interactor = GetComponent<PlayerInteractor>();
             _health = GetComponent<PlayerHealth>();
+            _camera = Camera.main;
+            _tableCard = _table.GetComponent<MMF.Core.FurnitureVisual>().Surface.parent.GetComponentInChildren<SpriteRenderer>();
         }
 
         // CanDrop excludes both carried customers and lifted stations.
@@ -30,10 +34,20 @@ namespace MMF.Player
         /// <summary>World position of the serving target.</summary>
         public Vector3 TablePosition => _table.transform.position;
 
-        internal bool TryServeSelected()
+        internal bool OverTable(Vector2 point)
+        {
+            if (!_tableCard.isVisible || !_tableCard.enabled) return false;
+            Transform card = _tableCard.transform;
+            Vector3 screen = _camera.WorldToScreenPoint(card.position);
+            Vector2 local = card.InverseTransformPoint(_camera.ScreenToWorldPoint(new Vector3(point.x, point.y, screen.z)));
+            return _tableCard.sprite.bounds.Contains(local);
+        }
+
+        internal bool TryServeSelected() => TryServe(_backpack.Model.SelectedSlot);
+
+        internal bool TryServe(int slot)
         {
             if (!AtTable) return false;
-            int slot = _backpack.Model.SelectedSlot;
             var item = _backpack.ItemAt(slot);
             if (item == null || item.Dish == null) return false;
 

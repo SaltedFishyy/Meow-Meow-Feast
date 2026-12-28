@@ -54,6 +54,18 @@ namespace MMF.Editor
                 species.GetArrayElementAtIndex(i).objectReferenceValue =
                     keys.GetArrayElementAtIndex(i).FindPropertyRelative("Species").objectReferenceValue;
             display.ApplyModifiedPropertiesWithoutUndo();
+
+            var wave = canvas.Find("Truck Health Bar/Mission Progress/Wave Notice");
+            var label = PrototypeHud.UiText("Recipe Notice", wave, new Vector2(360f, 36f), new Vector2(0f, -8f), 24);
+            var rect = label.rectTransform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            label.resizeTextForBestFit = true;
+            label.resizeTextMaxSize = label.fontSize;
+            var notice = label.gameObject.AddComponent<RecipeNotice>();
+            SetReference(notice, "_book", book);
+            SetReference(notice, "_health", health);
+            SetReference(notice, "_goal", goal);
         }
 
         private static ItemDefinition Ingredient(string name) =>

@@ -21,6 +21,8 @@ namespace MMF.UI
 
         private Font _font;
         private RectTransform _panel;
+        private const float FlashSeconds = 0.5f;
+        private readonly Dictionary<ItemDefinition, float> _flashUntil = new();
 
         private void Awake() => _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
@@ -62,10 +64,15 @@ namespace MMF.UI
             _book.Discovered -= OnDiscovery;
             _book.FavoriteRecorded -= OnFavorite;
             _book.Cleared -= Draw;
+            _flashUntil.Clear();
             RemovePanel();
         }
 
-        private void OnDiscovery(ItemDefinition item) => Draw();
+        private void OnDiscovery(ItemDefinition item)
+        {
+            _flashUntil[item] = Time.time + FlashSeconds;
+            Draw();
+        }
         private void OnFavorite(ItemDefinition item, SpeciesDefinition species) => Draw();
 
         private void RemovePanel()
@@ -101,6 +108,14 @@ namespace MMF.UI
                 Label(row, "？？？", 0.04f, 0.5f, 0.96f, 0.88f, 22);
                 Label(row, Hint(entry.Pot, entry.Ingredients.Count, entry.IsStew), 0.04f, 0.1f, 0.96f, 0.5f, 18);
                 return;
+            }
+
+            if (_flashUntil.TryGetValue(entry.Result, out float end) && end > Time.time)
+            {
+                float remaining = end - Time.time;
+                var flash = Paint(Rect("Flash", row, 0f, 0f, 1f, 1f), new Color(1f, 0.84f, 0.4f, 0.45f));
+                flash.canvasRenderer.SetAlpha(remaining / FlashSeconds);
+                flash.CrossFadeAlpha(0f, remaining, false);
             }
 
             var dish = entry.Result.Dish;

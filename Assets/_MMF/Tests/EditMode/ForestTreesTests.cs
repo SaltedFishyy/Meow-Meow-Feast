@@ -4,6 +4,7 @@ using MMF.Combat;
 using MMF.Core;
 using MMF.Data;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace MMF.Tests.EditMode
@@ -16,6 +17,62 @@ namespace MMF.Tests.EditMode
         {
             r.min, new Vector2(r.xMax, r.yMin), r.max, new Vector2(r.xMin, r.yMax)
         });
+
+        [Test]
+        public void PreviewPlacementsMatchEverySpawnedBody()
+        {
+            var root = new GameObject("Forest test");
+            var layout = ScriptableObject.CreateInstance<WorldLayout>();
+            var world = ScriptableObject.CreateInstance<WorldTuning>();
+            var tuning = ScriptableObject.CreateInstance<ForestTuning>();
+            var sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 2, 2), Vector2.one * .5f, 2);
+            try
+            {
+                var map = root.AddComponent<MapBounds>();
+                var zones = root.AddComponent<WorldZones>();
+                var trees = new GameObject("Trees").AddComponent<ForestTrees>();
+                trees.transform.SetParent(root.transform, false);
+                Set(map, "_world", world);
+                Set(zones, "_map", map);
+                Set(zones, "_layout", layout);
+                Set(trees, "_zones", zones);
+                Set(trees, "_tuning", tuning);
+                Set(trees, "_tree", sprite);
+                Set(trees, "_circle", sprite);
+                typeof(ForestTrees).GetMethod("Start", System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.NonPublic).Invoke(trees, null);
+
+                var boxes = ForestLayout.Build(zones.Forests, map.WorldRect, tuning, tuning.Seed);
+                var random = new System.Random(tuning.Seed);
+                int index = 0;
+                foreach (var box in boxes)
+                    foreach (var placement in trees.Fill(box, random))
+                    {
+                        var body = trees.Bodies[index++];
+                        Assert.AreSame(placement.sprite, body.sprite);
+                        Assert.AreEqual(Vector3.one * placement.scale, body.transform.localScale);
+                        var feet = body.transform.parent.parent.position;
+                        Assert.Less(Vector2.Distance(placement.position, feet), .00001f);
+                    }
+                Assert.Greater(index, 0);
+                Assert.AreEqual(trees.Bodies.Count, index);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                Object.DestroyImmediate(sprite);
+                Object.DestroyImmediate(tuning);
+                Object.DestroyImmediate(world);
+                Object.DestroyImmediate(layout);
+            }
+
+            static void Set(Component component, string field, Object value)
+            {
+                using var data = new SerializedObject(component);
+                data.FindProperty(field).objectReferenceValue = value;
+                data.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
 
         [Test]
         public void ForestsSharePathsAndRespectOutlines()

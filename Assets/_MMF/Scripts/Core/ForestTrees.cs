@@ -30,12 +30,21 @@ namespace MMF.Core
                 root.transform.SetParent(transform, false);
                 root.transform.position = box.center;
                 root.AddComponent<BoxCollider2D>().size = box.size;
-                Fill(root.transform, box, random);
+                foreach (var (position, scale, sprite) in Fill(box, random))
+                {
+                    var tree = new GameObject("Tree").transform;
+                    tree.SetParent(root.transform, false);
+                    tree.position = position;
+                    var body = UprightVisual.Create(tree, "Tree Body", sprite, Color.white, _circle);
+                    _bodies.Add(body);
+                    body.transform.localScale = Vector3.one * scale;
+                }
             }
             Thickets = boxes.AsReadOnly();
         }
 
-        private void Fill(Transform root, Rect box, System.Random random)
+        /// <summary>Enumerate in box order with one seeded random stream for the whole forest.</summary>
+        public IEnumerable<(Vector2 position, float scale, Sprite sprite)> Fill(Rect box, System.Random random)
         {
             bool single = box.size == _tuning.SingleSize;
             int columns = single ? 1 : Mathf.Max(1, Mathf.RoundToInt(box.width / _tuning.Spacing));
@@ -45,13 +54,8 @@ namespace MMF.Core
                 for (int y = 0; y < rows; y++)
                 {
                     Vector2 offset = single ? Vector2.one * 0.5f : new Vector2(x + Jitter(random), y + Jitter(random));
-                    var tree = new GameObject("Tree").transform;
-                    tree.SetParent(root, false);
-                    tree.position = box.min + Vector2.Scale(cell, offset);
-                    var body = UprightVisual.Create(tree, "Tree Body", _tree, Color.white, _circle);
-                    _bodies.Add(body);
                     float height = _tuning.Height * Mathf.Lerp(0.9f, 1.1f, (float)random.NextDouble());
-                    body.transform.localScale = Vector3.one * (height / _tree.bounds.size.y);
+                    yield return (box.min + Vector2.Scale(cell, offset), height / _tree.bounds.size.y, _tree);
                 }
         }
 

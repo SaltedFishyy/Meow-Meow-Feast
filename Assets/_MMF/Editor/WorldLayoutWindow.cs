@@ -11,12 +11,18 @@ namespace MMF.Editor
         private RegionGround _ground;
         private MapBounds _map;
         private WorldLayoutEditing _editing;
+        private WorldLayoutPreview _preview;
+        [SerializeField] private bool _showPreview = true;
+        private static event System.Action<ScriptableObject> _tuningChanged;
+
         private Vector2 _scroll;
         private string _message;
         internal WorldLayout Layout { get; private set; }
         internal int Selected { get; private set; } = -1;
         internal RegionShape[] Shapes { get; private set; }
         internal Rect Map => _map.WorldRect;
+
+        internal static void TuningChanged(ScriptableObject asset) => _tuningChanged?.Invoke(asset);
 
         [MenuItem("MMF/画地图")]
         private static void Open() => GetWindow<WorldLayoutWindow>("画地图");
@@ -25,7 +31,9 @@ namespace MMF.Editor
         {
             _editing = new WorldLayoutEditing(this);
             SceneView.duringSceneGui += DrawScene;
-            Undo.undoRedoEvent += AfterUndo;
+            WorldLayoutEdits.UndoFinished += AfterUndo;
+            _tuningChanged += OnTuningChanged;
+            UnityEditor.SceneManagement.EditorSceneManager.activeSceneChangedInEditMode += SceneChanged;
             EditorApplication.playModeStateChanged += PlayChanged;
             Bind();
         }
@@ -33,13 +41,22 @@ namespace MMF.Editor
         private void OnDisable()
         {
             SceneView.duringSceneGui -= DrawScene;
-            Undo.undoRedoEvent -= AfterUndo;
+            WorldLayoutEdits.UndoFinished -= AfterUndo;
+            _tuningChanged -= OnTuningChanged;
+            UnityEditor.SceneManagement.EditorSceneManager.activeSceneChangedInEditMode -= SceneChanged;
+            _preview?.Clear();
             EditorApplication.playModeStateChanged -= PlayChanged;
             _editing.Cancel();
             SceneView.RepaintAll();
         }
 
-        private void PlayChanged(PlayModeStateChange state) => Bind();
+        private void SceneChanged(UnityEngine.SceneManagement.Scene previous, UnityEngine.SceneManagement.Scene next) => Bind();
+
+        private void PlayChanged(PlayModeStateChange state)
+        {
+            if (state == PlayModeStateChange.ExitingEditMode || state == PlayModeStateChange.EnteredEditMode)
+                Bind();
+        }
         private void OnHierarchyChange()
         {
             if (!_ground || !_ground.isActiveAndEnabled || !_map) Bind();
@@ -51,19 +68,23 @@ namespace MMF.Editor
         private void Bind()
         {
             Select(-1);
+            _preview?.Clear();
+            _preview = null;
             _ground = null;
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             Layout = AssetDatabase.LoadAssetAtPath<WorldLayout>(WorldLayoutEdits.Path);
             if (!Layout) return;
             foreach (var ground in FindObjectsByType<RegionGround>())
             {
-                if (!ground.isActiveAndEnabled) continue;
+                if (!ground.isActiveAndEnabled || ground.gameObject.scene != UnityEngine.SceneManagement.SceneManager.GetActiveScene()) continue;
                 using var zones = new SerializedObject(ground.GetComponent<WorldZones>());
                 if (zones.FindProperty("_layout").objectReferenceValue != Layout) continue;
                 _map = zones.FindProperty("_map").objectReferenceValue as MapBounds;
                 if (!_map) continue;
                 _ground = ground;
+                _preview = new WorldLayoutPreview(ground.GetComponent<WorldZones>());
                 ReadShapes();
+                RefreshPreview();
                 break;
             }
         }
@@ -77,14 +98,39 @@ namespace MMF.Editor
 
         private void DrawScene(SceneView view)
         {
-            if (Ready) _editing.Draw(view);
+            if (!Ready) return;
+            var previous = Handles.zTest;
+            try
+            {
+                Handles.zTest = UnityEngine.Rendering.CompareFunction.Always;
+                _preview.Draw();
+                _editing.Draw(view);
+            }
+            finally { Handles.zTest = previous; }
         }
 
-        private void AfterUndo(in UndoRedoInfo info)
+        private void OnTuningChanged(ScriptableObject asset)
         {
-            if (info.undoName != WorldLayoutEdits.UndoName || !Layout) return;
-            WorldLayoutEdits.Save(Layout);
-            if (Ready) Changed(Selected < Layout.Regions.Count ? Selected : -1);
+            if (Ready && _preview.Uses(asset)) RefreshPreview();
+        }
+
+        private void RefreshPreview()
+        {
+            if (_showPreview) _preview.Build(Map);
+            else _preview.Clear();
+            Repaint();
+            SceneView.RepaintAll();
+        }
+
+        private void AfterUndo(bool layoutChanged)
+        {
+            if (!Ready) return;
+            if (layoutChanged)
+            {
+                ReadShapes();
+                Select(Selected < Layout.Regions.Count ? Selected : -1);
+            }
+            RefreshPreview();
         }
 
         internal void Select(int index)
@@ -100,6 +146,7 @@ namespace MMF.Editor
         {
             ReadShapes();
             _ground.ReloadLayout();
+            RefreshPreview();
             Select(index);
         }
 
@@ -132,6 +179,10 @@ namespace MMF.Editor
             }
 
             var view = SceneView.lastActiveSceneView;
+            EditorGUI.BeginChangeCheck();
+            _showPreview = EditorGUILayout.ToggleLeft("显示树和蘑菇点", _showPreview);
+            if (EditorGUI.EndChangeCheck()) RefreshPreview();
+            EditorGUILayout.LabelField($"圆点是会长蘑菇的地方，同时只长 {_preview.MushroomCount} 个", EditorStyles.miniLabel);
             if (GUILayout.Button("看全图"))
             {
                 if (!view) view = GetWindow<SceneView>();

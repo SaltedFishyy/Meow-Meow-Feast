@@ -8,10 +8,35 @@ using UnityEngine;
 namespace MMF.Editor
 {
     /// <summary>Validates and commits one complete layout operation at a time.</summary>
+    [InitializeOnLoad]
     public static class WorldLayoutEdits
     {
-        internal const string UndoName = "画地图";
+        private const string UndoName = "画地图";
+        internal static event Action<bool> UndoFinished;
         internal const string Path = "Assets/_MMF/Data/WorldLayout.asset";
+
+        static WorldLayoutEdits() => Undo.undoRedoEvent += AfterUndo;
+
+        private static void AfterUndo(in UndoRedoInfo info)
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (info.undoName != UndoName)
+            {
+                UndoFinished?.Invoke(false);
+                return;
+            }
+            var layout = AssetDatabase.LoadAssetAtPath<WorldLayout>(Path);
+            if (!layout) return;
+            Save(layout);
+            foreach (var ground in UnityEngine.Object.FindObjectsByType<RegionGround>())
+            {
+                if (!ground.isActiveAndEnabled) continue;
+                using var zones = new SerializedObject(ground.GetComponent<WorldZones>());
+                if (zones.FindProperty("_layout").objectReferenceValue == layout) ground.ReloadLayout();
+            }
+            UndoFinished?.Invoke(true);
+            SceneView.RepaintAll();
+        }
 
         /// <summary>Add a six-point oval in map-relative coordinates.</summary>
         public static int Add(WorldLayout layout, WorldLayout.Kind kind, Vector2 center)
@@ -90,7 +115,7 @@ namespace MMF.Editor
             Save(layout);
         }
 
-        internal static void Save(WorldLayout layout)
+        private static void Save(WorldLayout layout)
         {
             if (!AssetDatabase.Contains(layout)) return;
             EditorUtility.SetDirty(layout);

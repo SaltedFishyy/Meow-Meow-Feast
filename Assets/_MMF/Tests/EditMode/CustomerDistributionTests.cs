@@ -23,6 +23,35 @@ namespace MMF.Tests
             Assert.AreEqual(CustomerWander.Area.Everywhere, CustomerSpawner.PickArea(home, 1f, 1f));
         }
 
+        [Test]
+        public void EdgeChanceIncludesBothRandomEndpoints()
+        {
+            Assert.IsFalse(CustomerSpawner.PreferEdge(0f, 0f));
+            Assert.IsTrue(CustomerSpawner.PreferEdge(1f, 1f));
+            Assert.IsTrue(CustomerSpawner.PreferEdge(0.7f, 0.69f));
+            Assert.IsFalse(CustomerSpawner.PreferEdge(0.7f, 0.7f));
+        }
+
+        [TestCase(4f, 10f, true)]
+        [TestCase(10f, 16f, true)]
+        [TestCase(5f, 10f, false)]
+        [TestCase(-1f, 10f, false)]
+        public void HomeEdgeMustBeInsideSelectedPatch(float x, float y, bool expected)
+        {
+            Assert.AreEqual(expected, CustomerSpawner.IsNearEdge(new Vector2(x, y),
+                new Rect(0, 0, 20, 20), System.Array.Empty<Rect>(), 4f));
+        }
+
+        [TestCase(7f, 6f, true)]
+        [TestCase(7f, 6.1f, false)]
+        [TestCase(1f, 3f, false)]
+        [TestCase(13f, 5f, false)]
+        public void RoadsideExcludesEveryRoadAndUsesCornerDistance(float x, float y, bool expected)
+        {
+            var roads = new[] { new Rect(0, 0, 10, 2), new Rect(0, 0, 2, 10) };
+            Assert.AreEqual(expected, CustomerSpawner.IsNearEdge(new Vector2(x, y), null, roads, 4f));
+        }
+
         [TestCase(-60f)]
         [TestCase(0f)]
         public void OpeningBatchClearsTruckAndNeighbours(float left)

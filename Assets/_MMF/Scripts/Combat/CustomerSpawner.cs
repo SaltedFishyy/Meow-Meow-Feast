@@ -21,6 +21,9 @@ namespace MMF.Combat
         private Sprite _defaultSprite;
         private Vector2 _bodySize;
         private Vector2? _fallback;
+        private Vector2? _ordinaryPoint;
+        private bool _preferEdge;
+        private Rect? _homePatch;
         private System.Func<Vector2, bool> _accept;
         private int Limit => _world == null ? _tuning.MaxCount : _world.MaxCount;
         private CustomerWander _wander;
@@ -98,6 +101,29 @@ namespace MMF.Combat
         public static CustomerWander.Area PickArea(CustomerWander.Area home, float chance, float sample) =>
             chance >= 1f || sample < chance ? CustomerWander.Area.Everywhere : home;
 
+        /// <summary>Rolls once per customer, including the upper endpoint of Random.value.</summary>
+        public static bool PreferEdge(float chance, float sample) => chance >= 1f || sample < chance;
+
+        /// <summary>Checks the inner edge of a home patch or the outside of the road network.</summary>
+        public static bool IsNearEdge(Vector2 point, Rect? home, IReadOnlyList<Rect> roads, float distance)
+        {
+            if (home is Rect patch)
+                return patch.Contains(point) &&
+                    (point.x - patch.xMin <= distance || patch.xMax - point.x <= distance ||
+                     point.y - patch.yMin <= distance || patch.yMax - point.y <= distance);
+
+            bool nearby = false;
+            for (int i = 0; i < roads.Count; i++)
+            {
+                Rect road = roads[i];
+                if (road.Contains(point)) return false;
+                var closest = new Vector2(Mathf.Clamp(point.x, road.xMin, road.xMax),
+                    Mathf.Clamp(point.y, road.yMin, road.yMax));
+                if ((point - closest).sqrMagnitude <= distance * distance) nearby = true;
+            }
+            return nearby;
+        }
+
         private bool TrySpawnWorld(out Vector2 position)
         {
             SpeciesDefinition species = SpeciesDefinition.Pick(_species, Random.value);
@@ -112,11 +138,20 @@ namespace MMF.Combat
             Sprite sprite = species.Sprite != null ? species.Sprite : _defaultSprite;
             _bodySize = sprite.bounds.size * _wander.BodySize;
             _fallback = null;
+            _ordinaryPoint = null;
+            _preferEdge = PreferEdge(_world.EdgeChance, Random.value);
+            _homePatch = area switch
+            {
+                CustomerWander.Area.Forest => _zones.Forests[patch],
+                CustomerWander.Area.Grass => _zones.Grasslands[patch],
+                _ => null
+            };
             Physics2D.SyncTransforms();
             if (!_wander.TryPickPoint(_world.TruckDistance, _accept, out position))
             {
-                if (!_fallback.HasValue) return false;
-                position = _fallback.Value;
+                var candidate = _ordinaryPoint ?? _fallback;
+                if (!candidate.HasValue) return false;
+                position = candidate.Value;
             }
             Customer customer = Create(position);
             customer.SetSpecies(species);
@@ -131,8 +166,13 @@ namespace MMF.Combat
                 Physics2D.OverlapBox(point, Vector2.one * _wander.BodySize, 0f, Physics2D.AllLayers) != null)
                 return false;
 
-            if (_placed == _positions.Length || IsSpaced(point, _positions, _placed)) return true;
-            _fallback ??= point;
+            if (_placed < _positions.Length && !IsSpaced(point, _positions, _placed))
+            {
+                _fallback ??= point;
+                return false;
+            }
+            if (IsNearEdge(point, _homePatch, _zones.Roads, _world.EdgeDistance) == _preferEdge) return true;
+            _ordinaryPoint ??= point;
             return false;
         }
 

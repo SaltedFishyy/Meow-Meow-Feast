@@ -83,6 +83,71 @@ namespace MMF.Tests
             Assert.That(_drive.transform.position.y, Is.GreaterThan(0f));
         }
 
+        private void SetRoad()
+        {
+            var zones = Child("Zones").AddComponent<WorldZones>();
+            Set(zones, "_map", _map);
+            Set(zones, "_lastMap", _map.WorldRect);
+            Set(zones, "_forestRects", System.Array.Empty<Rect>());
+            Set(zones, "_roadRects", new[] { new Rect(-40f, -1f, 80f, 2f) });
+            Set(_drive, "_zones", zones);
+            _drive.SetDirection(Vector2.right);
+        }
+
+        [TestCase(0f, 8f)]
+        [TestCase(1.5f, 4f)]
+        public void CenterSetsSpeedWithoutChangingStartOrStopTime(float y, float speed)
+        {
+            SetRoad();
+            _drive.transform.position = Vector2.up * y;
+            Step(0.2f);
+            Assert.That(_drive.Velocity.x, Is.EqualTo(speed / 2f).Within(0.0001f));
+            Step(0.2f);
+            Assert.That(_drive.Velocity.x, Is.EqualTo(speed).Within(0.0001f));
+            _drive.SetDirection(Vector2.zero);
+            Step(0.15f);
+            Assert.That(_drive.Velocity.x, Is.EqualTo(speed / 2f).Within(0.0001f));
+            Step(0.15f);
+            Assert.IsFalse(_drive.Moving);
+        }
+
+        [Test]
+        public void CrossingsAndLiveMultiplierChangesRampFromCurrentSpeed()
+        {
+            SetRoad();
+            Step(0.4f);
+            _drive.transform.position = Vector2.up * 2f;
+            Step(0.02f);
+            Assert.That(_drive.Velocity.x, Is.InRange(4.01f, 7.99f));
+            Step(0.3f);
+            Assert.That(_drive.Velocity.x, Is.EqualTo(4f));
+            Set(_settings, "_offRoadMultiplier", 0.25f);
+            Step(0.02f);
+            Assert.That(_drive.Velocity.x, Is.InRange(2.01f, 3.99f));
+            Step(0.3f);
+            Assert.That(_drive.Velocity.x, Is.EqualTo(2f));
+            _drive.transform.position = Vector2.zero;
+            Step(0.02f);
+            Assert.That(_drive.Velocity.x, Is.InRange(2.01f, 7.99f));
+            Step(0.4f);
+            Assert.That(_drive.Velocity.x, Is.EqualTo(8f));
+        }
+
+        [TestCase(0f, 8f)]
+        [TestCase(2f, 4f)]
+        public void EdgeJitterKeepsPreviousSpeed(float y, float speed)
+        {
+            SetRoad();
+            _drive.transform.position = Vector2.up * y;
+            Step(0.4f);
+            for (int i = 0; i < 20; i++)
+            {
+                _drive.transform.position = Vector2.up * (i % 2 == 0 ? 0.999f : 1.001f);
+                Step(0.02f);
+                Assert.That(_drive.Velocity.x, Is.EqualTo(speed));
+            }
+        }
+
         [TestCase(1, 0)]
         [TestCase(-1, 0)]
         [TestCase(0, 1)]
@@ -96,6 +161,7 @@ namespace MMF.Tests
             Vector2 tangent = Vector2.Perpendicular(direction);
             Vector2 center = direction * (x == 0 ? 5 : 6);
             Set(zones, "_forestRects", new[] { new Rect(center - Vector2.one * 2, Vector2.one * 4) });
+            Set(zones, "_roadRects", new[] { _map.WorldRect });
             Set(_drive, "_zones", zones);
             _drive.SetDirection(direction);
             Step(0.4f);

@@ -17,6 +17,7 @@ namespace MMF.Data
         [SerializeField, TuningLabel("树的样子多高（下次 Play 生效）"), Min(0.01f)] private float _height = 3f;
         [SerializeField, TuningLabel("树的排法编号（下次 Play 生效）")] private int _seed = 1;
         [SerializeField, TuningLabel("挡住玩家时树的透明度"), Range(0f, 1f)] private float _fadeAlpha = 0.35f;
+        [SerializeField, TuningLabel("草原边上的草丛隔几格"), Min(0f)] private float _tuftSpacing = 1.2f;
 
         public float PathWidth => _pathWidth;
         public float ThicketSize => _thicketSize;
@@ -29,5 +30,6 @@ namespace MMF.Data
         public float Height => _height;
         public int Seed => _seed;
         public float FadeAlpha => _fadeAlpha;
+        public float TuftSpacing => _tuftSpacing;
     }
 }

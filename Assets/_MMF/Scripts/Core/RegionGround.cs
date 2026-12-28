@@ -24,6 +24,7 @@ namespace MMF.Core
             _zones.ReloadLayout();
             _map = default;
             Update();
+            if (TryGetComponent<GrassTufts>(out var tufts)) tufts.ReloadLayout();
         }
 #endif
 

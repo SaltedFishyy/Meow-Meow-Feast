@@ -26,6 +26,10 @@ namespace MMF.Editor
             SetReference(drive, "_zones", zones);
             SetReference(drive, "_trees", trees);
             var tuning = LoadOrCreateTuning<ForestTuning>("ForestTuning");
+            var tufts = zones.gameObject.AddComponent<GrassTufts>();
+            SetReference(tufts, "_tuning", tuning);
+            SetReference(tufts, "_texture", TuftTexture());
+            tufts.ReloadLayout();
             var sprite = TreeSprite();
             SetReference(trees, "_tuning", tuning);
             SetReference(trees, "_tree", sprite);
@@ -80,6 +84,52 @@ namespace MMF.Editor
             {
                 Object.DestroyImmediate(texture);
             }
+        }
+
+        private static Texture2D TuftTexture()
+        {
+            const string path = Root + "/Art/Placeholder/GrassTuft.png";
+            if (!File.Exists(path))
+            {
+                var texture = new Texture2D(24, 20, TextureFormat.RGBA32, false);
+                try
+                {
+                    texture.SetPixels32(new Color32[texture.width * texture.height]);
+                    Blade(8, 0, 11);
+                    Blade(14, 23, 9);
+                    Blade(10, 7, 19);
+                    Blade(13, 18, 16);
+                    texture.Apply();
+                    File.WriteAllBytes(path, texture.EncodeToPNG());
+
+                    void Blade(int root, int tip, int height)
+                    {
+                        for (int y = 0; y <= height; y++)
+                        {
+                            float t = (float)y / height;
+                            float center = Mathf.Lerp(root, tip, t * t);
+                            for (int x = 0; x < texture.width; x++)
+                                if (Mathf.Abs(x - center) <= 2.5f - 2f * t)
+                                    texture.SetPixel(x, y, x < center && y > 3
+                                        ? new Color32(133, 158, 73, 255) : new Color32(94, 133, 62, 255));
+                        }
+                    }
+                }
+                finally
+                {
+                    Object.DestroyImmediate(texture);
+                }
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                importer.textureType = TextureImporterType.Default;
+                importer.alphaIsTransparency = true;
+                importer.filterMode = FilterMode.Point;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path)
+                ?? throw new IOException("Cannot load grass tuft: " + path);
         }
 
         private static Sprite TreeSprite()

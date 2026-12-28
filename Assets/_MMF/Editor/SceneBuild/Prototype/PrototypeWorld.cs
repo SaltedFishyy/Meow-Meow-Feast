@@ -13,6 +13,10 @@ namespace MMF.Editor
     {
         internal static (WorldZones, ForestTrees) Attach(MapBounds map, SpriteRenderer ground, TruckArea truck, TruckDrive drive, UprightVisual player)
         {
+            const string layoutPath = "Assets/_MMF/Data/WorldLayout.asset";
+            if (!File.Exists(layoutPath) && !AssetDatabase.LoadMainAssetAtPath(layoutPath))
+                AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<WorldLayout>(), layoutPath);
+
             var zones = CreateZones(map, ground);
             var trees = new GameObject("Forest Trees").AddComponent<ForestTrees>();
             SetReference(trees, "_zones", zones);

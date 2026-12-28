@@ -12,9 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 068a8d2c9618fb346b0e7c904f74b6d1, type: 3}
   m_Name: CustomerTuning
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.CustomerTuning
-  _firstDelay: 15
+  _firstDelay: 5
   _interval: 35
   _maxCount: 2
+  _purifySeconds: 1
   _initialCount: 1
   _snackSeconds: 30
   _mainProgress: 40

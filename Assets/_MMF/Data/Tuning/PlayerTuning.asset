@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6510c8d560652b1428872bcbeb394067, type: 3}
   m_Name: PlayerTuning
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.PlayerTuning
-  _maxSpeed: 5
+  _maxSpeed: 10
   _accelerationTime: 0.1
   _decelerationTime: 0.1
   _speedRatio: 0.5

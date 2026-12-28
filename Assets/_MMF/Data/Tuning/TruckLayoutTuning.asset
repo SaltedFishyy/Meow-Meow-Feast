@@ -15,6 +15,8 @@ MonoBehaviour:
   _fryingX: 0
   _fryingY: 0
   _soupX: 0
-  _soupY: 5
+  _soupY: 2
   _tableX: 8
-  _tableY: 2
+  _tableY: 3
+  _driverX: 10
+  _driverY: 0

@@ -13,6 +13,15 @@ namespace MMF.Truck
         [SerializeField] private Transform _soup = null;
         [SerializeField] private Transform _driver = null;
 
+#if UNITY_EDITOR
+        public TruckArea Area => _truck;
+        public TruckLayoutTuning Tuning => _tuning;
+        public TruckSeats Seats => _seats;
+        public Transform Frying => _frying;
+        public Transform Soup => _soup;
+        public Transform Driver => _driver;
+#endif
+
         private void Start() => ApplyLayout();
 
         /// <summary>Places furniture once the truck geometry is ready.</summary>

@@ -51,7 +51,42 @@ namespace MMF.Truck
         private Vector2Int Station(Vector2Int request) =>
             Find(request, false, false) ?? Find(request, false, true).Value;
 
-        private Vector2Int? Find(Vector2Int request, bool dining, bool allowDoor)
+#if UNITY_EDITOR
+        public enum Furniture { Table, Frying, Soup, Driver }
+
+        /// <summary>Converts a furniture pivot to its nearest requested cell, including outside the truck.</summary>
+        public Vector2Int WorldCell(Vector2 position, Furniture item)
+        {
+            Vector2 delta = position - Pivot(Vector2Int.zero, item);
+            return Vector2Int.RoundToInt(new Vector2(delta.x, -delta.y));
+        }
+
+        /// <summary>Returns the world pivot for a requested cell.</summary>
+        public Vector2 Pivot(Vector2Int cell, Furniture item) =>
+            item == Furniture.Table ? DiningCenter(cell) : CellCenter(cell);
+
+        /// <summary>Checks the exact result that Play would produce after changing just one request.</summary>
+        public bool CanMove(Furniture item, Vector2Int cell, Data.TruckLayoutTuning tuning)
+        {
+            bool dining = item == Furniture.Table;
+            if (cell.x < 0 || cell.y < 0 || cell.x >= _columns || cell.y >= _rows) return false;
+            if (!dining && TruckArea.BlocksDoor(_interior, _doorWidth, Box(CellCenter(cell), 1f))) return false;
+            var next = new TruckLayoutSolver(_interior, _doorWidth,
+                dining ? cell : tuning.Table, item == Furniture.Frying ? cell : tuning.Frying,
+                item == Furniture.Soup ? cell : tuning.Soup, item == Furniture.Driver ? cell : tuning.Driver);
+            return next.Table == (dining ? cell : Table)
+                && next.Frying == (item == Furniture.Frying ? cell : Frying)
+                && next.Soup == (item == Furniture.Soup ? cell : Soup)
+                && next.Driver == (item == Furniture.Driver ? cell : Driver);
+        }
+
+        /// <summary>Uses the normal distance and tie order while keeping all other placements fixed.</summary>
+        public Vector2Int? NearestMove(Furniture item, Vector2Int request, Data.TruckLayoutTuning tuning) =>
+            Find(request, item == Furniture.Table, false, cell => CanMove(item, cell, tuning));
+#endif
+
+        private Vector2Int? Find(Vector2Int request, bool dining, bool allowDoor,
+            System.Func<Vector2Int, bool> accepts = null)
         {
             Vector2Int? best = null;
             long distance = long.MaxValue;
@@ -65,7 +100,8 @@ namespace MMF.Truck
                 long squared = dx * dx + dy * dy;
                 if (squared >= distance) continue;
                 var cell = new Vector2Int(x, y);
-                if (dining ? !FitsDining(DiningCenter(cell)) : !Free(Box(CellCenter(cell), 1f), allowDoor))
+                if (accepts != null ? !accepts(cell) :
+                    dining ? !FitsDining(DiningCenter(cell)) : !Free(Box(CellCenter(cell), 1f), allowDoor))
                     continue;
                 if (squared == 0) return cell;
                 distance = squared;

@@ -396,6 +396,7 @@ namespace MMF.Editor
         {
             EditorUtility.SetDirty(asset);
             AssetDatabase.SaveAssetIfDirty(asset);
+            TruckLayoutEditing.TuningChanged(asset);
         }
 
         private void OnUndoRedo()

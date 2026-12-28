@@ -155,14 +155,12 @@ namespace MMF.Tests
         [TestCase(0, -1)]
         public void ForestStopsWholeTruckAndAllowsSlidingAndReversing(int x, int y)
         {
-            var zones = Child("Zones").AddComponent<WorldZones>();
-            Set(zones, "_map", _map);
+            var trees = Child("Trees").AddComponent<ForestTrees>();
             Vector2 direction = new Vector2(x, y);
             Vector2 tangent = Vector2.Perpendicular(direction);
             Vector2 center = direction * (x == 0 ? 5 : 6);
-            _layout = WorldZonesTests.Layout((WorldLayout.Kind.Forest, center, Vector2.one * 2));
-            Set(zones, "_layout", _layout);
-            Set(_drive, "_zones", zones);
+            Set(trees, "<Thickets>k__BackingField", new[] { new Rect(center - Vector2.one * 2, Vector2.one * 4) });
+            Set(_drive, "_trees", trees);
             _drive.SetDirection(direction);
             Step(0.4f);
             Assert.That(Vector2.Dot(_area.ExteriorRect.center, direction), Is.EqualTo(1f).Within(0.0001f));

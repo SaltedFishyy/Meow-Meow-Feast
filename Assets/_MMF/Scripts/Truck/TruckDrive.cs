@@ -12,6 +12,7 @@ namespace MMF.Truck
         [SerializeField] private MapBounds _map = null;
         [SerializeField] private LayerMask _obstacles = 0;
         [SerializeField] private WorldZones _zones = null;
+        [SerializeField] private ForestTrees _trees = null;
         private TruckArea _area;
         private TruckRiders _riders;
         private TruckPush _push;
@@ -64,7 +65,7 @@ namespace MMF.Truck
             Rect map = _map.WorldRect;
             Vector2 requested = velocity * dt;
             Vector2 delta = Vector2.Max(map.min - before.min, Vector2.Min(map.max - before.max, requested));
-            if (_zones != null)
+            if (_trees != null)
             {
                 Rect box = before;
                 delta.x = Sweep(box, 0, delta.x);
@@ -117,15 +118,15 @@ namespace MMF.Truck
         {
             if (distance == 0f) return 0f;
             int tangent = 1 - axis;
-            var forests = _zones.Forests;
-            for (int i = 0; i < forests.Count; i++)
+            var trees = _trees.Thickets;
+            for (int i = 0; i < trees.Count; i++)
             {
-                Rect forest = forests[i].Bounds;
-                if (box.max[tangent] <= forest.min[tangent] + Gap ||
-                    box.min[tangent] >= forest.max[tangent] - Gap) continue;
+                Rect tree = trees[i];
+                if (box.max[tangent] <= tree.min[tangent] + Gap ||
+                    box.min[tangent] >= tree.max[tangent] - Gap) continue;
 
-                float ahead = forest.min[axis] - box.max[axis];
-                float behind = box.min[axis] - forest.max[axis];
+                float ahead = tree.min[axis] - box.max[axis];
+                float behind = box.min[axis] - tree.max[axis];
                 if (distance > 0f && ahead >= -Gap)
                     distance = Mathf.Min(distance, Mathf.Max(0f, ahead));
                 if (distance < 0f && behind >= -Gap)

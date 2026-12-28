@@ -23,12 +23,13 @@ namespace MMF.Tests.EditMode
                 Assert.AreEqual(30f, tuning.MushroomRegrow);
                 Assert.AreEqual(1, tuning.MushroomSeed);
                 Assert.AreEqual(6, tuning.AnimalCount);
-                var forests = ForestTreesTests.Forests;
+                var forests = new[] { new Rect(-59, 6, 28, 17), new Rect(-13, -22, 26, 15), new Rect(32, 7, 24, 14) };
+                var shapes = System.Array.ConvertAll(forests, ForestTreesTests.Outline);
                 int inner = 0;
                 float innerArea = 0f, outerArea = 0f;
                 for (int seed = 1; seed <= 20; seed++)
                 {
-                    var boxes = ForestTrees.BuildThickets(forests, trees.PathWidth, trees.ThicketSize, seed);
+                    var boxes = ForestLayout.Build(shapes, ForestTreesTests.Map, trees, seed);
                     var layout = MushroomPatches.Layout(forests, boxes, tuning, seed);
                     var repeat = MushroomPatches.Layout(forests, boxes, tuning, seed);
                     int total = 0;

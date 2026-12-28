@@ -10,13 +10,15 @@ namespace MMF.Tests.EditMode
 {
     public sealed class ForestTreesTests
     {
-        internal static readonly Rect[] Forests =
+        internal static readonly Rect Map = new Rect(-60, -25, 120, 50);
+
+        internal static RegionShape Outline(Rect r) => new RegionShape(new[]
         {
-            new Rect(-59, 6, 28, 17), new Rect(-13, -22, 26, 15), new Rect(32, 7, 24, 14)
-        };
+            r.min, new Vector2(r.xMax, r.yMin), r.max, new Vector2(r.xMin, r.yMax)
+        });
 
         [Test]
-        public void AllPathsConnectToThroughLanesAndReachTruck()
+        public void ForestsSharePathsAndRespectOutlines()
         {
             var tuning = ScriptableObject.CreateInstance<ForestTuning>();
             try
@@ -24,13 +26,9 @@ namespace MMF.Tests.EditMode
                 Assert.AreEqual(2f, tuning.PathWidth);
                 Assert.AreEqual(4.5f, tuning.ThicketSize);
                 Assert.AreEqual(1.5f, tuning.Spacing);
-                for (int seed = 1; seed <= 20; seed++)
-                {
-                    var boxes = ForestTrees.BuildThickets(Forests, tuning.PathWidth, tuning.ThicketSize, seed);
-                    Assert.LessOrEqual(boxes.Count, 40);
-                    CollectionAssert.AreEqual(boxes, ForestTrees.BuildThickets(Forests, 2, 4.5f, seed));
-                    foreach (Rect forest in Forests) CheckPaths(forest, boxes);
-                }
+                Assert.AreEqual(2.5f, tuning.EdgeWidth);
+                Assert.AreEqual(3f, tuning.EdgeSpacing);
+                Check(tuning);
             }
             finally
             {
@@ -38,49 +36,131 @@ namespace MMF.Tests.EditMode
             }
         }
 
-        private static void CheckPaths(Rect forest, List<Rect> boxes)
+        internal static void Check(ForestTuning tuning)
         {
-            var strips = boxes.Where(b => forest.Contains(b.center)).GroupBy(b => b.xMin)
-                .OrderBy(g => g.Key).ToArray();
-            Assert.GreaterOrEqual(strips.Length - 1, 3);
-            float right = forest.xMin;
-            for (int i = 0; i < strips.Length; i++)
+            var regions = WorldLayout.CreateDefaultRegions();
+            Assert.AreEqual(7, regions.Length);
+            var forests = regions.Where(r => r.Type == WorldLayout.Kind.Forest)
+                .Select(r => new RegionShape(r.ControlPoints)).ToArray();
+            var largest = forests.OrderByDescending(f => f.Area).First();
+            var interior = InteriorSamples(largest, tuning.EdgeWidth);
+            Assert.IsNotEmpty(interior);
+            for (int seed = 1; seed <= 20; seed++)
             {
-                var rows = strips[i].OrderBy(b => b.yMin).ToArray();
-                if (i == 0 || i == strips.Length - 1) Assert.GreaterOrEqual(rows.Length - 1, 3);
-                if (i == 0) Assert.AreEqual(right, rows[0].xMin);
-                else
-                {
-                    Assert.That(rows[0].xMin - right, Is.EqualTo(2f).Within(0.00001f));
-                    Walk(new Vector2(right + 1, forest.center.y), boxes);
-                }
-                right = rows[0].xMax;
-                Assert.AreEqual(forest.yMin, rows[0].yMin);
-                Assert.That(rows.Last().yMax, Is.EqualTo(forest.yMax).Within(0.00001f));
-                for (int j = 0; j < rows.Length; j++)
-                {
-                    Rect box = rows[j];
-                    Assert.Greater(box.width, 0);
-                    Assert.Greater(box.height, 0);
-                    Assert.AreEqual(right, box.xMax);
-                    if (j == 0) continue;
-                    // Every horizontal gap spans the strip and meets a full-height lane.
-                    Assert.That(box.yMin - rows[j - 1].yMax, Is.EqualTo(2f).Within(0.00001f));
-                    Walk(new Vector2(box.center.x, box.yMin - 1), boxes);
-                }
+                var boxes = Verify(forests, tuning, seed);
+                Assert.IsTrue(boxes.Any(b => b.size == tuning.SingleSize));
+                Assert.IsTrue(boxes.Any(b => b.width > 3 && b.height > 3));
+                int covered = interior.Count(p => boxes.Any(b => b.Contains(p)));
+                Assert.GreaterOrEqual((float)covered / interior.Count, 0.45f, $"Seed {seed}");
+                foreach (var grove in forests)
+                    if (grove != largest)
+                        Assert.IsTrue(boxes.Any(b => b.width > tuning.SingleSize.x &&
+                            b.height > tuning.SingleSize.y && grove.Contains(b)), $"Seed {seed}, grove {grove.Bounds}");
             }
-            Assert.That(right, Is.EqualTo(forest.xMax).Within(0.00001f));
+
+            var large = Outline(new Rect(-59, -24, 118, 48));
+            var dense = Verify(new[] { large }, tuning, 1);
+            for (int x = -58; x <= 58; x += 2)
+                for (int y = -23; y <= 23; y += 2)
+                {
+                    if (Mathf.Abs(x) <= 14 && Mathf.Abs(y) <= 9) continue;
+                    Assert.IsTrue(dense.Any(b => x >= b.xMin - 7 && x <= b.xMax + 7 &&
+                        y >= b.yMin - 7 && y <= b.yMax + 7), $"Empty near {x}, {y}");
+                }
+            var narrow = Outline(new Rect(23, -12, 1, 24));
+            Assert.GreaterOrEqual(Verify(new[] { narrow }, tuning, 2).Count, 3);
+            Verify(new[] { Outline(new Rect(34, 10, 1.5f, 1.5f)) }, tuning, 4);
+            Verify(new[] { Outline(new Rect(-61, -20, 12, 12)), Outline(new Rect(-46, -20, 12, 12)) }, tuning, 5);
+            Verify(new[] { Outline(new Rect(-52, 2, 23, 16)), Outline(new Rect(-39, 4, 20, 17)) }, tuning, 3);
         }
 
-        private static void Walk(Vector2 point, List<Rect> boxes)
+        // Sample cell centers once so boxes crossing the edge band count only inside the core.
+        private static List<Vector2> InteriorSamples(RegionShape forest, float edgeWidth)
         {
-            var map = new Rect(-60, -25, 120, 50);
+            const float step = 0.125f;
+            var samples = new List<Vector2>();
+            Rect bounds = forest.Bounds;
+            for (float x = bounds.xMin + step / 2; x < bounds.xMax; x += step)
+                for (float y = bounds.yMin + step / 2; y < bounds.yMax; y += step)
+                {
+                    var p = new Vector2(x, y);
+                    if (forest.Contains(p) && forest.DistanceToEdge(p) > edgeWidth) samples.Add(p);
+                }
+            return samples;
+        }
+
+        private static List<Rect> Verify(RegionShape[] forests, ForestTuning tuning, int seed)
+        {
+            var boxes = ForestLayout.Build(forests, Map, tuning, seed);
+            CollectionAssert.AreEqual(boxes, ForestLayout.Build(forests, Map, tuning, seed));
+            Assert.LessOrEqual(boxes.Count, 80);
+            foreach (var forest in forests) Assert.IsTrue(boxes.Any(b => forest.Contains(b)));
+            for (int i = 0; i < boxes.Count; i++)
+            {
+                Rect a = boxes[i];
+                Assert.IsTrue(forests.Any(f => f.Contains(a)));
+                Assert.IsTrue(a.xMin >= Map.xMin && a.xMax <= Map.xMax && a.yMin >= Map.yMin && a.yMax <= Map.yMax);
+                Assert.IsFalse(a.Overlaps(new Rect(-14, -9, 28, 18)));
+                for (int j = 0; j < i; j++)
+                {
+                    Rect b = boxes[j];
+                    Assert.IsTrue(a.xMin - b.xMax >= tuning.PathWidth || b.xMin - a.xMax >= tuning.PathWidth ||
+                        a.yMin - b.yMax >= tuning.PathWidth || b.yMin - a.yMax >= tuning.PathWidth);
+                }
+            }
+            CheckPaths(boxes);
+            return boxes;
+        }
+
+        // Flood the walkable half-unit grid with the same clearance as a one-unit body.
+        private static void CheckPaths(List<Rect> boxes)
+        {
+            const float step = 0.5f, padding = 0.6f;
+            Vector2 origin = Map.min + Vector2.one * step;
+            int width = Mathf.RoundToInt(Map.width / step) - 1;
+            int height = Mathf.RoundToInt(Map.height / step) - 1;
+            var blocked = new bool[width, height];
+            int free = width * height;
+            foreach (Rect b in boxes)
+            {
+                Vector2 min = (b.min - Vector2.one * padding - origin) / step;
+                Vector2 max = (b.max + Vector2.one * padding - origin) / step;
+                for (int x = Mathf.Max(0, Mathf.CeilToInt(min.x)); x < width && x < max.x; x++)
+                    for (int y = Mathf.Max(0, Mathf.CeilToInt(min.y)); y < height && y < max.y; y++)
+                        if (!blocked[x, y])
+                        {
+                            blocked[x, y] = true;
+                            free--;
+                        }
+            }
+
+            var queue = new Queue<Vector2Int>();
+            void Visit(int x, int y)
+            {
+                if (x < 0 || y < 0 || x >= width || y >= height || blocked[x, y]) return;
+                blocked[x, y] = true;
+                free--;
+                queue.Enqueue(new Vector2Int(x, y));
+            }
+            Visit(width / 2, height / 2);
+            while (queue.Count > 0)
+            {
+                var p = queue.Dequeue();
+                Visit(p.x - 1, p.y);
+                Visit(p.x + 1, p.y);
+                Visit(p.x, p.y - 1);
+                Visit(p.x, p.y + 1);
+            }
+            Assert.AreEqual(0, free);
+
+            Vector2 point = boxes[0].center + Vector2.up * (boxes[0].height / 2 + 0.7f);
+            if (point.y > Map.yMax - 0.5f) point.y -= boxes[0].height + 1.4f;
             var truck = new Rect(-6, -3.5f, 12, 7);
             var target = new Vector2(0, point.y > 0 ? 4.5f : -4.5f);
             Vector2? corner = null;
-            for (int step = 0; step <= boxes.Count * 4; step++)
+            for (int hop = 0; hop <= boxes.Count * 4; hop++)
             {
-                Vector2 next = TreeRoute.NextWaypoint(point, target, 0.5f, boxes, map, truck, ref corner);
+                Vector2 next = TreeRoute.NextWaypoint(point, target, 0.5f, boxes, Map, truck, ref corner);
                 Assert.AreNotEqual(point, next);
                 if (next == target) return;
                 point = next;

@@ -24,6 +24,7 @@ namespace MMF.Editor
             SetReference(items, "_map", map);
             SetReference(items, "_truck", truck);
             SetReference(drive, "_zones", zones);
+            SetReference(drive, "_trees", trees);
             var tuning = LoadOrCreateTuning<ForestTuning>("ForestTuning");
             var sprite = TreeSprite();
             SetReference(trees, "_tuning", tuning);

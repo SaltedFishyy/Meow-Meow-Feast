@@ -1,52 +1,86 @@
+using System.Collections.Generic;
 using MMF.Data;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace MMF.Truck
 {
-    /// <summary>Builds the shell on the layout anchors and reveals the interior on entry.</summary>
+    /// <summary>Builds the shell and reveals the interior on entry. Other truck visuals share its paints and body.</summary>
     [RequireComponent(typeof(TruckArea))]
     public sealed class TruckVisual : MonoBehaviour
     {
         private static readonly int ZWrite = Shader.PropertyToID("_ZWrite");
+        private static readonly Color PlainWall = new Color(0.12f, 0.14f, 0.16f);
+        private static readonly Color Cream = new Color(0.8f, 0.71f, 0.54f);
 
         [SerializeField] private TruckTuning _tuning = null;
         [SerializeField] private Transform _player = null;
         [SerializeField] private Shader _shader = null;
 
+        private readonly List<Material> _paints = new List<Material>();
+        private readonly List<Material> _nearPaints = new List<Material>();
         private TruckArea _area;
-        private Material _walls;
-        private Material _front;
+        private Transform _body;
+        private Mesh _cube;
         private float _fade;
         private float _alpha = 1f;
+
+        /// <summary>Parent of everything that bobs with the shell.</summary>
+        internal Transform Body => _body;
+        /// <summary>Opacity shared by the shell parts between the camera and the interior.</summary>
+        internal float NearAlpha => _alpha;
+        internal float WallHeight => _tuning.WallHeight;
+        internal float CabHeight => _tuning.WallHeight * _tuning.CabWallScale;
 
         private void Awake()
         {
             _area = GetComponent<TruckArea>();
-            _walls = new Material(_shader) { color = new Color(0.12f, 0.14f, 0.16f) };
-            _front = new Material(_walls);
-
-            Mesh cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
-            float height = _tuning.WallHeight;
-            for (int i = 0; i < 6; i++)
-                AddBox(_area.Wall(i), cube, i < 4 ? _walls : _front, height * (i == 1 && _area.HasCab ? _tuning.CabWallScale : 1f));
-            if (!_area.HasCab) return;
-            AddBox(_area.Cab(0), cube, _walls, height * _tuning.CabWallScale);
-            AddBox(_area.Cab(1), cube, _front, height * _tuning.CabWallScale);
+            _cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            _body = new GameObject("Truck Body").transform;
+            _body.SetParent(transform, false);
         }
 
-        private static void AddBox(Transform anchor, Mesh cube, Material material, float height)
+        private void Start()
         {
-            GameObject box = new GameObject("Truck Shell");
-            box.transform.SetParent(anchor, false);
-            box.transform.localPosition = Vector3.back * (height * 0.5f);
-            box.transform.localScale = new Vector3(1f, 1f, height);
-            box.AddComponent<MeshFilter>().sharedMesh = cube;
-            MeshRenderer renderer = box.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
+            Color color = _area.HasCab ? Cream : PlainWall;
+            Material far = Paint(color, false);
+            Material near = Paint(color, true);
+            for (int i = 0; i < 6; i++)
+            {
+                if (i == 1 && _area.HasCab) continue; // TruckCabVisual builds the nose.
+                Transform wall = _area.Wall(i);
+                Box("Truck Shell", wall.localPosition, wall.localScale, 0f, WallHeight, i < 4 ? far : near);
+            }
+        }
+
+        /// <summary>Creates a paint. Near paints fade while the player is inside.</summary>
+        internal Material Paint(Color color, bool near)
+        {
+            var material = new Material(_shader) { color = color };
+            _paints.Add(material);
+            if (near) _nearPaints.Add(material);
+            if (color.a < 1f) SetDepth(material, false);
+            return material;
+        }
+
+        /// <summary>Adds a box to the body, spanning the given heights above the ground.</summary>
+        internal Transform Box(string label, Vector2 center, Vector2 size, float bottom, float top, Material paint) =>
+            Part(label, _body, _cube, new Vector3(center.x, center.y, -(bottom + top) * 0.5f),
+                new Vector3(size.x, size.y, top - bottom), paint);
+
+        internal static Transform Part(string label, Transform parent, Mesh mesh, Vector3 position, Vector3 scale, Material paint)
+        {
+            GameObject part = new GameObject(label);
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = position;
+            part.transform.localScale = scale;
+            part.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = part.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = paint;
             renderer.sortingOrder = 1; // Draw faded surfaces after the floor.
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+            return part.transform;
         }
 
         private void LateUpdate()
@@ -59,27 +93,25 @@ namespace MMF.Truck
                 return;
 
             bool changeDepth = (alpha == 1f) != (_alpha == 1f);
-            SetOpacity(_front, alpha, changeDepth);
+            foreach (Material paint in _nearPaints)
+            {
+                Color color = paint.color;
+                color.a = alpha;
+                paint.color = color;
+                if (changeDepth) SetDepth(paint, alpha == 1f);
+            }
             _alpha = alpha;
         }
 
-        private static void SetOpacity(Material material, float alpha, bool changeDepth)
+        private static void SetDepth(Material material, bool opaque)
         {
-            Color color = material.color;
-            color.a = alpha;
-            material.color = color;
-            if (!changeDepth)
-                return;
-
-            bool opaque = alpha == 1f;
             material.SetFloat(ZWrite, opaque ? 1f : 0f);
             material.renderQueue = (int)(opaque ? RenderQueue.Geometry : RenderQueue.Transparent);
         }
 
         private void OnDestroy()
         {
-            Destroy(_walls);
-            Destroy(_front);
+            foreach (Material paint in _paints) Destroy(paint);
         }
     }
 }

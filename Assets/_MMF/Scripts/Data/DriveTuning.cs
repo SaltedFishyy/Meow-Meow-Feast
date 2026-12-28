@@ -16,6 +16,16 @@ namespace MMF.Data
         [SerializeField, TuningLabel("离驾驶座多近能坐"), Min(0f)] private float _seatRange = 2.2f;
         [SerializeField, TuningLabel("开车时镜头大小"), Min(0.01f)] private float _cameraSize = 14f;
 
+        [SerializeField, TuningLabel("车身晃多高（格，0 = 不晃）"), Min(0f)] private float _bobHeight = 0.05f;
+        [SerializeField, TuningLabel("车身一秒晃几下"), Min(0f)] private float _bobsPerSecond = 3f;
+        [SerializeField, TuningLabel("车尾隔几秒冒一次烟（0 = 不冒）"), Min(0f)] private float _smokeInterval = 0.25f;
+        [SerializeField, TuningLabel("一团烟几秒消失"), Min(0f)] private float _smokeSeconds = 0.8f;
+
+        public float BobHeight => _bobHeight;
+        public float BobsPerSecond => _bobsPerSecond;
+        public float SmokeInterval => _smokeInterval;
+        public float SmokeSeconds => _smokeSeconds;
+
         public float SeatRange => _seatRange;
         public float CameraSize => _cameraSize;
         public float Speed => _speed;

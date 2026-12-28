@@ -12,6 +12,10 @@ namespace MMF.Player
         [SerializeField] private BoxCollider2D _seat = null;
         [SerializeField] private DriveTuning _tuning = null;
 
+        [SerializeField] private VisualTuning _visualTuning = null;
+
+        private Transform _picture;
+        private Vector3 _standing;
         private Rigidbody2D _body;
         private BoxCollider2D _collider;
         private PlayerInteractor _interactor;
@@ -40,11 +44,14 @@ namespace MMF.Player
             _movement = GetComponent<PlayerMovement>();
             _input = GetComponent<PlayerInputReader>();
             _truck = _drive.GetComponent<TruckArea>();
+            _picture = GetComponentInChildren<MMF.Core.UprightVisual>().Body.transform;
         }
 
         internal void Enter(Vector2 direction)
         {
             Driving = true;
+            _standing = _picture.localPosition;
+            _picture.localPosition = _standing + Vector3.down * _visualTuning.SeatedDrop;
             _returnOffset = _body.position - (Vector2)Seat.position;
             _movement.SetMoveDirection(Vector2.zero);
             _movement.SetBlocked(true);
@@ -62,6 +69,7 @@ namespace MMF.Player
         {
             if (!Driving) return;
             Driving = false;
+            if (_picture != null) _picture.localPosition = _standing;
             if (_drive != null) _drive.SetDirection(Vector2.zero);
             _body.constraints = _constraints;
             _body.linearVelocity = Vector2.zero;

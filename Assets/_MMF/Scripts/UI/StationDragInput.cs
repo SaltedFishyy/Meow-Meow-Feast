@@ -11,7 +11,7 @@ namespace MMF.UI
     {
         [SerializeField] private PlayerInputReader _input = null;
         [SerializeField] private PlayerBackpack _backpack = null;
-        [SerializeField] private BackpackBar _bar = null;
+        [SerializeField] private InventorySlots _bar = null;
         [SerializeField] private StationView _worldView = null;
         [SerializeField] private StationView _rightView = null;
         [SerializeField] private Image _icon = null;
@@ -65,7 +65,7 @@ namespace MMF.UI
 
             Vector2 point = mouse.position.ReadValue();
             int slot = _bar.SlotAtScreenPoint(point);
-            bool onPan = (_rightView == null || view != _rightView || slot < 0) &&
+            bool onPan = (view != _rightView || slot < 0) && !_input.OverPanel(point) &&
                 RectTransformUtility.RectangleContainsScreenPoint(view.HitRect, point, view.EventCamera);
             if (!onPan && slot < 0) return false;
 
@@ -124,7 +124,7 @@ namespace MMF.UI
 
             if (_mouse.leftButton.isPressed)
             {
-                bool overBackpack = _dragView != null && _dragView == _rightView && _bar.SlotAtScreenPoint(point) >= 0;
+                bool overBackpack = _dragView != null && _dragView == _rightView && OverInventory(point);
                 _icon.enabled = !fromPan || (_startedOnFood && (overBackpack || !IsOverPan(point)));
                 if (_icon.enabled)
                     UpdateIcon(point, fromPan ? Food.color : item.Color);
@@ -141,7 +141,7 @@ namespace MMF.UI
                 else
                     _backpack.ShowFailure();
             }
-            else if (slot < 0 && _bar.SlotAtScreenPoint(point) >= 0)
+            else if (slot < 0 && OverInventory(point))
             {
                 if (!_startedOnFood) return;
 
@@ -177,7 +177,9 @@ namespace MMF.UI
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
-        private bool IsOverPan(Vector2 point) =>
+        private bool OverInventory(Vector2 point) => _bar.OverHeld(point) || _bar.SlotAtScreenPoint(point) >= 0;
+
+        private bool IsOverPan(Vector2 point) => !_input.OverPanel(point) &&
             RectTransformUtility.RectangleContainsScreenPoint(HitRect, point, EventCamera);
 
         private void UpdateIcon(Vector2 point, Color color)

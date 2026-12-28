@@ -26,28 +26,18 @@ namespace MMF.UI
 
         private void Awake() => _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
-        private void OnEnable()
-        {
-            _input.RecipeBookToggled += Toggle;
-            _health.Destroyed += EndRun;
-            _goal.Completed += EndRun;
-            _goal.Failed += EndRun;
-        }
+        // PrototypeRecipes supplies the player and settlement references here.
+        internal PlayerInputReader Input => _input;
+        internal TruckHealth Health => _health;
+        internal RescueGoal Goal => _goal;
 
-        private void OnDisable()
-        {
-            _input.RecipeBookToggled -= Toggle;
-            _health.Destroyed -= EndRun;
-            _goal.Completed -= EndRun;
-            _goal.Failed -= EndRun;
-            Close();
-        }
+        internal bool Contains(Vector2 point) =>
+            _panel != null && RectTransformUtility.RectangleContainsScreenPoint(_panel, point);
 
-        private void EndRun() => enabled = false;
-
-        private void Toggle()
+        internal void SetOpen(bool open)
         {
-            if (_panel != null)
+            if (open == (_panel != null)) return;
+            if (!open)
             {
                 Close();
                 return;
@@ -87,8 +77,8 @@ namespace MMF.UI
         {
             RemovePanel();
             _panel = Rect("Recipes", transform, 0f, 0f, 0f, 1f);
-            _panel.offsetMin = new Vector2(20f, 104f);
-            _panel.offsetMax = new Vector2(376f, -50f);
+            _panel.offsetMin = new Vector2(316f, 104f);
+            _panel.offsetMax = new Vector2(604f, -180f);
 
             var entries = new List<Entry>(_book.Entries);
             for (int i = 0; i < entries.Count; i++)

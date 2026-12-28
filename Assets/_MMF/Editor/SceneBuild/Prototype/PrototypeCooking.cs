@@ -110,7 +110,7 @@ namespace MMF.Editor
             PlayerInputReader input = backpack.GetComponent<PlayerInputReader>();
             SetReference(drag, "_input", input);
             SetReference(drag, "_backpack", backpack);
-            SetReference(drag, "_bar", backpackRow.parent.GetComponent<BackpackBar>());
+            SetReference(drag, "_bar", backpackRow.parent.GetComponent<BackpackGrid>());
             SetReference(drag, "_worldView", worldView);
             SetReference(drag, "_rightView", rightView);
             SetReference(drag, "_icon", dragIcon);

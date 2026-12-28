@@ -19,6 +19,7 @@
 4. 拖的时候显示半透明小图标跟着鼠标（现在就有）。拖到一半：这格的东西没了或换了、面板关了、换场景、窗口失去焦点 → 取消，什么都不发生。
 5. **只能看不能动**：开车、倒地时，点和拖都没反应；扛着顾客时也没反应。举着锅时可以点、可以往锅里拖，但不能上菜、不能丢地上（和现在 E、Q 的限制一样）。
 6. 拖或点背包时不攻击、不搬锅台；正在蓄力扔东西时按背包 = 先取消蓄力（现在左键就是这样）。
+7. **队友的场景不能变**：`Combat Prototype` 里还是旧的一排物品栏（`BackpackBar`，没有 `BackpackPanel`），那里"从物品栏拖进煎锅"靠 `StationDragInput` 从格子开始拖。这一小段**保留**，只在没有 `BackpackPanel` 时走；有面板的场景全部走 `BackpackDragInput`。两边放进锅调用同一个方法，不要抄两份。两种栏的共同基类是 `InventorySlots`（T057b 已有）。那里不加点一下、上菜、丢地上这些新操作。
 
 **不做**：Shift+左键（T057d）；整叠一起拖；格子之间换位置。
 
@@ -32,7 +33,7 @@
 | 文件 | 新增 / 修改 | 改哪部分 |
 |---|---|---|
 | `Scripts/UI/BackpackDragInput.cs`（可再加一个不依赖引擎的规则类） | 新增 | 从背包格子开始的点和拖 |
-| `Scripts/UI/StationDragInput.cs` | 修改 | 去掉从背包开始的部分，公开"在不在上面 / 放一个" |
+| `Scripts/UI/StationDragInput.cs` | 修改 | 有面板时不再从背包开始（见第 7 条），公开"在不在上面 / 放一个" |
 | `Scripts/Player/PlayerServe.cs` | 修改 | 能指定上哪一格的菜（E 用手上那格） |
 | `Scripts/Player/PlayerBackpack.cs` | 修改 | 能指定丢哪一格（Q 用手上那格） |
 | `Scripts/Player/PlayerInputReader.cs` | 修改 | 左键先问背包 |

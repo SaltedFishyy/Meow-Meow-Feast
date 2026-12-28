@@ -13,8 +13,13 @@ namespace MMF.Player
     {
         [SerializeField] private InputActionAsset _controls = null;
 
-        public event System.Action RecipeBookToggled;
+        public event System.Action BackpackToggled;
 
+        internal BackpackPanel Panel { private get; set; }
+        internal bool OverPanel(Vector2 point) => Panel != null && Panel.Contains(point);
+
+        private InputAction _togglePanel;
+        private PlayerHealth _health;
         private StationDragInput[] _stationDrags;
         private InputActionAsset _controlsInstance;
         private InputAction _moveAction;
@@ -31,6 +36,8 @@ namespace MMF.Player
         private Vector2 _walkDirection;
         private float _attackSpeed = 1f;
         private bool _rightAttack;
+        private bool _panelRightPress;
+        private bool _panelLeftPress;
         private PlayerThrow _throw;
         private Camera _camera;
         private InputActionMap _gameplay;
@@ -67,7 +74,9 @@ namespace MMF.Player
             _gameplay.FindAction("ScrollSlot", true).performed += context => _backpack?.ScrollSlot(context.ReadValue<float>());
             _gameplay.FindAction("Dash", true).performed += context =>
                 _movement.TryDash(_moveAction.ReadValue<Vector2>());
-            _gameplay.FindAction("ToggleRecipeBook", true).performed += context => RecipeBookToggled?.Invoke();
+            _health = GetComponent<PlayerHealth>();
+            _togglePanel = _gameplay.FindAction("ToggleRecipeBook", true);
+            _togglePanel.performed += context => BackpackToggled?.Invoke();
             var interact = _gameplay.FindAction("PlaceInPan", true);
             interact.performed += context =>
             {
@@ -103,6 +112,8 @@ namespace MMF.Player
             _gameplay.FindAction("Throw", true).performed += context =>
             {
                 if (Driving) return;
+                _panelRightPress = context.control.device is Mouse mouse && OverPanel(mouse.position.ReadValue());
+                if (_panelRightPress) return;
                 _rightAttack = _attack != null && _attack.HasWorkshopWeapon;
                 if (!_rightAttack) _throw?.TryStartCharge();
                 else if (TryGetMouseWorldPosition(out var aim))
@@ -110,7 +121,7 @@ namespace MMF.Player
             };
             _gameplay.FindAction("Throw", true).canceled += context =>
             {
-                if (Driving) return;
+                if (Driving || _panelRightPress) return;
                 if (_rightAttack)
                 {
                     _rightAttack = false;
@@ -124,14 +135,17 @@ namespace MMF.Player
             _gameplay.FindAction("Lift", true).performed += context =>
             {
                 if (Driving) return;
+                _panelLeftPress = false;
                 if (context.control.device is Mouse mouse)
                 {
+                    _panelLeftPress = OverPanel(mouse.position.ReadValue());
                     foreach (StationDragInput drag in _stationDrags)
                     {
                         if (!drag.TryHandlePress(mouse)) continue;
                         _weapon?.CancelBufferedAttack();
                         return;
                     }
+                    if (_panelLeftPress) return;
                 }
                 if (_throw != null && _throw.Charging) { _throw.Cancel(); return; }
                 if (_interactor == null || _interactor.Lift()) return;
@@ -142,7 +156,7 @@ namespace MMF.Player
             };
             _gameplay.FindAction("Lift", true).canceled += context =>
             {
-                if (Driving) return;
+                if (Driving || _panelLeftPress) return;
                 if (isActiveAndEnabled && TryGetMouseWorldPosition(out Vector2 aim)) _attack?.ReleaseWorkshopInput(SkillInputKey.MouseLeft, aim);
                 else _attack?.CancelWorkshop();
             };
@@ -209,6 +223,8 @@ namespace MMF.Player
             _walkDirection = Vector2.zero;
             _attackSpeed = 1f;
             _gameplay?.Disable();
+            // Downing disables gameplay but leaves the inventory readable.
+            if (_health != null && _health.IsDown && gameObject.activeInHierarchy) _togglePanel?.Enable();
             _movement.CancelDash();
             _movement.SetMoveDirection(Vector2.zero);
         }
@@ -222,6 +238,7 @@ namespace MMF.Player
                 _moveAction.canceled -= OnMove;
             }
 
+            _togglePanel?.Disable();
             if (_controlsInstance != null)
                 Destroy(_controlsInstance);
         }

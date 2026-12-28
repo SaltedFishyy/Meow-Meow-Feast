@@ -22,26 +22,30 @@ namespace MMF.Editor
             CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1280f, 720f);
-            RectTransform row = new GameObject("Backpack Row", typeof(RectTransform)).GetComponent<RectTransform>();
+            RectTransform row = new GameObject("Held Slot", typeof(RectTransform)).GetComponent<RectTransform>();
             row.SetParent(canvasObject.transform, false);
             row.anchorMin = row.anchorMax = Vector2.zero;
             row.pivot = Vector2.zero;
             row.anchoredPosition = new Vector2(20f, 20f);
             row.localScale = Vector3.one * 0.78f;
-            row.sizeDelta = new Vector2(582f, 72f);
+            row.sizeDelta = new Vector2(110f, 72f);
             CanvasGroup group = row.gameObject.AddComponent<CanvasGroup>();
-            var fade = new SerializedObject(row.gameObject.AddComponent<BackpackBarFade>());
+            var fade = new SerializedObject(row.gameObject.AddComponent<HeldSlotFade>());
             fade.FindProperty("_row").objectReferenceValue = row;
             fade.FindProperty("_group").objectReferenceValue = group;
             fade.FindProperty("_camera").objectReferenceValue = camera;
             fade.FindProperty("_overlapAlpha").floatValue = 0.35f;
             fade.FindProperty("_fadeSeconds").floatValue = 0.15f;
             fade.ApplyModifiedPropertiesWithoutUndo();
-            BackpackBar bar = canvasObject.AddComponent<BackpackBar>();
+            BackpackGrid bar = canvasObject.AddComponent<BackpackGrid>();
             SetReference(bar, "_backpack", backpack);
             SetReference(bar, "_row", row);
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             SetReference(bar, "_font", font);
+            var held = row.gameObject.AddComponent<HeldSlotView>();
+            SetReference(held, "_backpack", backpack);
+            SetReference(held, "_font", font);
+            canvasObject.AddComponent<BackpackPanel>();
             if (font == null || !font.HasCharacter('怪') || !font.HasCharacter('肉') ||
                 !font.HasCharacter('蘑') || !font.HasCharacter('菇') || !font.HasCharacter('空'))
                 Debug.LogError("Backpack font cannot display the required Chinese characters.");

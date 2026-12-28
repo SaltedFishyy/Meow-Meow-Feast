@@ -158,6 +158,14 @@ namespace MMF.Core
                 for (int i = 0; i < count; i++)
                 {
                     int a = ring[(i + count - 1) % count], b = ring[i], c = ring[(i + 1) % count];
+                    // A straight run can also appear after clipping an adjacent ear.
+                    if (Cross(_points[a], _points[b], _points[c]) == 0 &&
+                        Between(_points[b].x, _points[a].x, _points[c].x) &&
+                        Between(_points[b].y, _points[a].y, _points[c].y))
+                    {
+                        ring.RemoveAt(i);
+                        break;
+                    }
                     if (!IsEar(ring, a, b, c)) continue;
                     indices[written++] = a;
                     indices[written++] = b;
@@ -167,6 +175,7 @@ namespace MMF.Core
                 }
                 if (count == ring.Count) return Array.Empty<int>();
             }
+            if (written != indices.Length) Array.Resize(ref indices, written);
             return indices;
         }
 

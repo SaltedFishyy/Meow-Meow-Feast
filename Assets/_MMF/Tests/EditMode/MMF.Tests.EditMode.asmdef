@@ -1,6 +1,6 @@
 {
     "name": "MMF.Tests.EditMode",
-    "references": ["MMF.Runtime"],
+    "references": ["MMF.Runtime", "MMF.Editor"],
     "includePlatforms": ["Editor"],
     "optionalUnityReferences": ["TestAssemblies"]
 }

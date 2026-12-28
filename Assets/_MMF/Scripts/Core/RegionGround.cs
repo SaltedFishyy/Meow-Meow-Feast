@@ -17,6 +17,16 @@ namespace MMF.Core
             Update();
         }
 
+#if UNITY_EDITOR
+        /// <summary>Rebuild transient ground after a layout edit.</summary>
+        public void ReloadLayout()
+        {
+            _zones.ReloadLayout();
+            _map = default;
+            Update();
+        }
+#endif
+
         private void Update()
         {
             if (_zones == null || _map == _zones.Map) return;

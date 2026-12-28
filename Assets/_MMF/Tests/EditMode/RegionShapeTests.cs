@@ -49,13 +49,27 @@ namespace MMF.Tests
             CheckTriangles(reverse);
         }
 
-        private static void CheckTriangles(RegionShape shape)
+        [TestCase(2, 4f)]
+        [TestCase(16, 4f)]
+        [TestCase(1, 0.00001f)]
+        public void RectangleWithStraightRunsOrNarrowSides(int divisions, float height)
+        {
+            var controls = new List<Vector2>();
+            for (int i = 0; i <= divisions; i++) controls.Add(new Vector2(i, 0));
+            for (int i = divisions; i >= 0; i--) controls.Add(new Vector2(i, height));
+            CheckTriangles(new RegionShape(controls), true);
+            controls.Reverse();
+            CheckTriangles(new RegionShape(controls), true);
+        }
+
+        private static void CheckTriangles(RegionShape shape, bool allowStraightRuns = false)
         {
             Assert.IsTrue(shape.IsValid);
             foreach (var vertex in shape.Points) Assert.IsTrue(shape.Contains(vertex));
             double sum = 0;
             var indices = shape.Triangles;
-            Assert.AreEqual(3 * (shape.Points.Count - 2), indices.Count);
+            Assert.AreEqual(0, indices.Count % 3);
+            if (!allowStraightRuns) Assert.AreEqual(3 * (shape.Points.Count - 2), indices.Count);
             for (int i = 0; i < indices.Count; i += 3)
             {
                 Vector2 a = shape.Points[indices[i]], b = shape.Points[indices[i + 1]];
@@ -65,7 +79,7 @@ namespace MMF.Tests
                 sum += area;
                 Assert.IsTrue(shape.Contains((a + b + c) / 3));
             }
-            Assert.AreEqual(shape.Area, sum, 0.0001);
+            Assert.AreEqual(shape.Area, sum, Math.Min(0.0001, shape.Area * 0.00001));
         }
 
         [Test]

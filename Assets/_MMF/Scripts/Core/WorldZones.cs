@@ -51,6 +51,15 @@ namespace MMF.Core
             return last;
         }
 
+#if UNITY_EDITOR
+        /// <summary>Invalidate cached outlines after editing the layout in place.</summary>
+        public void ReloadLayout()
+        {
+            _lastMap = default;
+            Refresh();
+        }
+#endif
+
         private void Refresh()
         {
             Rect map = Map;

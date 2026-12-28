@@ -1,6 +1,9 @@
 using System.IO;
 using MMF.Data;
+using MMF.Player;
 using MMF.Run;
+using MMF.Truck;
+using MMF.UI;
 using UnityEditor;
 using UnityEngine;
 using static MMF.Editor.BuildAssets;
@@ -9,7 +12,7 @@ namespace MMF.Editor
 {
     internal static class PrototypeRecipes
     {
-        internal static void Create()
+        internal static void Create(Transform canvas, PlayerInputReader input, TruckHealth health, RescueGoal goal)
         {
             bool first = !File.Exists(Root + "/Data/Tuning/RecipeBookTuning.asset");
             var tuning = LoadOrCreateTuning<RecipeBookTuning>("RecipeBookTuning");
@@ -38,6 +41,19 @@ namespace MMF.Editor
                     AssetDatabase.LoadAssetAtPath<SpeciesDefinition>(AssetDatabase.GUIDToAssetPath(ids[i]));
             }
             serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var view = canvas.gameObject.AddComponent<RecipeBookView>();
+            SetReference(view, "_book", book);
+            SetReference(view, "_input", input);
+            SetReference(view, "_health", health);
+            SetReference(view, "_goal", goal);
+            using var display = new SerializedObject(view);
+            var species = display.FindProperty("_species");
+            species.arraySize = keys.arraySize;
+            for (int i = 0; i < keys.arraySize; i++)
+                species.GetArrayElementAtIndex(i).objectReferenceValue =
+                    keys.GetArrayElementAtIndex(i).FindPropertyRelative("Species").objectReferenceValue;
+            display.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static ItemDefinition Ingredient(string name) =>

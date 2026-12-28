@@ -137,7 +137,6 @@ namespace MMF.Editor
             PrototypeHud.CreateTruckHealthBar(row.parent, truck.GetComponent<TruckHealth>(), goal, waves);
             Transform frying = PrototypeCooking.CreateFrying(sprite, backpack, truck, row, camera);
             Transform soup = PrototypeSoup.Create(sprite, backpack, row, camera);
-            PrototypeRecipes.Create();
             frying.SetParent(truck.transform, true);
             soup.SetParent(truck.transform, true);
             PrototypeScent.Attach(truck, frying, soup, ground, zones);
@@ -152,6 +151,7 @@ namespace MMF.Editor
             layout.ApplyLayout();
             TruckHealth health = truck.GetComponent<TruckHealth>();
             PlayerInputReader playerInput = backpack.GetComponent<PlayerInputReader>();
+            PrototypeRecipes.Create(row.parent, playerInput, health, goal);
             PrototypeHud.CreateGameOverScreen(row.parent, health, playerInput, controls, goal);
             PrototypeIndicators.Create(row, camera, truck.transform);
             SetReference(arena, "_backpackRow", row);

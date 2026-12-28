@@ -13,6 +13,8 @@ namespace MMF.Player
     {
         [SerializeField] private InputActionAsset _controls = null;
 
+        public event System.Action RecipeBookToggled;
+
         private StationDragInput[] _stationDrags;
         private InputActionAsset _controlsInstance;
         private InputAction _moveAction;
@@ -65,6 +67,7 @@ namespace MMF.Player
             _gameplay.FindAction("ScrollSlot", true).performed += context => _backpack?.ScrollSlot(context.ReadValue<float>());
             _gameplay.FindAction("Dash", true).performed += context =>
                 _movement.TryDash(_moveAction.ReadValue<Vector2>());
+            _gameplay.FindAction("ToggleRecipeBook", true).performed += context => RecipeBookToggled?.Invoke();
             var interact = _gameplay.FindAction("PlaceInPan", true);
             interact.performed += context =>
             {

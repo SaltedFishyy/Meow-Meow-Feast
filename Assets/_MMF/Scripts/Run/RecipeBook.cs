@@ -25,6 +25,7 @@ namespace MMF.Run
 
         public IEnumerable<RecipeBookTuning.Entry> Entries => _tuning.Entries(_soup);
         public float NoticeSeconds => _tuning.NoticeSeconds;
+        public event Action Cleared;
         public event Action<ItemDefinition> Discovered;
         public event Action<ItemDefinition, SpeciesDefinition> FavoriteRecorded;
 
@@ -54,6 +55,7 @@ namespace MMF.Run
         {
             _save = new RecipeSave();
             _save.Save(_path);
+            Cleared?.Invoke();
         }
 
         public bool IsDiscovered(ItemDefinition item) => item != null && _save.HasDish(item.Id);

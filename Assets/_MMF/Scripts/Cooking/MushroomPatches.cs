@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace MMF.Cooking
 {
-    /// <summary>Places mushroom spots after ForestTrees.Start publishes the trunks.</summary>
+    /// <summary>Places mushroom spots after ForestTrees.Start publishes the thickets.</summary>
     [DefaultExecutionOrder(100)]
     public sealed class MushroomPatches : MonoBehaviour
     {
@@ -23,7 +23,7 @@ namespace MMF.Cooking
             for (int i = 0; i < forests.Count; i++)
             {
                 int count = _tuning.MushroomCount / forests.Count + (i < _tuning.MushroomCount % forests.Count ? 1 : 0);
-                points.AddRange(Layout(forests[i], _truck.ExteriorRect, _trees.Trunks,
+                points.AddRange(Layout(forests[i], _truck.ExteriorRect, _trees.Thickets,
                     count, _tuning.MushroomSpacing, _tuning.MushroomSeed + i));
             }
             foreach (Vector2 point in points)
@@ -34,7 +34,7 @@ namespace MMF.Cooking
         }
 
         /// <summary>Samples each quadrant in turn, then tries the whole forest if crowded.</summary>
-        public static List<Vector2> Layout(Rect forest, Rect truck, IReadOnlyList<Rect> trunks,
+        public static List<Vector2> Layout(Rect forest, Rect truck, IReadOnlyList<Rect> thickets,
             int count, float spacing, int seed)
         {
             const int attempts = 64;
@@ -68,8 +68,8 @@ namespace MMF.Cooking
             bool Fits(Vector2 point)
             {
                 if (Distance(point, truck) < ForageTuning.MushroomTruckGap) return false;
-                for (int i = 0; i < trunks.Count; i++)
-                    if (Distance(point, trunks[i]) < gap) return false;
+                for (int i = 0; i < thickets.Count; i++)
+                    if (Distance(point, thickets[i]) < gap) return false;
                 foreach (Vector2 other in points)
                     if (Vector2.Distance(point, other) < spacing) return false;
                 return true;

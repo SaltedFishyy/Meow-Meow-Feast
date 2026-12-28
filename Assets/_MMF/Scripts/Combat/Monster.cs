@@ -166,10 +166,10 @@ namespace MMF.Combat
                 displacement = attackDisplacement;
             else
             {
-                if (_forest != null && _forest.Trunks.Count != 0)
+                if (_forest != null && _forest.Thickets.Count != 0)
                 {
                     target = TreeRoute.NextWaypoint(_body.position, target, _collider.bounds.extents.x,
-                        _forest.Trunks, _map.WorldRect, _truck.ExteriorRect, ref _treeCorner);
+                        _forest.Thickets, _map.WorldRect, _truck.ExteriorRect, ref _treeCorner);
                     if (_wander != null) _wander.RouteCorner = _treeCorner;
                 }
                 displacement = Vector2.ClampMagnitude(target - _body.position,

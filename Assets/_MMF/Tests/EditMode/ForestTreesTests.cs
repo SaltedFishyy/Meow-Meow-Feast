@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+using MMF.Combat;
 using MMF.Core;
 using MMF.Data;
 using NUnit.Framework;
@@ -7,81 +10,82 @@ namespace MMF.Tests.EditMode
 {
     public sealed class ForestTreesTests
     {
-        [Test]
-        public void DefaultSeedsFillForestAndKeepAllLanesOpen()
+        internal static readonly Rect[] Forests =
         {
-            var world = ScriptableObject.CreateInstance<WorldTuning>();
-            var vehicle = ScriptableObject.CreateInstance<TruckTuning>();
-            var trees = ScriptableObject.CreateInstance<ForestTuning>();
+            new Rect(-59, 6, 28, 17), new Rect(-13, -22, 26, 15), new Rect(32, 7, 24, 14)
+        };
+
+        [Test]
+        public void AllPathsConnectToThroughLanesAndReachTruck()
+        {
+            var tuning = ScriptableObject.CreateInstance<ForestTuning>();
             try
             {
-                Rect forest = new Rect(-world.Width / 2, -world.Height / 2, world.Width / 2, world.Height);
-                Rect truck = new Rect(-vehicle.Length / 2, -vehicle.Width / 2, vehicle.Length, vehicle.Width);
-                for (int seed = 1; seed <= 50; seed++)
-                    CheckLayout(forest, truck, trees.Count, trees.MaxGroup, trees.TrunkSize, seed);
+                Assert.AreEqual(2f, tuning.PathWidth);
+                Assert.AreEqual(4.5f, tuning.ThicketSize);
+                Assert.AreEqual(1.5f, tuning.Spacing);
+                for (int seed = 1; seed <= 20; seed++)
+                {
+                    var boxes = ForestTrees.BuildThickets(Forests, tuning.PathWidth, tuning.ThicketSize, seed);
+                    Assert.LessOrEqual(boxes.Count, 40);
+                    CollectionAssert.AreEqual(boxes, ForestTrees.BuildThickets(Forests, 2, 4.5f, seed));
+                    foreach (Rect forest in Forests) CheckPaths(forest, boxes);
+                }
             }
             finally
             {
-                Object.DestroyImmediate(trees);
-                Object.DestroyImmediate(vehicle);
-                Object.DestroyImmediate(world);
+                Object.DestroyImmediate(tuning);
             }
         }
 
-        private static void CheckLayout(Rect forest, Rect truck, int count, int maxGroup, float trunk, int seed)
+        private static void CheckPaths(Rect forest, List<Rect> boxes)
         {
-            var groups = ForestTrees.Layout(forest, truck, count, maxGroup, trunk, seed);
-            var repeat = ForestTrees.Layout(forest, truck, count, maxGroup, trunk, seed);
-            Assert.AreEqual(groups.Count, repeat.Count);
-            int total = 0;
-            for (int i = 0; i < groups.Count; i++)
+            var strips = boxes.Where(b => forest.Contains(b.center)).GroupBy(b => b.xMin)
+                .OrderBy(g => g.Key).ToArray();
+            Assert.GreaterOrEqual(strips.Length - 1, 3);
+            float right = forest.xMin;
+            for (int i = 0; i < strips.Length; i++)
             {
-                Vector2[] group = groups[i];
-                CollectionAssert.AreEqual(group, repeat[i]);
-                Assert.That(group.Length, Is.InRange(2, 3));
-                total += group.Length;
-                for (int j = 0; j < group.Length; j++)
+                var rows = strips[i].OrderBy(b => b.yMin).ToArray();
+                if (i == 0 || i == strips.Length - 1) Assert.GreaterOrEqual(rows.Length - 1, 3);
+                if (i == 0) Assert.AreEqual(right, rows[0].xMin);
+                else
                 {
-                    var box = new Rect(group[j] - Vector2.one * (trunk / 2), Vector2.one * trunk);
-                    Assert.GreaterOrEqual(box.xMin - forest.xMin, truck.width + 1);
-                    Assert.LessOrEqual(box.xMax, forest.xMax);
-                    Assert.GreaterOrEqual(box.yMin - forest.yMin, truck.height + 1);
-                    Assert.GreaterOrEqual(forest.yMax - box.yMax, truck.height + 1);
-                    Assert.IsTrue(Separated(box, truck, truck.size + Vector2.one * 3));
-                    for (int k = 0; k < j; k++)
-                    {
-                        Vector2 delta = group[j] - group[k];
-                        Assert.GreaterOrEqual(Mathf.Max(Mathf.Abs(delta.x), Mathf.Abs(delta.y)) - trunk, 1.6f);
-                    }
+                    Assert.That(rows[0].xMin - right, Is.EqualTo(2f).Within(0.00001f));
+                    Walk(new Vector2(right + 1, forest.center.y), boxes);
                 }
-
-                Rect bounds = BoundsOf(group, trunk);
-                for (int k = 0; k < i; k++)
-                    Assert.IsTrue(Separated(bounds, BoundsOf(groups[k], trunk), truck.size + Vector2.one));
+                right = rows[0].xMax;
+                Assert.AreEqual(forest.yMin, rows[0].yMin);
+                Assert.That(rows.Last().yMax, Is.EqualTo(forest.yMax).Within(0.00001f));
+                for (int j = 0; j < rows.Length; j++)
+                {
+                    Rect box = rows[j];
+                    Assert.Greater(box.width, 0);
+                    Assert.Greater(box.height, 0);
+                    Assert.AreEqual(right, box.xMax);
+                    if (j == 0) continue;
+                    // Every horizontal gap spans the strip and meets a full-height lane.
+                    Assert.That(box.yMin - rows[j - 1].yMax, Is.EqualTo(2f).Within(0.00001f));
+                    Walk(new Vector2(box.center.x, box.yMin - 1), boxes);
+                }
             }
-            Assert.AreEqual(22, total, $"seed {seed}");
+            Assert.That(right, Is.EqualTo(forest.xMax).Within(0.00001f));
         }
 
-        private static Rect BoundsOf(Vector2[] points, float trunk)
+        private static void Walk(Vector2 point, List<Rect> boxes)
         {
-            Vector2 min = points[0], max = points[0];
-            foreach (var point in points)
+            var map = new Rect(-60, -25, 120, 50);
+            var truck = new Rect(-6, -3.5f, 12, 7);
+            var target = new Vector2(0, point.y > 0 ? 4.5f : -4.5f);
+            Vector2? corner = null;
+            for (int step = 0; step <= boxes.Count * 4; step++)
             {
-                min = Vector2.Min(min, point);
-                max = Vector2.Max(max, point);
+                Vector2 next = TreeRoute.NextWaypoint(point, target, 0.5f, boxes, map, truck, ref corner);
+                Assert.AreNotEqual(point, next);
+                if (next == target) return;
+                point = next;
             }
-            return new Rect(min - Vector2.one * (trunk / 2), max - min + Vector2.one * trunk);
-        }
-
-        private static bool Separated(Rect a, Rect b, Vector2 gap) =>
-            a.xMin - b.xMax >= gap.x || b.xMin - a.xMax >= gap.x ||
-            a.yMin - b.yMax >= gap.y || b.yMin - a.yMax >= gap.y;
-
-        [Test, Timeout(1000)]
-        public void TinyForestReturnsWithoutRetrying()
-        {
-            Assert.IsEmpty(ForestTrees.Layout(new Rect(-1, -1, 1, 2), new Rect(-6, -3.5f, 12, 7),
-                22, 3, 0.8f, 1));
+            Assert.Fail("Route did not reach the truck.");
         }
     }
 }

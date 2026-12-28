@@ -83,22 +83,31 @@ namespace MMF.Tests
             Assert.That(_drive.transform.position.y, Is.GreaterThan(0f));
         }
 
-        [Test]
-        public void ThinObstacleStopsTruckAndAllowsReversing()
+        [TestCase(1, 0)]
+        [TestCase(-1, 0)]
+        [TestCase(0, 1)]
+        [TestCase(0, -1)]
+        public void ForestStopsWholeTruckAndAllowsSlidingAndReversing(int x, int y)
         {
-            var tree = Child("Tree");
-            tree.layer = 30;
-            tree.transform.position = Vector2.right * 4f;
-            tree.AddComponent<BoxCollider2D>().size = new Vector2(0.1f, 5f);
-            Set(_drive, "_obstacles", (LayerMask)(1 << tree.layer));
-            Physics2D.SyncTransforms();
-            _drive.SetDirection(Vector2.right);
+            var zones = Child("Zones").AddComponent<WorldZones>();
+            Set(zones, "_map", _map);
+            Set(zones, "_lastMap", _map.WorldRect);
+            Vector2 direction = new Vector2(x, y);
+            Vector2 tangent = Vector2.Perpendicular(direction);
+            Vector2 center = direction * (x == 0 ? 5 : 6);
+            Set(zones, "_forestRects", new[] { new Rect(center - Vector2.one * 2, Vector2.one * 4) });
+            Set(_drive, "_zones", zones);
+            _drive.SetDirection(direction);
             Step(0.4f);
-            Assert.That(_area.ExteriorRect.xMax, Is.InRange(3.93f, 3.95f));
-            Assert.That(_drive.Moving, Is.False);
-            _drive.SetDirection(Vector2.left);
-            Step(0.1f);
-            Assert.That(_drive.Velocity.x, Is.LessThan(0f));
+            Assert.That(Vector2.Dot(_area.ExteriorRect.center, direction), Is.EqualTo(1f).Within(0.0001f));
+            Assert.IsFalse(_drive.Moving);
+            _drive.SetDirection(direction + tangent);
+            Step(0.4f);
+            Assert.That(Vector2.Dot(_area.ExteriorRect.center, direction), Is.EqualTo(1f).Within(0.0001f));
+            Assert.Greater(Vector2.Dot(_area.ExteriorRect.center, tangent), 0f);
+            _drive.SetDirection(-direction);
+            Step(0.4f);
+            Assert.Less(Vector2.Dot(_drive.Velocity, direction), 0f);
         }
 
         [Test]

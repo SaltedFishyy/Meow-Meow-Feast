@@ -128,8 +128,11 @@ namespace MMF.Combat
         private static bool Clear(Vector2 a, Vector2 b, ReadOnlySpan<Rect> boxes)
         {
             Vector2 delta = b - a;
+            Vector2 min = Vector2.Min(a, b), max = Vector2.Max(a, b);
             foreach (Rect box in boxes)
             {
+                // Most forest boxes are far outside this visibility segment.
+                if (max.x < box.xMin || min.x > box.xMax || max.y < box.yMin || min.y > box.yMax) continue;
                 float enter = 0f, leave = 1f;
                 if (Clip(a.x, delta.x, box.xMin + Epsilon, box.xMax - Epsilon, ref enter, ref leave) &&
                     Clip(a.y, delta.y, box.yMin + Epsilon, box.yMax - Epsilon, ref enter, ref leave))

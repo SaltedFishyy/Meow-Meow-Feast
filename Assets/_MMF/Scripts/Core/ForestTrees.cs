@@ -1,107 +1,95 @@
 using System.Collections.Generic;
 using MMF.Data;
-using MMF.Truck;
 using UnityEngine;
 
 namespace MMF.Core
 {
-    /// <summary>Creates static forest obstacles once the truck has sized itself.</summary>
+    /// <summary>Creates static forest obstacles at the start of Play.</summary>
     public sealed class ForestTrees : MonoBehaviour
     {
         public const int ObstacleLayer = 8;
         [SerializeField] private WorldZones _zones = null;
-        [SerializeField] private TruckArea _truck = null;
         [SerializeField] private ForestTuning _tuning = null;
         [SerializeField] private Sprite _tree = null;
         [SerializeField] private Sprite _circle = null;
 
-        /// <summary>World-space trunk boxes published after placement.</summary>
-        public IReadOnlyList<Rect> Trunks { get; private set; } = System.Array.Empty<Rect>();
+        /// <summary>World-space collision boxes shared by routing and placement.</summary>
+        public IReadOnlyList<Rect> Thickets { get; private set; } = System.Array.Empty<Rect>();
 
         private void Start()
         {
-            var forests = _zones.Forests;
-            var groups = new List<Vector2[]>();
-            for (int i = 0; i < forests.Count; i++)
+            var boxes = BuildThickets(_zones.Forests, _tuning.PathWidth, _tuning.ThicketSize, _tuning.Seed);
+            var random = new System.Random(_tuning.Seed);
+            foreach (Rect box in boxes)
             {
-                int count = _tuning.Count / forests.Count + (i < _tuning.Count % forests.Count ? 1 : 0);
-                groups.AddRange(Layout(forests[i], _truck.ExteriorRect, count,
-                    _tuning.MaxGroup, _tuning.TrunkSize, _tuning.Seed + i));
+                var root = new GameObject("Thicket") { layer = ObstacleLayer };
+                root.transform.SetParent(transform, false);
+                root.transform.position = box.center;
+                root.AddComponent<BoxCollider2D>().size = box.size;
+                Fill(root.transform, box, random);
             }
-            var trunks = new List<Rect>();
-            Vector2 size = Vector2.one * _tuning.TrunkSize;
-            foreach (var group in groups)
-                foreach (var position in group)
-                {
-                    CreateTree(position);
-                    trunks.Add(new Rect(position - size * 0.5f, size));
-                }
-
-            Trunks = trunks.AsReadOnly();
+            Thickets = boxes.AsReadOnly();
         }
 
-        private void CreateTree(Vector2 position)
+        private void Fill(Transform root, Rect box, System.Random random)
         {
-            var tree = new GameObject("Tree") { layer = ObstacleLayer };
-            tree.transform.SetParent(transform, false);
-            tree.transform.position = position;
-            tree.AddComponent<BoxCollider2D>().size = Vector2.one * _tuning.TrunkSize;
-            var body = UprightVisual.Create(tree.transform, "Tree Body", _tree, Color.white, _circle);
-            body.transform.localScale = Vector3.one * (_tuning.Height / _tree.bounds.size.y);
-        }
-
-        /// <summary>Returns groups of trunk centers with full driving lanes between cells.</summary>
-        public static List<Vector2[]> Layout(Rect forest, Rect truck, int count, int maxGroup, float trunk, int seed)
-        {
-            var groups = new List<Vector2[]>();
-            var random = new System.Random(seed);
-            const float tolerance = 0.001f;
-            float pitch = trunk + ForestTuning.WalkingGap + tolerance;
-            Vector2 lane = truck.size + Vector2.one * (ForestTuning.DrivingMargin + tolerance);
-            Vector2 start = truck.size + Vector2.one * ForestTuning.StartMargin;
-            float width = trunk + (maxGroup - 1) * pitch;
-            // Only the west, north and south need edge lanes.
-            int columns = Mathf.FloorToInt(forest.width / (width + lane.x));
-            int rows = Mathf.FloorToInt((forest.height - lane.y) / (trunk + lane.y));
-            if (columns < 1 || rows < 1 || count < 2) return groups;
-
-            Vector2 step = new Vector2(forest.width / columns, (forest.height - lane.y) / rows);
-            var cells = new List<Rect>();
+            int columns = Mathf.Max(1, Mathf.RoundToInt(box.width / _tuning.Spacing));
+            int rows = Mathf.Max(1, Mathf.RoundToInt(box.height / _tuning.Spacing));
+            Vector2 cell = new Vector2(box.width / columns, box.height / rows);
             for (int x = 0; x < columns; x++)
                 for (int y = 0; y < rows; y++)
                 {
-                    Vector2 corner = forest.min + lane + new Vector2(x * step.x, y * step.y);
-                    Rect cell = new Rect(corner, step - lane);
-                    // Keep the usable western part of a cell beside the starting truck.
-                    if (cell.yMax > truck.yMin - start.y && cell.yMin < truck.yMax + start.y &&
-                        cell.xMin < truck.xMax + start.x)
-                        cell.xMax = Mathf.Min(cell.xMax, truck.xMin - start.x - tolerance);
-                    if (cell.width >= width)
-                        cells.Add(cell);
+                    Vector2 offset = new Vector2(x + Jitter(random), y + Jitter(random));
+                    var tree = new GameObject("Tree").transform;
+                    tree.SetParent(root, false);
+                    tree.position = box.min + Vector2.Scale(cell, offset);
+                    var body = UprightVisual.Create(tree, "Tree Body", _tree, Color.white, _circle);
+                    float height = _tuning.Height * Mathf.Lerp(0.9f, 1.1f, (float)random.NextDouble());
+                    body.transform.localScale = Vector3.one * (height / _tree.bounds.size.y);
                 }
+        }
 
-            while (cells.Count > 0 && count >= 2)
+        private static float Jitter(System.Random random) => Mathf.Lerp(0.25f, 0.75f, (float)random.NextDouble());
+
+        /// <summary>Cut through lanes first, then stagger cross paths independently in each strip.</summary>
+        public static List<Rect> BuildThickets(IReadOnlyList<Rect> forests, float path, float size, int seed)
+        {
+            const int limit = 40;
+            const int strips = 4; // Three entrances on each edge.
+            var boxes = new List<Rect>(limit);
+            var random = new System.Random(seed);
+            for (int i = 0; i < forests.Count; i++)
             {
-                int pick = random.Next(cells.Count);
-                Rect cell = cells[pick];
-                Vector2 origin = cell.min + Vector2.one * (trunk * 0.5f);
-                Vector2 space = cell.size - Vector2.one * trunk;
-                cells[pick] = cells[cells.Count - 1];
-                cells.RemoveAt(cells.Count - 1);
-
-                // Reserve enough triples to finish, without leaving a single tree.
-                int size = 2;
-                if (maxGroup == 3 && count >= 3 && (count != 4 || cells.Count == 0) &&
-                    (count == 3 || count > cells.Count * maxGroup + 2 || random.Next(2) == 1))
-                    size = 3;
-                var group = new Vector2[size];
-                float offset = (float)random.NextDouble() * (space.x - (size - 1) * pitch);
-                for (int i = 0; i < size; i++)
-                    group[i] = origin + new Vector2(offset + i * pitch, (float)random.NextDouble() * space.y);
-                groups.Add(group);
-                count -= size;
+                Rect forest = forests[i];
+                if (Mathf.Min(forest.width, forest.height) <= (strips - 1) * path) continue;
+                int budget = (limit - boxes.Count) / (forests.Count - i);
+                int rows = Mathf.Max(1, Mathf.RoundToInt((forest.height + path) / (size + path)));
+                int inner = Mathf.Min(2 * rows, budget - 2 * strips);
+                if (inner < 2) continue;
+                int left = inner / 2 + (inner % 2) * random.Next(2);
+                float xMin = forest.xMin;
+                for (int x = 0; x < strips; x++)
+                {
+                    float xMax = Cut(forest.xMin, forest.width, strips, x, path, random);
+                    int count = x == 1 ? left : x == 2 ? inner - left : strips;
+                    float yMin = forest.yMin;
+                    for (int y = 0; y < count; y++)
+                    {
+                        float yMax = Cut(forest.yMin, forest.height, count, y, path, random);
+                        boxes.Add(Rect.MinMaxRect(xMin, yMin, xMax, yMax));
+                        yMin = yMax + path;
+                    }
+                    xMin = xMax + path;
+                }
             }
-            return groups;
+            return boxes;
+        }
+
+        private static float Cut(float origin, float length, int count, int index, float path, System.Random random)
+        {
+            if (index == count - 1) return origin + length;
+            float span = (length - path * (count - 1)) / count;
+            return origin + index * (span + path) + span * (0.5f + Jitter(random));
         }
     }
 }

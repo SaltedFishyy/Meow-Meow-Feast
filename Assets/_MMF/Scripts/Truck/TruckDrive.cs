@@ -11,11 +11,12 @@ namespace MMF.Truck
         [SerializeField] private DriveTuning _tuning = null;
         [SerializeField] private MapBounds _map = null;
         [SerializeField] private LayerMask _obstacles = 0;
+        [SerializeField] private WorldZones _zones = null;
         private TruckArea _area;
         private TruckRiders _riders;
         private TruckPush _push;
         private Vector2 _direction;
-        private const float Gap = 0.015f; // Wider than the skin Box2D adds to casts.
+        private const float Gap = 0.00001f; // Allow rounding at a flush forest edge.
 
         public Vector2 Velocity { get; private set; }
         public bool Moving => Velocity != Vector2.zero;
@@ -58,12 +59,12 @@ namespace MMF.Truck
             Rect map = _map.WorldRect;
             Vector2 requested = velocity * dt;
             Vector2 delta = Vector2.Max(map.min - before.min, Vector2.Min(map.max - before.max, requested));
-            if (_obstacles.value != 0)
+            if (_zones != null)
             {
                 Rect box = before;
-                delta.x = Sweep(box, Vector2.right, delta.x);
+                delta.x = Sweep(box, 0, delta.x);
                 box.position += Vector2.right * delta.x;
-                delta.y = Sweep(box, Vector2.up, delta.y);
+                delta.y = Sweep(box, 1, delta.y);
             }
 
             if (delta.x != requested.x) velocity.x = 0f;
@@ -82,14 +83,25 @@ namespace MMF.Truck
             Physics2D.SyncTransforms();
         }
 
-        private float Sweep(Rect box, Vector2 axis, float distance)
+        private float Sweep(Rect box, int axis, float distance)
         {
             if (distance == 0f) return 0f;
-            float sign = Mathf.Sign(distance);
-            // Inset the cast so an existing flush contact permits sliding and reversing.
-            var hit = Physics2D.BoxCast(box.center, box.size - Vector2.one * (2f * Gap), 0f, axis * sign,
-                Mathf.Abs(distance) + Gap, _obstacles);
-            return hit.collider == null ? distance : sign * Mathf.Max(0f, hit.distance - Gap);
+            int tangent = 1 - axis;
+            var forests = _zones.Forests;
+            for (int i = 0; i < forests.Count; i++)
+            {
+                Rect forest = forests[i];
+                if (box.max[tangent] <= forest.min[tangent] + Gap ||
+                    box.min[tangent] >= forest.max[tangent] - Gap) continue;
+
+                float ahead = forest.min[axis] - box.max[axis];
+                float behind = box.min[axis] - forest.max[axis];
+                if (distance > 0f && ahead >= -Gap)
+                    distance = Mathf.Min(distance, Mathf.Max(0f, ahead));
+                if (distance < 0f && behind >= -Gap)
+                    distance = Mathf.Max(distance, Mathf.Min(0f, -behind));
+            }
+            return distance;
         }
     }
 }

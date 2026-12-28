@@ -16,7 +16,7 @@ namespace MMF.Editor
             var zones = CreateZones(map, ground);
             var trees = new GameObject("Forest Trees").AddComponent<ForestTrees>();
             SetReference(trees, "_zones", zones);
-            SetReference(trees, "_truck", truck);
+            SetReference(drive, "_zones", zones);
             SetReference(trees, "_tuning", LoadOrCreateTuning<ForestTuning>("ForestTuning"));
             SetReference(trees, "_tree", TreeSprite());
             SetReference(trees, "_circle", AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));

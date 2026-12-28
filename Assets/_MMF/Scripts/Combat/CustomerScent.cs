@@ -115,7 +115,7 @@ namespace MMF.Combat
             if (!map.Contains(point - Vector2.one * pad) || !map.Contains(point + Vector2.one * pad)) return false;
             if (_forest != null)
             {
-                var trees = _forest.Trunks;
+                var trees = _forest.Thickets;
                 for (int i = 0; i < trees.Count; i++)
                 {
                     Rect tree = trees[i];

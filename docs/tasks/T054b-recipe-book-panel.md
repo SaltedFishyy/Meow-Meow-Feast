@@ -12,7 +12,7 @@
    - 发现过的：菜名、食材图标（颜色和背包里一样）、煎锅 / 汤锅、小食 / 主餐、效果。例如"停住 40 秒 · 进度 +10"，数字读 `DishDefinition`，0 的不写。右边是喜欢它的种族小头像（猫 / 兔），没有就空着。
    - 没发现的：整格暗一点，"？？？"，下面写提示"煎锅 · 1 样"、"汤锅 · 2 样"；乱炖写"汤锅 · 随便放"。
    - 乱炖发现以后，食材写"其他搭配"。
-4. 开着时有新发现，格子马上更新。菜变多时格子变矮，不能超出面板。
+4. 开着时有新发现、有新的"谁喜欢"、或清空了菜谱本，格子马上更新。菜变多时格子变矮，不能超出面板。
 5. 字要清楚：16:9 和 16:10 都不重叠、不出画面。
 
 ## 验收标准
@@ -26,6 +26,7 @@
 |---|---|---|
 | `Scripts/UI/RecipeBookView.cs`、`Tests/EditMode/RecipeBookViewTests.cs` | 新增 | |
 | `Input/MMFControls.inputactions`、`Scripts/Player/PlayerInputReader.cs` | 修改 | 只加这个按键 |
+| `Scripts/Run/RecipeBook.cs` | 修改 | 只在清空时要通知画面才改 |
 | `Editor/SceneBuild/Prototype/PrototypeRecipes.cs`、`Editor/PrototypeSceneBuilder.cs` | 修改 | 只接上 |
 
 场景和 `.asset` 由 Claude 跑生成器更新，不要手改。

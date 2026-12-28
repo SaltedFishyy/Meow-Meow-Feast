@@ -26,6 +26,9 @@ namespace MMF.UI
         private int _sourceSlot;
         private bool _startedOnFood;
 
+        /// <summary>Raised after a successful transfer from a station.</summary>
+        public static event System.Action<ItemDefinition> Collected;
+
         protected PlayerBackpack Backpack => _backpack;
         protected abstract ItemDefinition StationItem { get; }
         protected abstract bool TryPlace(ItemDefinition item);
@@ -143,12 +146,19 @@ namespace MMF.UI
                 if (!_startedOnFood) return;
 
                 if (_backpack.Model.CanAdd(item.Id) && TryTakeBack(out ItemDefinition taken))
-                    _backpack.TryAdd(taken);
+                {
+                    if (_backpack.TryAdd(taken)) Collected?.Invoke(taken);
+                }
                 else
                     _backpack.ShowFailure();
             }
             else if (fromPan)
+            {
                 OnStationRelease(point);
+                // A final flip empties the pan only if the backpack accepted the result.
+                if (item.FryingResult != null && StationItem == null)
+                    Collected?.Invoke(item.FryingResult);
+            }
         }
 
         protected Rect GetScreenRect(RectTransform rect)

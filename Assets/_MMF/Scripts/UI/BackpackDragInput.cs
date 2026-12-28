@@ -17,6 +17,8 @@ namespace MMF.UI
         private PlayerBackpack _backpack;
         private PlayerServe _serve;
         private StationDragInput[] _stations;
+        private System.Func<int, bool> _tryServe;
+        private System.Action<int> _placeVisible;
         private RectTransform _canvas;
         private Mouse _mouse;
         private ItemDefinition _item;
@@ -30,6 +32,8 @@ namespace MMF.UI
             _backpack = GetComponent<PlayerBackpack>();
             _serve = GetComponent<PlayerServe>();
             _stations = GetComponents<StationDragInput>();
+            _tryServe = _serve.TryServe;
+            _placeVisible = PlaceVisible;
             _canvas = (RectTransform)_grid.transform;
         }
 
@@ -74,8 +78,25 @@ namespace MMF.UI
             if (_slot < 0) return;
             _item = _backpack.ItemAt(_slot);
             if (_item == null) return;
+            if (Keyboard.current != null && Keyboard.current.shiftKey.isPressed)
+            {
+                BackpackDragRules.QuickSend(_slot, _tryServe, _placeVisible);
+                _item = null;
+                return;
+            }
             _mouse = mouse;
             _dragging = false;
+        }
+
+        private void PlaceVisible(int slot)
+        {
+            // Match the first visible station in PlayerInputReader's E handler.
+            foreach (var station in _stations)
+            {
+                if (!station.IsVisible) continue;
+                station.PlaceOne(slot);
+                return;
+            }
         }
 
         private Vector2 CanvasPoint(Vector2 screen)

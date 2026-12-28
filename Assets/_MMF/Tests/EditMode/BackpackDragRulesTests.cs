@@ -15,6 +15,42 @@ namespace MMF.Tests
             Assert.AreEqual(expected, BackpackDragRules.IsDrag(dragging, x, y));
         }
 
+        [TestCase(true, true, true, true, Action.Serve, false)]
+        [TestCase(false, true, true, true, Action.Place, false)]
+        [TestCase(true, false, true, false, Action.Place, true)]
+        [TestCase(false, false, true, true, Action.Place, false)]
+        [TestCase(false, false, false, false, Action.None, false)]
+        [TestCase(true, true, true, false, Action.Serve, true)]
+        [TestCase(false, false, true, false, Action.Place, true)]
+        public void QuickSendPriority(bool dish, bool atTable, bool visible, bool accepts, Action expected, bool failure)
+        {
+            int count = 2;
+            bool failed = false;
+            Action target = Action.None;
+            void Attempt(int slot, Action action)
+            {
+                Assert.AreEqual(4, slot);
+                Assert.AreEqual(Action.None, target);
+                target = action;
+                if (accepts) count--;
+                else failed = true;
+            }
+
+            BackpackDragRules.QuickSend(4, slot =>
+            {
+                if (!dish || !atTable) return false;
+                Attempt(slot, Action.Serve);
+                return true;
+            }, slot =>
+            {
+                if (visible) Attempt(slot, Action.Place);
+            });
+
+            Assert.AreEqual(expected, target);
+            Assert.AreEqual(failure, failed);
+            Assert.AreEqual(expected == Action.None || failure ? 2 : 1, count);
+        }
+
         [TestCase(false, true, true, true, true, Action.Select)]
         [TestCase(false, false, false, false, false, Action.None)]
         [TestCase(true, false, true, true, true, Action.Place)]

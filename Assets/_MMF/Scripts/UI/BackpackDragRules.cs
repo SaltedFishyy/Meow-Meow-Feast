@@ -11,6 +11,12 @@ namespace MMF.UI
         public static bool IsDrag(bool dragging, float dx, float dy) =>
             dragging || dx * dx + dy * dy > ClickRadius * ClickRadius;
 
+        /// <summary>A full table handles the dish with failure feedback and consumes the press.</summary>
+        public static void QuickSend(int slot, System.Func<int, bool> tryServe, System.Action<int> placeVisible)
+        {
+            if (!tryServe(slot)) placeVisible(slot);
+        }
+
         /// <summary>Resolves overlapping targets in release priority order.</summary>
         public static Action Resolve(bool dragging, bool sameSlot, bool station, bool panel, bool table)
         {

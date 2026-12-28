@@ -5,39 +5,131 @@ using MMF.Truck;
 using UnityEditor;
 using UnityEngine;
 using static MMF.Editor.BuildAssets;
-using static MMF.Editor.BuildObjects;
 
 namespace MMF.Editor
 {
     internal static class PrototypeWorld
     {
-        internal static (WorldZones, ForestTrees) Attach(MapBounds map, SpriteRenderer ground, TruckArea truck, TruckDrive drive)
+        internal static (WorldZones, ForestTrees) Attach(MapBounds map, SpriteRenderer ground, TruckArea truck, TruckDrive drive, UprightVisual player)
         {
-            ground.sortingOrder = -2;
-            var zones = new GameObject("World Zones").AddComponent<WorldZones>();
-            SetReference(zones, "_map", map);
-            SetReference(zones, "_forest", Ground("Forest", new Color32(53, 103, 89, 255)));
-            SetReference(zones, "_grass", Ground("Grass", new Color32(155, 174, 96, 255)));
-            zones.RefreshLayout();
+            const string layoutPath = "Assets/_MMF/Data/WorldLayout.asset";
+            if (!File.Exists(layoutPath) && !AssetDatabase.LoadMainAssetAtPath(layoutPath))
+                AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<WorldLayout>(), layoutPath);
 
+            var zones = CreateZones(map, ground, AssetDatabase.LoadAssetAtPath<WorldLayout>(layoutPath));
             var trees = new GameObject("Forest Trees").AddComponent<ForestTrees>();
             SetReference(trees, "_zones", zones);
-            SetReference(trees, "_truck", truck);
-            SetReference(trees, "_tuning", LoadOrCreateTuning<ForestTuning>("ForestTuning"));
-            SetReference(trees, "_tree", TreeSprite());
+            var items = trees.gameObject.AddComponent<MMF.Player.ThicketItems>();
+            SetReference(items, "_trees", trees);
+            SetReference(items, "_map", map);
+            SetReference(items, "_truck", truck);
+            SetReference(drive, "_zones", zones);
+            SetReference(drive, "_trees", trees);
+            var tuning = LoadOrCreateTuning<ForestTuning>("ForestTuning");
+            var tufts = zones.gameObject.AddComponent<GrassTufts>();
+            SetReference(tufts, "_tuning", tuning);
+            SetReference(tufts, "_texture", TuftTexture());
+            tufts.ReloadLayout();
+            var sprite = TreeSprite();
+            SetReference(trees, "_tuning", tuning);
+            SetReference(trees, "_tree", sprite);
+            var fade = trees.gameObject.AddComponent<TreeFade>();
+            SetReference(fade, "_trees", trees);
+            SetReference(fade, "_tuning", tuning);
+            SetReference(fade, "_player", player);
+            SetReference(fade, "_truck", truck);
+            BakeTreeRows(fade, sprite);
             SetReference(trees, "_circle", AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
             var data = new SerializedObject(drive);
             data.FindProperty("_obstacles").intValue = 1 << ForestTrees.ObstacleLayer;
             data.ApplyModifiedPropertiesWithoutUndo();
 
             return (zones, trees);
+        }
 
-            Transform Ground(string name, Color color)
+        private static WorldZones CreateZones(MapBounds map, SpriteRenderer ground, WorldLayout layout)
+        {
+            ground.color = new Color32(165, 112, 72, 255);
+            ground.sortingOrder = -4;
+            var zones = new GameObject("World Zones").AddComponent<WorldZones>();
+            var data = new SerializedObject(zones);
+            data.FindProperty("_map").objectReferenceValue = map;
+            data.FindProperty("_layout").objectReferenceValue = layout;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            zones.gameObject.AddComponent<RegionGround>();
+            return zones;
+        }
+
+        // Store opaque spans in the scene so the sprite can stay non-readable in Play.
+        private static void BakeTreeRows(TreeFade fade, Sprite sprite)
+        {
+            var texture = new Texture2D(2, 2);
+            try
             {
-                var surface = CreateSprite(name, ground.sprite, color, -1);
-                surface.transform.SetParent(zones.transform, false);
-                return surface.transform;
+                if (!texture.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(sprite))))
+                    throw new IOException("Cannot decode tree sprite.");
+                var data = new SerializedObject(fade);
+                var rows = data.FindProperty("_rows");
+                rows.arraySize = texture.height;
+                for (int y = 0; y < texture.height; y++)
+                {
+                    int left = 0, right = texture.width;
+                    while (left < right && texture.GetPixel(left, y).a == 0f) left++;
+                    while (right > left && texture.GetPixel(right - 1, y).a == 0f) right--;
+                    rows.GetArrayElementAtIndex(y).vector2Value = new Vector2(left, right) / texture.width;
+                }
+                data.ApplyModifiedPropertiesWithoutUndo();
             }
+            finally
+            {
+                Object.DestroyImmediate(texture);
+            }
+        }
+
+        private static Texture2D TuftTexture()
+        {
+            const string path = Root + "/Art/Placeholder/GrassTuft.png";
+            if (!File.Exists(path))
+            {
+                var texture = new Texture2D(24, 20, TextureFormat.RGBA32, false);
+                try
+                {
+                    texture.SetPixels32(new Color32[texture.width * texture.height]);
+                    Blade(8, 0, 11);
+                    Blade(14, 23, 9);
+                    Blade(10, 7, 19);
+                    Blade(13, 18, 16);
+                    texture.Apply();
+                    File.WriteAllBytes(path, texture.EncodeToPNG());
+
+                    void Blade(int root, int tip, int height)
+                    {
+                        for (int y = 0; y <= height; y++)
+                        {
+                            float t = (float)y / height;
+                            float center = Mathf.Lerp(root, tip, t * t);
+                            for (int x = 0; x < texture.width; x++)
+                                if (Mathf.Abs(x - center) <= 2.5f - 2f * t)
+                                    texture.SetPixel(x, y, x < center && y > 3
+                                        ? new Color32(133, 158, 73, 255) : new Color32(94, 133, 62, 255));
+                        }
+                    }
+                }
+                finally
+                {
+                    Object.DestroyImmediate(texture);
+                }
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                importer.textureType = TextureImporterType.Default;
+                importer.alphaIsTransparency = true;
+                importer.filterMode = FilterMode.Point;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path)
+                ?? throw new IOException("Cannot load grass tuft: " + path);
         }
 
         private static Sprite TreeSprite()

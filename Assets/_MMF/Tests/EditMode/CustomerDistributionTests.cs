@@ -1,3 +1,4 @@
+using System.Reflection;
 using MMF.Combat;
 using MMF.Core;
 using NUnit.Framework;
@@ -21,6 +22,15 @@ namespace MMF.Tests
             Assert.AreEqual(300, away);
             Assert.AreEqual(home, CustomerSpawner.PickArea(home, 0f, 0f));
             Assert.AreEqual(CustomerWander.Area.Everywhere, CustomerSpawner.PickArea(home, 1f, 1f));
+        }
+
+        [Test]
+        public void EdgeChanceIncludesBothRandomEndpoints()
+        {
+            Assert.IsFalse(CustomerSpawner.PreferEdge(0f, 0f));
+            Assert.IsTrue(CustomerSpawner.PreferEdge(1f, 1f));
+            Assert.IsTrue(CustomerSpawner.PreferEdge(0.7f, 0.69f));
+            Assert.IsFalse(CustomerSpawner.PreferEdge(0.7f, 0.7f));
         }
 
         [TestCase(-60f)]
@@ -66,6 +76,42 @@ namespace MMF.Tests
             Assert.AreEqual(74f, condition.Progress);
             encounter.Tick(false, 4f, 2f);
             Assert.AreEqual(66f, condition.Progress);
+        }
+
+        [Test]
+        public void CustomerWithoutEncounterCountsAsMet()
+        {
+            var root = new GameObject("Customer");
+            try
+            {
+                Assert.IsTrue(root.AddComponent<Customer>().HasMet);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void CustomerStaysMetAfterLeavingView()
+        {
+            var root = new GameObject("Customer");
+            try
+            {
+                var customer = root.AddComponent<Customer>();
+                var encounter = new CustomerEncounter(new CustomerCondition(80f));
+                typeof(Customer).GetField("_encounter", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .SetValue(customer, encounter);
+                Assert.IsFalse(customer.HasMet);
+                encounter.Tick(true, 1f, 2f);
+                Assert.IsTrue(customer.HasMet);
+                encounter.Tick(false, 1f, 2f);
+                Assert.IsTrue(customer.HasMet);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
         }
 
         [Test]

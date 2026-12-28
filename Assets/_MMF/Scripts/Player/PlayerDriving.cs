@@ -12,6 +12,10 @@ namespace MMF.Player
         [SerializeField] private BoxCollider2D _seat = null;
         [SerializeField] private DriveTuning _tuning = null;
 
+        [SerializeField] private VisualTuning _visualTuning = null;
+
+        private Transform _picture;
+        private Vector3 _standing;
         private Rigidbody2D _body;
         private BoxCollider2D _collider;
         private PlayerInteractor _interactor;
@@ -28,7 +32,7 @@ namespace MMF.Player
         internal Transform Seat => _seat.transform;
         internal bool CanEnter => isActiveAndEnabled && _input.isActiveAndEnabled &&
             _drive.isActiveAndEnabled && _seat.gameObject.activeInHierarchy && !_health.IsDown &&
-            _interactor.CanDrop && _truck.InteriorRect.Contains(_body.position) &&
+            _interactor.CanDrop && _truck.Contains(_body.position) &&
             Vector2.Distance(_seat.ClosestPoint(_body.position), _body.position) <= _tuning.SeatRange;
 
         private void Awake()
@@ -40,11 +44,14 @@ namespace MMF.Player
             _movement = GetComponent<PlayerMovement>();
             _input = GetComponent<PlayerInputReader>();
             _truck = _drive.GetComponent<TruckArea>();
+            _picture = GetComponentInChildren<MMF.Core.UprightVisual>().Body.transform;
         }
 
         internal void Enter(Vector2 direction)
         {
             Driving = true;
+            _standing = _picture.localPosition;
+            _picture.localPosition = _standing + Vector3.down * _visualTuning.SeatedDrop;
             _returnOffset = _body.position - (Vector2)Seat.position;
             _movement.SetMoveDirection(Vector2.zero);
             _movement.SetBlocked(true);
@@ -62,6 +69,7 @@ namespace MMF.Player
         {
             if (!Driving) return;
             Driving = false;
+            if (_picture != null) _picture.localPosition = _standing;
             if (_drive != null) _drive.SetDirection(Vector2.zero);
             _body.constraints = _constraints;
             _body.linearVelocity = Vector2.zero;
@@ -84,19 +92,24 @@ namespace MMF.Player
             Vector2 preferred = (Vector2)Seat.position + _returnOffset;
             if (Free(preferred)) return preferred;
 
-            Rect room = _truck.InteriorRect;
             Vector2 best = preferred;
             float distance = float.PositiveInfinity;
-            for (int y = 0; y < Mathf.FloorToInt(room.height); y++)
-            for (int x = 0; x < Mathf.FloorToInt(room.width); x++)
-            {
-                Vector2 point = room.min + new Vector2(x + .5f, y + .5f);
-                float d = (point - preferred).sqrMagnitude;
-                if (d >= distance || !Free(point)) continue;
-                distance = d;
-                best = point;
-            }
+            Search(_truck.InteriorRect);
+            Search(_truck.CabRect);
             return best;
+
+            void Search(Rect room)
+            {
+                for (int y = 0; y < Mathf.FloorToInt(room.height); y++)
+                for (int x = 0; x < Mathf.FloorToInt(room.width); x++)
+                {
+                    Vector2 point = room.min + new Vector2(x + .5f, y + .5f);
+                    float d = (point - preferred).sqrMagnitude;
+                    if (d >= distance || !Free(point)) continue;
+                    distance = d;
+                    best = point;
+                }
+            }
         }
 
         private bool Free(Vector2 point)

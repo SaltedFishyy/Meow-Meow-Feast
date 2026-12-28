@@ -161,7 +161,7 @@ namespace MMF.Tests.Workshop
                 walls.Arena = map.PlayableRect;
                 // T022c removed the raised backpack wall: the lower wall sits on the map edge.
                 Assert.That(map.PlayableRect.yMin, Is.EqualTo(map.WorldRect.yMin));
-                var center = truck.transform.position;
+                Vector3 center = truck.ExteriorRect.center;
                 foreach (var dir in new[] { Vector3.up, Vector3.down, Vector3.left, Vector3.right })
                 {
                     float half = (dir.x == 0 ? truck.ExteriorRect.height : truck.ExteriorRect.width) / 2;

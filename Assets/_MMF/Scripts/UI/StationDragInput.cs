@@ -11,7 +11,7 @@ namespace MMF.UI
     {
         [SerializeField] private PlayerInputReader _input = null;
         [SerializeField] private PlayerBackpack _backpack = null;
-        [SerializeField] private BackpackBar _bar = null;
+        [SerializeField] private InventorySlots _bar = null;
         [SerializeField] private StationView _worldView = null;
         [SerializeField] private StationView _rightView = null;
         [SerializeField] private Image _icon = null;
@@ -25,6 +25,9 @@ namespace MMF.UI
         private ItemDefinition _sourceItem;
         private int _sourceSlot;
         private bool _startedOnFood;
+
+        /// <summary>Raised after a successful transfer from a station.</summary>
+        public static event System.Action<ItemDefinition> Collected;
 
         protected PlayerBackpack Backpack => _backpack;
         protected abstract ItemDefinition StationItem { get; }
@@ -61,8 +64,8 @@ namespace MMF.UI
             if (!CanDrag || view == null) return false;
 
             Vector2 point = mouse.position.ReadValue();
-            int slot = _bar.SlotAtScreenPoint(point);
-            bool onPan = (_rightView == null || view != _rightView || slot < 0) &&
+            int slot = _input.HasPanel ? -1 : _bar.SlotAtScreenPoint(point);
+            bool onPan = (view != _rightView || slot < 0) && !_input.OverPanel(point) &&
                 RectTransformUtility.RectangleContainsScreenPoint(view.HitRect, point, view.EventCamera);
             if (!onPan && slot < 0) return false;
 
@@ -90,11 +93,18 @@ namespace MMF.UI
         }
 
         /// <summary>Attempts to place one item from the selected slot for the visible station.</summary>
-        public void TryPlaceSelected()
+        public void TryPlaceSelected() => PlaceOne(_backpack.Model.SelectedSlot);
+
+        internal bool Contains(Vector2 point)
+        {
+            StationView view = VisibleView;
+            return view != null && RectTransformUtility.RectangleContainsScreenPoint(view.HitRect, point, view.EventCamera);
+        }
+
+        internal void PlaceOne(int slot)
         {
             if (!CanDrag) return;
 
-            int slot = _backpack.Model.SelectedSlot;
             ItemDefinition item = _backpack.ItemAt(slot);
             if (item != null && TryPlace(item))
                 _backpack.Model.TryTakeOne(slot, out _);
@@ -121,7 +131,7 @@ namespace MMF.UI
 
             if (_mouse.leftButton.isPressed)
             {
-                bool overBackpack = _dragView != null && _dragView == _rightView && _bar.SlotAtScreenPoint(point) >= 0;
+                bool overBackpack = _dragView != null && _dragView == _rightView && OverInventory(point);
                 _icon.enabled = !fromPan || (_startedOnFood && (overBackpack || !IsOverPan(point)));
                 if (_icon.enabled)
                     UpdateIcon(point, fromPan ? Food.color : item.Color);
@@ -133,22 +143,26 @@ namespace MMF.UI
             CancelDrag();
             if (slot >= 0 && onPan)
             {
-                if (TryPlace(item))
-                    _backpack.Model.TryTakeOne(slot, out _);
-                else
-                    _backpack.ShowFailure();
+                PlaceOne(slot);
             }
-            else if (slot < 0 && _bar.SlotAtScreenPoint(point) >= 0)
+            else if (slot < 0 && OverInventory(point))
             {
                 if (!_startedOnFood) return;
 
-                if (_backpack.Model.CanAdd(item.Id) && TryTakeBack(out ItemDefinition taken))
-                    _backpack.TryAdd(taken);
+                if (_backpack.CanAdd(item) && TryTakeBack(out ItemDefinition taken))
+                {
+                    if (_backpack.TryAdd(taken)) Collected?.Invoke(taken);
+                }
                 else
                     _backpack.ShowFailure();
             }
             else if (fromPan)
+            {
                 OnStationRelease(point);
+                // A final flip empties the pan only if the backpack accepted the result.
+                if (item.FryingResult != null && StationItem == null)
+                    Collected?.Invoke(item.FryingResult);
+            }
         }
 
         protected Rect GetScreenRect(RectTransform rect)
@@ -167,7 +181,9 @@ namespace MMF.UI
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
-        private bool IsOverPan(Vector2 point) =>
+        private bool OverInventory(Vector2 point) => _bar.OverHeld(point) || _bar.SlotAtScreenPoint(point) >= 0;
+
+        private bool IsOverPan(Vector2 point) => !_input.OverPanel(point) &&
             RectTransformUtility.RectangleContainsScreenPoint(HitRect, point, EventCamera);
 
         private void UpdateIcon(Vector2 point, Color color)

@@ -13,3 +13,4 @@ MonoBehaviour:
   m_Name: VisualTuning
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.VisualTuning
   _bulletHeight: 0.4
+  _seatedDrop: 0.15

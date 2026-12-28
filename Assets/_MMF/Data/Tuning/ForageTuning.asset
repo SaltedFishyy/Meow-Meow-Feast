@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: ForageTuning
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.ForageTuning
   _mushroomCount: 8
-  _mushroomSpacing: 8
+  _mushroomSpotCount: 24
+  _minimumSpotsPerForest: 3
+  _mushroomDepth: 2
+  _spotSpacing: 3
   _mushroomSeed: 1
   _mushroomRegrow: 30
   _animalCount: 6

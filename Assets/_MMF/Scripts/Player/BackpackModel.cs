@@ -19,18 +19,18 @@ namespace MMF.Player
         public string ItemAt(int slot) => _items[slot];
         public int CountAt(int slot) => _counts[slot];
         /// <summary>Adds one item, preferring partial matching stacks.</summary>
-        public bool TryAdd(string item)
+        public bool TryAdd(string item, int? stackLimit = null)
         {
-            int slot = FindAddSlot(item);
+            int slot = FindAddSlot(item, stackLimit ?? StackLimit);
             return slot >= 0 && AddAt(slot, item);
         }
         /// <summary>Checks whether one item fits without changing inventory.</summary>
-        public bool CanAdd(string item) => FindAddSlot(item) >= 0;
-        private int FindAddSlot(string item)
+        public bool CanAdd(string item, int? stackLimit = null) => FindAddSlot(item, stackLimit ?? StackLimit) >= 0;
+        private int FindAddSlot(string item, int stackLimit)
         {
             if (string.IsNullOrEmpty(item)) return -1;
             for (int i = 0; i < SlotCount; i++)
-                if (_items[i] == item && _counts[i] < StackLimit) return i;
+                if (_items[i] == item && _counts[i] < stackLimit) return i;
             for (int i = 0; i < SlotCount; i++)
                 if (_counts[i] == 0) return i;
             return -1;
@@ -50,12 +50,23 @@ namespace MMF.Player
             if (--_counts[slot] == 0) _items[slot] = null;
             ContentsChanged?.Invoke(); return true;
         }
-        /// <summary>Selects a clamped zero-based slot without wrapping.</summary>
+        /// <summary>Selects any in-range slot, including empty slots.</summary>
         public void Select(int slot)
         {
-            int next = Math.Max(0, Math.Min(SlotCount - 1, slot));
-            if (next == SelectedSlot) return;
-            SelectedSlot = next; SelectionChanged?.Invoke();
+            if (slot < 0 || slot >= SlotCount || slot == SelectedSlot) return;
+            SelectedSlot = slot; SelectionChanged?.Invoke();
+        }
+        /// <summary>Scrolls down to the next occupied slot or up to the previous one.</summary>
+        public void Scroll(float direction)
+        {
+            if (direction == 0f) return;
+            int step = direction < 0f ? 1 : -1;
+            for (int i = SelectedSlot + step; i >= 0 && i < SlotCount; i += step)
+            {
+                if (_counts[i] == 0) continue;
+                Select(i);
+                return;
+            }
         }
     }
 }

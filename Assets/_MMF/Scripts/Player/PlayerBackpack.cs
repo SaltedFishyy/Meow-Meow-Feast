@@ -52,10 +52,7 @@ namespace MMF.Player
             return id != null && _definitions.TryGetValue(id, out ItemDefinition item) ? item : null;
         }
         public void SelectSlot(int slot) => Model.Select(slot);
-        public void ScrollSlot(float direction)
-        {
-            if (direction != 0f) Model.Select(Model.SelectedSlot + (direction < 0f ? 1 : -1));
-        }
+        public void ScrollSlot(float direction) => Model.Scroll(direction);
         private void Update()
         {
             if (_failureUntil > 0f && Time.time >= _failureUntil) { _failureUntil = 0f; RefreshIcon(); }
@@ -97,17 +94,21 @@ namespace MMF.Player
             return false;
         }
         /// <summary>Drops one item at the player position with a pickup cooldown.</summary>
-        public void Drop()
+        public void Drop(int slot)
         {
-            ItemDefinition item = ItemAt(Model.SelectedSlot);
-            if (item == null || !Model.TryDrop(out _)) return;
+            ItemDefinition item = ItemAt(slot);
+            if (item == null || !Model.TryTakeOne(slot, out _)) return;
             DropItem(item);
         }
+        private int StackLimitFor(ItemDefinition item) =>
+            item.Dish != null || item.WorkshopWeapon != null ? 1 : Model.StackLimit;
+        /// <summary>Checks capacity using the same item limit as pickup.</summary>
+        public bool CanAdd(ItemDefinition item) => item != null && Model.CanAdd(item.Id, StackLimitFor(item));
         /// <summary>Registers definitions before inventory change notifications.</summary>
         public bool TryAdd(ItemDefinition item)
         {
             if (item == null) return false;
-            _definitions[item.Id] = item; return Model.TryAdd(item.Id);
+            _definitions[item.Id] = item; return Model.TryAdd(item.Id, StackLimitFor(item));
         }
         /// <summary>Temporarily replaces the held marker with a red failure mark.</summary>
         public void ShowFailure() { _failureUntil = Time.time + _tuning.FailureSeconds; RefreshIcon(); }

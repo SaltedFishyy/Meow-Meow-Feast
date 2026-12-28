@@ -11,11 +11,16 @@ namespace MMF.Truck
         [SerializeField] private DriveTuning _tuning = null;
         [SerializeField] private MapBounds _map = null;
         [SerializeField] private LayerMask _obstacles = 0;
+        [SerializeField] private WorldZones _zones = null;
+        [SerializeField] private ForestTrees _trees = null;
         private TruckArea _area;
         private TruckRiders _riders;
         private TruckPush _push;
         private Vector2 _direction;
-        private const float Gap = 0.015f; // Wider than the skin Box2D adds to casts.
+        private bool _inGrass;
+        private float _speedLimit;
+        private const float GrassEdgeTolerance = 0.01f;
+        private const float Gap = 0.00001f; // Allow rounding at a flush forest edge.
 
         public Vector2 Velocity { get; private set; }
         public bool Moving => Velocity != Vector2.zero;
@@ -49,21 +54,23 @@ namespace MMF.Truck
                 _riders.RestoreInterpolation();
                 return;
             }
-            float speed = _tuning.Speed;
+            Rect before = _area.ExteriorRect;
+            float previousLimit = _speedLimit;
+            float speed = SpeedLimit(before.center, dt);
+            Vector2 current = speed < previousLimit ? Velocity * (speed / previousLimit) : Velocity;
             float duration = _direction == Vector2.zero ? _tuning.Braking : _tuning.Acceleration;
             Vector2 target = _direction * speed;
             Vector2 velocity = duration <= 0f || speed <= 0f ? target :
-                Vector2.MoveTowards(Velocity, target, speed * dt / duration);
-            Rect before = _area.ExteriorRect;
+                Vector2.MoveTowards(current, target, speed * dt / duration);
             Rect map = _map.WorldRect;
             Vector2 requested = velocity * dt;
             Vector2 delta = Vector2.Max(map.min - before.min, Vector2.Min(map.max - before.max, requested));
-            if (_obstacles.value != 0)
+            if (_trees != null)
             {
                 Rect box = before;
-                delta.x = Sweep(box, Vector2.right, delta.x);
+                delta.x = Sweep(box, 0, delta.x);
                 box.position += Vector2.right * delta.x;
-                delta.y = Sweep(box, Vector2.up, delta.y);
+                delta.y = Sweep(box, 1, delta.y);
             }
 
             if (delta.x != requested.x) velocity.x = 0f;
@@ -82,14 +89,50 @@ namespace MMF.Truck
             Physics2D.SyncTransforms();
         }
 
-        private float Sweep(Rect box, Vector2 axis, float distance)
+        private float SpeedLimit(Vector2 center, float dt)
+        {
+            // Keep the release rate fixed even if the truck coasts across an edge.
+            if (_direction == Vector2.zero) return _speedLimit;
+
+            bool grass = _zones != null && _zones.IsGrassland(center);
+            if (!Moving || _zones == null || (grass != _inGrass &&
+                !NearEdge(_zones.Grasslands, center) && !NearEdge(_zones.Forests, center)))
+                _inGrass = grass;
+
+            float speed = _tuning.Speed;
+            float target = _inGrass ? speed * _tuning.GrasslandMultiplier : speed;
+            float duration = target < _speedLimit ? _tuning.Braking : _tuning.Acceleration;
+            _speedLimit = !Moving || duration <= 0f || speed <= 0f ? target :
+                Mathf.MoveTowards(_speedLimit, target, speed * dt / duration);
+            return _speedLimit;
+        }
+
+        private static bool NearEdge(System.Collections.Generic.IReadOnlyList<RegionShape> shapes, Vector2 point)
+        {
+            for (int i = 0; i < shapes.Count; i++)
+                if (shapes[i].DistanceToEdge(point) <= GrassEdgeTolerance) return true;
+            return false;
+        }
+
+        private float Sweep(Rect box, int axis, float distance)
         {
             if (distance == 0f) return 0f;
-            float sign = Mathf.Sign(distance);
-            // Inset the cast so an existing flush contact permits sliding and reversing.
-            var hit = Physics2D.BoxCast(box.center, box.size - Vector2.one * (2f * Gap), 0f, axis * sign,
-                Mathf.Abs(distance) + Gap, _obstacles);
-            return hit.collider == null ? distance : sign * Mathf.Max(0f, hit.distance - Gap);
+            int tangent = 1 - axis;
+            var trees = _trees.Thickets;
+            for (int i = 0; i < trees.Count; i++)
+            {
+                Rect tree = trees[i];
+                if (box.max[tangent] <= tree.min[tangent] + Gap ||
+                    box.min[tangent] >= tree.max[tangent] - Gap) continue;
+
+                float ahead = tree.min[axis] - box.max[axis];
+                float behind = box.min[axis] - tree.max[axis];
+                if (distance > 0f && ahead >= -Gap)
+                    distance = Mathf.Min(distance, Mathf.Max(0f, ahead));
+                if (distance < 0f && behind >= -Gap)
+                    distance = Mathf.Max(distance, Mathf.Min(0f, -behind));
+            }
+            return distance;
         }
     }
 }

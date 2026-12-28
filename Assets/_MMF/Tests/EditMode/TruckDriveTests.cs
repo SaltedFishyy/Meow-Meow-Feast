@@ -16,6 +16,7 @@ namespace MMF.Tests
         private MapBounds _map;
         private DriveTuning _settings;
         private MapTuning _bounds;
+        private WorldLayout _layout;
         private TruckRiders _riders;
 
         private static void Set(object owner, string field, object value) =>
@@ -49,6 +50,7 @@ namespace MMF.Tests
         [TearDown]
         public void TearDown()
         {
+            Object.DestroyImmediate(_layout);
             Object.DestroyImmediate(_root);
             Object.DestroyImmediate(_settings);
             Object.DestroyImmediate(_bounds);
@@ -83,22 +85,93 @@ namespace MMF.Tests
             Assert.That(_drive.transform.position.y, Is.GreaterThan(0f));
         }
 
-        [Test]
-        public void ThinObstacleStopsTruckAndAllowsReversing()
+        private void SetGrassland()
         {
-            var tree = Child("Tree");
-            tree.layer = 30;
-            tree.transform.position = Vector2.right * 4f;
-            tree.AddComponent<BoxCollider2D>().size = new Vector2(0.1f, 5f);
-            Set(_drive, "_obstacles", (LayerMask)(1 << tree.layer));
-            Physics2D.SyncTransforms();
+            var zones = Child("Zones").AddComponent<WorldZones>();
+            Set(zones, "_map", _map);
+            _layout = WorldZonesTests.Layout((WorldLayout.Kind.Grassland, Vector2.up * 6, new Vector2(12, 5)));
+            Set(zones, "_layout", _layout);
+            Set(_drive, "_zones", zones);
             _drive.SetDirection(Vector2.right);
+        }
+
+        [TestCase(0f, 8f)]
+        [TestCase(1.5f, 4f)]
+        public void CenterSetsSpeedWithoutChangingStartOrStopTime(float y, float speed)
+        {
+            SetGrassland();
+            _drive.transform.position = Vector2.up * y;
+            Step(0.2f);
+            Assert.That(_drive.Velocity.x, Is.EqualTo(speed / 2f).Within(0.0001f));
+            Step(0.2f);
+            Assert.That(_drive.Velocity.x, Is.EqualTo(speed).Within(0.0001f));
+            _drive.SetDirection(Vector2.zero);
+            Step(0.15f);
+            Assert.That(_drive.Velocity.x, Is.EqualTo(speed / 2f).Within(0.0001f));
+            Step(0.15f);
+            Assert.IsFalse(_drive.Moving);
+        }
+
+        [Test]
+        public void CrossingsAndLiveMultiplierChangesRampFromCurrentSpeed()
+        {
+            SetGrassland();
             Step(0.4f);
-            Assert.That(_area.ExteriorRect.xMax, Is.InRange(3.93f, 3.95f));
-            Assert.That(_drive.Moving, Is.False);
-            _drive.SetDirection(Vector2.left);
-            Step(0.1f);
-            Assert.That(_drive.Velocity.x, Is.LessThan(0f));
+            _drive.transform.position = Vector2.up * 2f;
+            Step(0.02f);
+            Assert.That(_drive.Velocity.x, Is.InRange(4.01f, 7.99f));
+            Step(0.3f);
+            Assert.That(_drive.Velocity.x, Is.EqualTo(4f));
+            Set(_settings, "_grasslandMultiplier", 0.25f);
+            Step(0.02f);
+            Assert.That(_drive.Velocity.x, Is.InRange(2.01f, 3.99f));
+            Step(0.3f);
+            Assert.That(_drive.Velocity.x, Is.EqualTo(2f));
+            _drive.transform.position = Vector2.zero;
+            Step(0.02f);
+            Assert.That(_drive.Velocity.x, Is.InRange(2.01f, 7.99f));
+            Step(0.4f);
+            Assert.That(_drive.Velocity.x, Is.EqualTo(8f));
+        }
+
+        [TestCase(0f, 8f)]
+        [TestCase(2f, 4f)]
+        public void EdgeJitterKeepsPreviousSpeed(float y, float speed)
+        {
+            SetGrassland();
+            _drive.transform.position = Vector2.up * y;
+            Step(0.4f);
+            for (int i = 0; i < 20; i++)
+            {
+                _drive.transform.position = Vector2.up * (i % 2 == 0 ? 0.999f : 1.001f);
+                Step(0.02f);
+                Assert.That(_drive.Velocity.x, Is.EqualTo(speed));
+            }
+        }
+
+        [TestCase(1, 0)]
+        [TestCase(-1, 0)]
+        [TestCase(0, 1)]
+        [TestCase(0, -1)]
+        public void ForestStopsWholeTruckAndAllowsSlidingAndReversing(int x, int y)
+        {
+            var trees = Child("Trees").AddComponent<ForestTrees>();
+            Vector2 direction = new Vector2(x, y);
+            Vector2 tangent = Vector2.Perpendicular(direction);
+            Vector2 center = direction * (x == 0 ? 5 : 6);
+            Set(trees, "<Thickets>k__BackingField", new[] { new Rect(center - Vector2.one * 2, Vector2.one * 4) });
+            Set(_drive, "_trees", trees);
+            _drive.SetDirection(direction);
+            Step(0.4f);
+            Assert.That(Vector2.Dot(_area.ExteriorRect.center, direction), Is.EqualTo(1f).Within(0.0001f));
+            Assert.IsFalse(_drive.Moving);
+            _drive.SetDirection(direction + tangent);
+            Step(0.4f);
+            Assert.That(Vector2.Dot(_area.ExteriorRect.center, direction), Is.EqualTo(1f).Within(0.0001f));
+            Assert.Greater(Vector2.Dot(_area.ExteriorRect.center, tangent), 0f);
+            _drive.SetDirection(-direction);
+            Step(0.4f);
+            Assert.Less(Vector2.Dot(_drive.Velocity, direction), 0f);
         }
 
         [Test]

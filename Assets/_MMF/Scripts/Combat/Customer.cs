@@ -39,6 +39,9 @@ namespace MMF.Combat
         /// <summary>Whether another player already holds this customer.</summary>
         public bool Carried => _carrier != null;
 
+        /// <summary>Customers without encounter tracking count as already met.</summary>
+        public bool HasMet => _encounter == null || !_encounter.Waiting;
+
         /// <summary>Bound customers stay on their seat until removal.</summary>
         public bool Seated { get; private set; }
 
@@ -53,6 +56,9 @@ namespace MMF.Combat
 
         /// <summary>Raised for an accepted favorite dish before it can trigger purification.</summary>
         public event Action FavoriteEaten;
+
+        /// <summary>Reports the species and dish for permanent preference records.</summary>
+        public static event Action<SpeciesDefinition, DishDefinition> FavoriteDishEaten;
 
         /// <summary>Current progress for the overhead bar.</summary>
         public float Progress => _condition.Progress;
@@ -135,7 +141,11 @@ namespace MMF.Combat
             float multiplier = favorite ? _tuning.FavoriteMultiplier : 1f;
             float pause = dish.PauseSeconds * multiplier;
             float gain = dish.ProgressGain * multiplier;
-            if (favorite) FavoriteEaten?.Invoke();
+            if (favorite)
+            {
+                FavoriteEaten?.Invoke();
+                FavoriteDishEaten?.Invoke(Species, dish);
+            }
 
             if (dish.Kind == DishDefinition.DishKind.Snack)
                 _condition.EatSnack(pause, gain, _tuning.SnackRepeat);

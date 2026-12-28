@@ -30,22 +30,70 @@ namespace MMF.Combat
 
         private WorldZones _zones;
         private Area _area;
+        private int _patch;
 
         /// <summary>Changes this individual's roaming area and discards its previous route.</summary>
-        public void SetRange(WorldZones zones, Area area)
+        internal void SetRange(WorldZones zones, Area area, int patch)
         {
             _zones = zones;
             _area = area;
+            _patch = patch;
             _hasTarget = _paused = false;
             RouteCorner = null;
         }
 
-        internal Rect RangeRect(MapBounds map) => _area switch
+        internal RegionShape Home => _area switch
         {
-            Area.Forest => _zones.ForestRect,
-            Area.Grass => _zones.GrassRect,
-            _ => map.WorldRect
+            Area.Forest => _zones.Forests[_patch],
+            Area.Grass => _zones.Grasslands[_patch],
+            _ => null
         };
+
+        internal Rect RangeRect(MapBounds map)
+        {
+            Rect rect = map.WorldRect;
+            if (Home == null) return rect;
+            Rect bounds = Home.Bounds;
+            return Rect.MinMaxRect(Mathf.Max(rect.xMin, bounds.xMin), Mathf.Max(rect.yMin, bounds.yMin),
+                Mathf.Min(rect.xMax, bounds.xMax), Mathf.Min(rect.yMax, bounds.yMax));
+        }
+
+        internal bool Contains(Vector2 point) => _map.WorldRect.Contains(point) &&
+            (Home == null || Home.Contains(point) && (_area != Area.Grass || !_zones.InForest(point)));
+
+        internal bool ClearPath(Vector2 from, Vector2 to)
+        {
+            if (Home == null) return true;
+            if (Crosses(Home, from, to)) return false;
+            if (_area != Area.Grass) return true;
+            var forests = _zones.Forests;
+            for (int i = 0; i < forests.Count; i++)
+                if (Crosses(forests[i], from, to)) return false;
+            return true;
+        }
+
+        private static bool Crosses(RegionShape shape, Vector2 from, Vector2 to)
+        {
+            Rect bounds = shape.Bounds;
+            if (Mathf.Max(from.x, to.x) < bounds.xMin || Mathf.Min(from.x, to.x) > bounds.xMax ||
+                Mathf.Max(from.y, to.y) < bounds.yMin || Mathf.Min(from.y, to.y) > bounds.yMax) return false;
+            var points = shape.Points;
+            Vector2 a = points[points.Count - 1];
+            Vector2 ray = to - from;
+            for (int i = 0; i < points.Count; i++)
+            {
+                Vector2 b = points[i], edge = b - a, offset = a - from;
+                float det = ray.x * edge.y - ray.y * edge.x;
+                if (det != 0f)
+                {
+                    float t = (offset.x * edge.y - offset.y * edge.x) / det;
+                    float u = (offset.x * ray.y - offset.y * ray.x) / det;
+                    if (t > 0f && t < 1f && u >= 0f && u <= 1f) return true;
+                }
+                a = b;
+            }
+            return false;
+        }
 
         internal Vector2? RouteCorner { private get; set; }
 
@@ -55,9 +103,8 @@ namespace MMF.Combat
             RouteCorner = null;
             if (_area != Area.Everywhere)
             {
-                Rect area = RangeRect(_map);
-                if (!area.Contains(position)) _paused = false;
-                if (_hasTarget && !area.Contains(_target)) _hasTarget = false;
+                if (!Contains(position)) _paused = false;
+                if (_hasTarget && !Contains(_target)) _hasTarget = false;
             }
             if (_hasTarget && Vector2.Distance(position, _target) <= ArrivalDistance)
             {
@@ -90,7 +137,7 @@ namespace MMF.Combat
                 if (_stuckElapsed < StuckTime) return waypoint;
             }
 
-            _hasTarget = TryPickPoint(out _target);
+            _hasTarget = TryPickPoint(_tuning.TruckDistance, null, out _target, position);
             if (!_hasTarget) return position;
             _waypoint = Waypoint(position);
             _bestDistance = Vector2.Distance(position, _waypoint);
@@ -108,11 +155,28 @@ namespace MMF.Combat
 
             Rect area = RangeRect(_map);
             float pad = half + MonsterTargeting.WallClearance;
+            if (!Contains(position)) return next;
             // Close the route around the far side of a truck straddling the zone boundary.
             if (next.x < area.xMin + pad && position.x >= area.xMin + pad)
                 truck.xMin -= area.width + area.height;
             else if (next.x > area.xMax - pad && position.x <= area.xMax - pad)
                 truck.xMax += area.width + area.height;
+            else if (next.y < area.yMin + pad && position.y >= area.yMin + pad)
+                truck.yMin -= area.width + area.height;
+            else if (next.y > area.yMax - pad && position.y <= area.yMax - pad)
+                truck.yMax += area.width + area.height;
+            else if (next != destination && (!Contains(next) || !ClearPath(position, next)))
+            {
+                // A curved boundary can block a corner well inside the bounding box.
+                float span = area.width + area.height;
+                if (position.x <= truck.xMin || position.x >= truck.xMax)
+                {
+                    if (next.y < truck.center.y) truck.yMin -= span;
+                    else truck.yMax += span;
+                }
+                else if (next.x < truck.center.x) truck.xMin -= span;
+                else truck.xMax += span;
+            }
             else return next;
             return MonsterTargeting.NextWaypoint(position, destination, truck, half);
         }
@@ -124,21 +188,23 @@ namespace MMF.Combat
 
         internal float BodySize => _definition.Size;
 
-        internal bool TryPickPoint(float minimumDistance, System.Func<Vector2, bool> accept, out Vector2 point)
+        internal bool TryPickPoint(float minimumDistance, System.Func<Vector2, bool> accept, out Vector2 point,
+            Vector2? origin = null)
         {
             Rect map = RangeRect(_map);
             float padding = _definition.Size * 0.5f + MonsterTargeting.WallClearance;
             Rect inside = Rect.MinMaxRect(map.xMin + padding, map.yMin + padding,
                 map.xMax - padding, map.yMax - padding);
-            return TryPickPoint(inside, _truck.ExteriorRect, minimumDistance, Range, out point, padding, accept);
+            return TryPickPoint(inside, _truck.ExteriorRect, minimumDistance, Range, out point, padding, accept, this, origin);
         }
 
         /// <summary>Samples outside the truck with a bounded number of attempts.</summary>
         public static bool TryPickPoint(Rect map, Rect truck, float minimumDistance,
             System.Func<float, float, float> range, out Vector2 point, float padding = 0f,
-            System.Func<Vector2, bool> accept = null)
+            System.Func<Vector2, bool> accept = null, CustomerWander wander = null, Vector2? origin = null)
         {
             point = default;
+            bool fallback = false;
             if (map.width <= 0f || map.height <= 0f) return false;
             // Keep the entire box outside the truck even at zero configured distance.
             Rect blocked = Rect.MinMaxRect(truck.xMin - padding, truck.yMin - padding,
@@ -151,11 +217,13 @@ namespace MMF.Combat
                     Mathf.Clamp(sample.y, truck.yMin, truck.yMax));
                 float distance = Vector2.Distance(sample, nearest);
                 if (distance <= 0f || distance < minimumDistance) continue;
+                if (wander != null && !wander.Contains(sample)) continue;
                 if (accept != null && !accept(sample)) continue;
                 point = sample;
-                return true;
+                if (!origin.HasValue || wander == null || wander.ClearPath(origin.Value, sample)) return true;
+                fallback = true;
             }
-            return false;
+            return fallback;
         }
     }
 }

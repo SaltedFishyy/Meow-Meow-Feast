@@ -5,7 +5,7 @@ namespace MMF.UI
 {
     /// <summary>Fades the overlay row after upright sprites have faced the camera.</summary>
     [DefaultExecutionOrder(200)]
-    public sealed class BackpackBarFade : MonoBehaviour
+    public sealed class HeldSlotFade : MonoBehaviour
     {
         [SerializeField] private RectTransform _row = null;
         [SerializeField] private CanvasGroup _group = null;

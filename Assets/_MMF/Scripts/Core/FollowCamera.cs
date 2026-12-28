@@ -70,7 +70,7 @@ namespace MMF.Core
             target.z = 0f;
             Vector3 position;
             if (_driving)
-                position = _truck.transform.position;
+                position = _truck.ExteriorRect.center;
             else if (_inside)
             {
                 position = InsidePosition(FixedOutside ? targetSize : _size);
@@ -93,7 +93,7 @@ namespace MMF.Core
         }
         private Vector3 InsidePosition(float size)
         {
-            Vector3 position = _truck.transform.position;
+            Vector3 position = _truck.ExteriorRect.center;
             position.y -= size * _map.BackpackScreenFraction;
             position.z = 0f;
             return position;

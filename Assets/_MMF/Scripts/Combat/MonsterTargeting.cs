@@ -90,7 +90,7 @@ namespace MMF.Combat
             if (_openDoors != null)
             {
                 // Finish crossing before turning along the outside wall.
-                Vector2 exit = TruckExitRoute.OuterDoor(exterior, position.y > exterior.center.y, halfSize);
+                Vector2 exit = TruckExitRoute.OuterDoor(exterior, _truck.InteriorRect.center.x, position.y > exterior.center.y, halfSize);
                 if (Mathf.Abs(position.y - exterior.center.y) < Mathf.Abs(exit.y - exterior.center.y))
                 {
                     _chasing = true;

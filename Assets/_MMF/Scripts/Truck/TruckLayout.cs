@@ -13,20 +13,29 @@ namespace MMF.Truck
         [SerializeField] private Transform _soup = null;
         [SerializeField] private Transform _driver = null;
 
+#if UNITY_EDITOR
+        public TruckArea Area => _truck;
+        public TruckLayoutTuning Tuning => _tuning;
+        public TruckSeats Seats => _seats;
+        public Transform Frying => _frying;
+        public Transform Soup => _soup;
+        public Transform Driver => _driver;
+#endif
+
         private void Start() => ApplyLayout();
 
         /// <summary>Places furniture once the truck geometry is ready.</summary>
         public void ApplyLayout()
         {
             var layout = new TruckLayoutSolver(_truck.InteriorRect, _truck.DoorWidth,
-                _tuning.Table, _tuning.Frying, _tuning.Soup, _tuning.Driver);
+                _tuning.Table, _tuning.Frying, _tuning.Soup, _tuning.Driver, _truck.CabRect);
             _seats.ApplyLayout(layout.TableCenter, layout.Table.HasValue);
             _frying.position = layout.CellCenter(layout.Frying);
             _soup.position = layout.CellCenter(layout.Soup);
             _driver.gameObject.SetActive(layout.Driver.HasValue);
             if (layout.Driver.HasValue)
             {
-                _driver.position = layout.CellCenter(layout.Driver.Value);
+                _driver.position = layout.DriverCenter(layout.Driver.Value);
                 Warn("驾驶座", _tuning.Driver, layout.Driver.Value);
             }
             else

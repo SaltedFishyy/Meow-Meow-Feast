@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace MMF.UI
 {
     /// <summary>Builds a centered screen-space inventory row and refreshes it on events.</summary>
-    public sealed class BackpackBar : MonoBehaviour
+    public sealed class BackpackBar : InventorySlots
     {
         [SerializeField] private PlayerBackpack _backpack = null;
         [SerializeField] private Font _font = null;
@@ -39,7 +39,7 @@ namespace MMF.UI
             Refresh();
         }
         /// <summary>Returns the slot under a screen point, or -1 outside the slots.</summary>
-        public int SlotAtScreenPoint(Vector2 point)
+        public override int SlotAtScreenPoint(Vector2 point)
         {
             if (!isActiveAndEnabled || _backgrounds == null) return -1;
             for (int i = 0; i < _backgrounds.Length; i++)

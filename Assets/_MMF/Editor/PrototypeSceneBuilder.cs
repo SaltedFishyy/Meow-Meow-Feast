@@ -47,7 +47,7 @@ namespace MMF.Editor
                 Debug.LogError("Cannot build prototype: MMFControls/Gameplay/Move is missing.");
                 return;
             }
-            string[] requiredActions = { "SelectSlot1", "SelectSlot2", "SelectSlot3", "SelectSlot4", "SelectSlot5", "ScrollSlot", "Drop", "PlaceInPan", "Lift", "Throw", "Restart" };
+            string[] requiredActions = { "SelectSlot1", "SelectSlot2", "SelectSlot3", "SelectSlot4", "SelectSlot5", "SelectSlot6", "SelectSlot7", "SelectSlot8", "SelectSlot9", "ScrollSlot", "Drop", "PlaceInPan", "Lift", "Throw", "Restart" };
             foreach (string action in requiredActions)
                 if (controls.FindAction("Gameplay/" + action) == null)
                 {
@@ -97,7 +97,7 @@ namespace MMF.Editor
             SetReference(push, "_player", backpack.GetComponent<Rigidbody2D>());
             var drive = truck.gameObject.AddComponent<TruckDrive>();
             SetReference(drive, "_map", arena);
-            var (zones, trees) = PrototypeWorld.Attach(arena, ground, truck, drive);
+            var (zones, trees) = PrototypeWorld.Attach(arena, ground, truck, drive, backpack.GetComponentInChildren<UprightVisual>());
             truck.gameObject.AddComponent<TruckScent>();
             var driveTuning = LoadOrCreateTuning<DriveTuning>("DriveTuning");
             SetReference(drive, "_tuning", driveTuning);
@@ -106,13 +106,17 @@ namespace MMF.Editor
             SerializedProperty throwWalls = throwData.FindProperty("_walls");
             SerializedObject truckData = new SerializedObject(truck);
             SerializedProperty truckWalls = truckData.FindProperty("_walls");
-            throwWalls.arraySize = truckWalls.arraySize + 4;
+            SerializedProperty cab = truckData.FindProperty("_cab");
+            BoxCollider2D[] mapWalls = { left, right, top, bottom };
+            throwWalls.arraySize = truckWalls.arraySize + mapWalls.Length + cab.arraySize;
             for (int i = 0; i < truckWalls.arraySize; i++)
                 throwWalls.GetArrayElementAtIndex(i).objectReferenceValue =
                     ((Transform)truckWalls.GetArrayElementAtIndex(i).objectReferenceValue).GetComponent<BoxCollider2D>();
-            BoxCollider2D[] mapWalls = { left, right, top, bottom };
             for (int i = 0; i < mapWalls.Length; i++)
                 throwWalls.GetArrayElementAtIndex(truckWalls.arraySize + i).objectReferenceValue = mapWalls[i];
+            for (int i = 0; i < cab.arraySize; i++)
+                throwWalls.GetArrayElementAtIndex(truckWalls.arraySize + mapWalls.Length + i).objectReferenceValue =
+                    ((Transform)cab.GetArrayElementAtIndex(i).objectReferenceValue).GetComponent<BoxCollider2D>();
             throwData.ApplyModifiedPropertiesWithoutUndo();
             SerializedObject backpackData = new SerializedObject(backpack);
             backpackData.CopyFromSerializedProperty(throwWalls);
@@ -130,7 +134,7 @@ namespace MMF.Editor
             SetReference(follow, "_target", backpack.transform);
             SetReference(follow, "_map", arena);
             SetReference(follow, "_truck", truck);
-            PrototypeForage.CreateMushrooms(sprite, truck, zones, trees);
+            PrototypeForage.CreateMushrooms(sprite, zones, trees);
             PrototypeForage.CreateAnimals(sprite, truck, backpack.transform, arena, zones);
             RectTransform row = PrototypeHud.CreateBackpackContent(sprite, backpack, camera);
             PrototypeHud.CreatePlayerHealthBar(row.parent, backpack.GetComponent<PlayerHealth>());
@@ -151,6 +155,7 @@ namespace MMF.Editor
             layout.ApplyLayout();
             TruckHealth health = truck.GetComponent<TruckHealth>();
             PlayerInputReader playerInput = backpack.GetComponent<PlayerInputReader>();
+            PrototypeRecipes.Create(row.parent, playerInput, health, goal);
             PrototypeHud.CreateGameOverScreen(row.parent, health, playerInput, controls, goal);
             PrototypeIndicators.Create(row, camera, truck.transform);
             SetReference(arena, "_backpackRow", row);
@@ -204,6 +209,11 @@ namespace MMF.Editor
                 BoxCollider2D wall = CreateWall("Truck Wall " + i, truck.transform);
                 walls.GetArrayElementAtIndex(i).objectReferenceValue = wall.transform;
             }
+            SerializedProperty cab = data.FindProperty("_cab");
+            string[] cabParts = { "Cab Upper Side", "Cab Lower Side", "Cab Dashboard" };
+            cab.arraySize = cabParts.Length;
+            for (int i = 0; i < cabParts.Length; i++)
+                cab.GetArrayElementAtIndex(i).objectReferenceValue = CreateWall(cabParts[i], truck.transform).transform;
             data.ApplyModifiedPropertiesWithoutUndo();
             TruckVisual visual = truck.gameObject.AddComponent<TruckVisual>();
             SetReference(visual, "_tuning", tuning);

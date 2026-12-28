@@ -78,13 +78,13 @@ namespace MMF.Combat
             {
                 _map = FindAnyObjectByType<MapBounds>();
                 _truck = FindAnyObjectByType<TruckArea>();
-                _wander = GetComponent<CustomerWander>();
             }
             _targeting = GetComponent<MonsterTargeting>();
             _attack = GetComponent<MonsterAttack>();
             _binding = GetComponent<BoundZombie>();
             _brain = GetComponent<EnemyBrain>();
             if (_brain == null && _targeting == null) _animal = GetComponent<AnimalRoaming>();
+            if (_forest != null || _animal != null) _wander = GetComponent<CustomerWander>();
             _collider = GetComponent<BoxCollider2D>();
             _renderer = GetComponentInChildren<SpriteRenderer>();
             _filter = new ContactFilter2D { useTriggers = false };
@@ -166,10 +166,10 @@ namespace MMF.Combat
                 displacement = attackDisplacement;
             else
             {
-                if (_forest != null && _forest.Trunks.Count != 0)
+                if (_forest != null && _forest.Thickets.Count != 0)
                 {
                     target = TreeRoute.NextWaypoint(_body.position, target, _collider.bounds.extents.x,
-                        _forest.Trunks, _map.WorldRect, _truck.ExteriorRect, ref _treeCorner);
+                        _forest.Thickets, _map.WorldRect, _truck.ExteriorRect, ref _treeCorner);
                     if (_wander != null) _wander.RouteCorner = _treeCorner;
                 }
                 displacement = Vector2.ClampMagnitude(target - _body.position,
@@ -216,7 +216,15 @@ namespace MMF.Combat
                 if (_brain != null) _brain.StopTravel();
                 else _attack.StopLunge();
             }
-            _body.MovePosition(_body.position + movement);
+            MoveWithinRange(movement);
+        }
+
+        private void MoveWithinRange(Vector2 movement)
+        {
+            Vector2 next = _body.position + movement;
+            if (_animal != null && _wander != null && _wander.Contains(_body.position) &&
+                (!_wander.Contains(next) || !_wander.ClearPath(_body.position, next))) return;
+            _body.MovePosition(next);
         }
 
         private bool TryAvoidMonster(int count, Vector2 direction, float distance, float speed)
@@ -245,8 +253,7 @@ namespace MMF.Combat
             float avoidanceDistance = AvoidanceDistance(_avoidanceDirection, avoidanceStep);
             _avoidanceRemaining = Mathf.Max(0f, _avoidanceRemaining - Time.fixedDeltaTime);
             if (avoidanceDistance <= 0f && _avoidanceDirection.sqrMagnitude > 0f) _avoidanceRemaining = 0f;
-            _body.MovePosition(_body.position +
-                LimitDynamicContact(_avoidanceDirection * avoidanceDistance));
+            MoveWithinRange(LimitDynamicContact(_avoidanceDirection * avoidanceDistance));
             return true;
         }
 

@@ -13,5 +13,9 @@ MonoBehaviour:
   m_Name: ThrowTuning
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.ThrowTuning
   _chargeSeconds: 1
-  _minimumDistance: 1
-  _maximumDistance: 6
+  _minimumSpeed: 5
+  _maximumSpeed: 8
+  _friction: 12
+  _bounce: 0.5
+  _minimumAirTime: 0
+  _maximumAirTime: 0.5

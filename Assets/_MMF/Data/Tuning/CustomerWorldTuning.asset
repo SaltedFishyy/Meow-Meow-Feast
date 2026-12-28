@@ -16,3 +16,5 @@ MonoBehaviour:
   _maxCount: 6
   _truckDistance: 15
   _everywhereChance: 0.3
+  _edgeChance: 0.7
+  _edgeDistance: 4

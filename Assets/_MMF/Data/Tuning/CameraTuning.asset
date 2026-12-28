@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.CameraTuning
   _pitch: 45
   _insideSize: 7
-  _outsideSize: 30
+  _outsideSize: 15
   _fixedOutside: 1
+  _fitMargin: 0
   _zoomDuration: 0.5
   _followTime: 0.2

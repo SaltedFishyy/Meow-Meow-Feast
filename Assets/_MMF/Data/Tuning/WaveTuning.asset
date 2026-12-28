@@ -18,3 +18,5 @@ MonoBehaviour:
   _growth: 1
   _maxAlive: 8
   _playerDistance: 6
+  _truckDistance: 15
+  _approachSpeed: 1.5

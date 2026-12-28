@@ -22,7 +22,9 @@ namespace MMF.Core
 
         private void Start()
         {
-            var boxes = BuildThickets(_zones.Forests, _tuning.PathWidth, _tuning.ThicketSize, _tuning.Seed);
+            var forests = new Rect[_zones.Forests.Count];
+            for (int i = 0; i < forests.Length; i++) forests[i] = _zones.Forests[i].Bounds;
+            var boxes = BuildThickets(forests, _tuning.PathWidth, _tuning.ThicketSize, _tuning.Seed);
             var random = new System.Random(_tuning.Seed);
             foreach (Rect box in boxes)
             {

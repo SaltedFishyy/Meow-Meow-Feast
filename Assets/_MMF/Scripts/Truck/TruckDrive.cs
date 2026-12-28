@@ -16,9 +16,9 @@ namespace MMF.Truck
         private TruckRiders _riders;
         private TruckPush _push;
         private Vector2 _direction;
-        private bool _onRoad;
+        private bool _inGrass;
         private float _speedLimit;
-        private const float RoadEdgeTolerance = 0.01f;
+        private const float GrassEdgeTolerance = 0.01f;
         private const float Gap = 0.00001f; // Allow rounding at a flush forest edge.
 
         public Vector2 Velocity { get; private set; }
@@ -93,31 +93,24 @@ namespace MMF.Truck
             // Keep the release rate fixed even if the truck coasts across an edge.
             if (_direction == Vector2.zero) return _speedLimit;
 
-            bool onRoad = _zones == null || _zones.IsOnRoad(center);
-            if (!Moving || _zones == null || onRoad == _onRoad || PastRoadEdge(center, onRoad))
-                _onRoad = onRoad;
+            bool grass = _zones != null && _zones.IsGrassland(center);
+            if (!Moving || _zones == null || (grass != _inGrass &&
+                !NearEdge(_zones.Grasslands, center) && !NearEdge(_zones.Forests, center)))
+                _inGrass = grass;
 
             float speed = _tuning.Speed;
-            float target = _onRoad ? speed : speed * _tuning.OffRoadMultiplier;
+            float target = _inGrass ? speed * _tuning.GrasslandMultiplier : speed;
             float duration = target < _speedLimit ? _tuning.Braking : _tuning.Acceleration;
             _speedLimit = !Moving || duration <= 0f || speed <= 0f ? target :
                 Mathf.MoveTowards(_speedLimit, target, speed * dt / duration);
             return _speedLimit;
         }
 
-        private bool PastRoadEdge(Vector2 center, bool entering)
+        private static bool NearEdge(System.Collections.Generic.IReadOnlyList<RegionShape> shapes, Vector2 point)
         {
-            // Shrink roads on entry and expand them on exit to reject edge jitter.
-            float margin = entering ? -RoadEdgeTolerance : RoadEdgeTolerance;
-            var roads = _zones.Roads;
-            for (int i = 0; i < roads.Count; i++)
-            {
-                Rect road = roads[i];
-                if (center.x >= road.xMin - margin && center.x < road.xMax + margin &&
-                    center.y >= road.yMin - margin && center.y < road.yMax + margin)
-                    return entering;
-            }
-            return !entering;
+            for (int i = 0; i < shapes.Count; i++)
+                if (shapes[i].DistanceToEdge(point) <= GrassEdgeTolerance) return true;
+            return false;
         }
 
         private float Sweep(Rect box, int axis, float distance)
@@ -127,7 +120,7 @@ namespace MMF.Truck
             var forests = _zones.Forests;
             for (int i = 0; i < forests.Count; i++)
             {
-                Rect forest = forests[i];
+                Rect forest = forests[i].Bounds;
                 if (box.max[tangent] <= forest.min[tangent] + Gap ||
                     box.min[tangent] >= forest.max[tangent] - Gap) continue;
 

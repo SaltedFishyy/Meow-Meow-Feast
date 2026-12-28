@@ -23,7 +23,6 @@ namespace MMF.Combat
         private Vector2? _fallback;
         private Vector2? _ordinaryPoint;
         private bool _preferEdge;
-        private Rect? _homePatch;
         private System.Func<Vector2, bool> _accept;
         private int Limit => _world == null ? _tuning.MaxCount : _world.MaxCount;
         private CustomerWander _wander;
@@ -104,24 +103,21 @@ namespace MMF.Combat
         /// <summary>Rolls once per customer, including the upper endpoint of Random.value.</summary>
         public static bool PreferEdge(float chance, float sample) => chance >= 1f || sample < chance;
 
-        /// <summary>Checks the inner edge of a home patch or the outside of the road network.</summary>
-        public static bool IsNearEdge(Vector2 point, Rect? home, IReadOnlyList<Rect> roads, float distance)
+        /// <summary>Home customers need an inner edge. Free roamers also accept bare dirt.</summary>
+        public static bool IsNearEdge(Vector2 point, RegionShape home, WorldZones zones, float distance)
         {
-            if (home is Rect patch)
-                return patch.Contains(point) &&
-                    (point.x - patch.xMin <= distance || patch.xMax - point.x <= distance ||
-                     point.y - patch.yMin <= distance || patch.yMax - point.y <= distance);
-
-            bool nearby = false;
-            for (int i = 0; i < roads.Count; i++)
+            if (!zones.Map.Contains(point)) return false;
+            bool forest = zones.InForest(point);
+            var patches = forest ? zones.Forests : zones.Grasslands;
+            bool dirt = true;
+            for (int i = 0; i < patches.Count; i++)
             {
-                Rect road = roads[i];
-                if (road.Contains(point)) return false;
-                var closest = new Vector2(Mathf.Clamp(point.x, road.xMin, road.xMax),
-                    Mathf.Clamp(point.y, road.yMin, road.yMax));
-                if ((point - closest).sqrMagnitude <= distance * distance) nearby = true;
+                var patch = patches[i];
+                if ((home != null && patch != home) || !patch.Contains(point)) continue;
+                dirt = false;
+                if (patch.DistanceToEdge(point) <= distance) return true;
             }
-            return nearby;
+            return home == null && dirt;
         }
 
         private bool TrySpawnWorld(out Vector2 position)
@@ -130,22 +126,18 @@ namespace MMF.Combat
             var area = PickArea(species.MainArea, _world.EverywhereChance, Random.value);
             int patch = area switch
             {
-                CustomerWander.Area.Forest => WorldZones.PickByArea(_zones.Forests, Random.value),
-                CustomerWander.Area.Grass => WorldZones.PickByArea(_zones.Grasslands, Random.value),
+                CustomerWander.Area.Forest => _zones.PickByArea(_zones.Forests, Random.value),
+                CustomerWander.Area.Grass => _zones.PickByArea(_zones.Grasslands, Random.value),
                 _ => 0
             };
+            position = default;
+            if (patch < 0) return false;
             _wander.SetRange(_zones, area, patch);
             Sprite sprite = species.Sprite != null ? species.Sprite : _defaultSprite;
             _bodySize = sprite.bounds.size * _wander.BodySize;
             _fallback = null;
             _ordinaryPoint = null;
             _preferEdge = PreferEdge(_world.EdgeChance, Random.value);
-            _homePatch = area switch
-            {
-                CustomerWander.Area.Forest => _zones.Forests[patch],
-                CustomerWander.Area.Grass => _zones.Grasslands[patch],
-                _ => null
-            };
             Physics2D.SyncTransforms();
             if (!_wander.TryPickPoint(_world.TruckDistance, _accept, out position))
             {
@@ -171,7 +163,7 @@ namespace MMF.Combat
                 _fallback ??= point;
                 return false;
             }
-            if (IsNearEdge(point, _homePatch, _zones.Roads, _world.EdgeDistance) == _preferEdge) return true;
+            if (IsNearEdge(point, _wander.Home, _zones, _world.EdgeDistance) == _preferEdge) return true;
             _ordinaryPoint ??= point;
             return false;
         }

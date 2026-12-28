@@ -16,6 +16,7 @@ namespace MMF.Tests
         private MapBounds _map;
         private DriveTuning _settings;
         private MapTuning _bounds;
+        private WorldLayout _layout;
         private TruckRiders _riders;
 
         private static void Set(object owner, string field, object value) =>
@@ -49,6 +50,7 @@ namespace MMF.Tests
         [TearDown]
         public void TearDown()
         {
+            Object.DestroyImmediate(_layout);
             Object.DestroyImmediate(_root);
             Object.DestroyImmediate(_settings);
             Object.DestroyImmediate(_bounds);
@@ -83,13 +85,12 @@ namespace MMF.Tests
             Assert.That(_drive.transform.position.y, Is.GreaterThan(0f));
         }
 
-        private void SetRoad()
+        private void SetGrassland()
         {
             var zones = Child("Zones").AddComponent<WorldZones>();
             Set(zones, "_map", _map);
-            Set(zones, "_lastMap", _map.WorldRect);
-            Set(zones, "_forestRects", System.Array.Empty<Rect>());
-            Set(zones, "_roadRects", new[] { new Rect(-40f, -1f, 80f, 2f) });
+            _layout = WorldZonesTests.Layout((WorldLayout.Kind.Grassland, Vector2.up * 6, new Vector2(12, 5)));
+            Set(zones, "_layout", _layout);
             Set(_drive, "_zones", zones);
             _drive.SetDirection(Vector2.right);
         }
@@ -98,7 +99,7 @@ namespace MMF.Tests
         [TestCase(1.5f, 4f)]
         public void CenterSetsSpeedWithoutChangingStartOrStopTime(float y, float speed)
         {
-            SetRoad();
+            SetGrassland();
             _drive.transform.position = Vector2.up * y;
             Step(0.2f);
             Assert.That(_drive.Velocity.x, Is.EqualTo(speed / 2f).Within(0.0001f));
@@ -114,14 +115,14 @@ namespace MMF.Tests
         [Test]
         public void CrossingsAndLiveMultiplierChangesRampFromCurrentSpeed()
         {
-            SetRoad();
+            SetGrassland();
             Step(0.4f);
             _drive.transform.position = Vector2.up * 2f;
             Step(0.02f);
             Assert.That(_drive.Velocity.x, Is.InRange(4.01f, 7.99f));
             Step(0.3f);
             Assert.That(_drive.Velocity.x, Is.EqualTo(4f));
-            Set(_settings, "_offRoadMultiplier", 0.25f);
+            Set(_settings, "_grasslandMultiplier", 0.25f);
             Step(0.02f);
             Assert.That(_drive.Velocity.x, Is.InRange(2.01f, 3.99f));
             Step(0.3f);
@@ -137,7 +138,7 @@ namespace MMF.Tests
         [TestCase(2f, 4f)]
         public void EdgeJitterKeepsPreviousSpeed(float y, float speed)
         {
-            SetRoad();
+            SetGrassland();
             _drive.transform.position = Vector2.up * y;
             Step(0.4f);
             for (int i = 0; i < 20; i++)
@@ -156,12 +157,11 @@ namespace MMF.Tests
         {
             var zones = Child("Zones").AddComponent<WorldZones>();
             Set(zones, "_map", _map);
-            Set(zones, "_lastMap", _map.WorldRect);
             Vector2 direction = new Vector2(x, y);
             Vector2 tangent = Vector2.Perpendicular(direction);
             Vector2 center = direction * (x == 0 ? 5 : 6);
-            Set(zones, "_forestRects", new[] { new Rect(center - Vector2.one * 2, Vector2.one * 4) });
-            Set(zones, "_roadRects", new[] { _map.WorldRect });
+            _layout = WorldZonesTests.Layout((WorldLayout.Kind.Forest, center, Vector2.one * 2));
+            Set(zones, "_layout", _layout);
             Set(_drive, "_zones", zones);
             _drive.SetDirection(direction);
             Step(0.4f);

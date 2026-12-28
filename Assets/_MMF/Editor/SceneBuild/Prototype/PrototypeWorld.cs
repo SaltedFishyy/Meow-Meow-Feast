@@ -5,7 +5,6 @@ using MMF.Truck;
 using UnityEditor;
 using UnityEngine;
 using static MMF.Editor.BuildAssets;
-using static MMF.Editor.BuildObjects;
 
 namespace MMF.Editor
 {
@@ -17,7 +16,7 @@ namespace MMF.Editor
             if (!File.Exists(layoutPath) && !AssetDatabase.LoadMainAssetAtPath(layoutPath))
                 AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<WorldLayout>(), layoutPath);
 
-            var zones = CreateZones(map, ground);
+            var zones = CreateZones(map, ground, AssetDatabase.LoadAssetAtPath<WorldLayout>(layoutPath));
             var trees = new GameObject("Forest Trees").AddComponent<ForestTrees>();
             SetReference(trees, "_zones", zones);
             var items = trees.gameObject.AddComponent<MMF.Player.ThicketItems>();
@@ -43,38 +42,17 @@ namespace MMF.Editor
             return (zones, trees);
         }
 
-        private static WorldZones CreateZones(MapBounds map, SpriteRenderer ground)
+        private static WorldZones CreateZones(MapBounds map, SpriteRenderer ground, WorldLayout layout)
         {
-            ground.color = new Color32(207, 201, 127, 255);
+            ground.color = new Color32(165, 112, 72, 255);
             ground.sortingOrder = -4;
             var zones = new GameObject("World Zones").AddComponent<WorldZones>();
             var data = new SerializedObject(zones);
             data.FindProperty("_map").objectReferenceValue = map;
-            Add("_forests", "Forest", new Color32(53, 103, 89, 255), -3,
-                (-45, 14.5f, 28, 17), (0, -14.5f, 26, 15), (44, 14, 24, 14));
-            Add("_grasslands", "Grass", new Color32(155, 174, 96, 255), -3,
-                (0, 15, 28, 19), (-45, -15, 29, 19), (45, -15, 29, 19));
-            Add("_roads", "Road", new Color32(165, 112, 72, 255), -2,
-                (0, 0, 120, 9), (-22, 0, 14, 50), (22, 0, 14, 50));
+            data.FindProperty("_layout").objectReferenceValue = layout;
             data.ApplyModifiedPropertiesWithoutUndo();
-            zones.RefreshLayout();
+            zones.gameObject.AddComponent<RegionGround>();
             return zones;
-
-            void Add(string field, string name, Color color, int order,
-                params (float x, float y, float width, float height)[] layout)
-            {
-                var array = data.FindProperty(field);
-                array.arraySize = layout.Length;
-                for (int i = 0; i < layout.Length; i++)
-                {
-                    var (x, y, width, height) = layout[i];
-                    var surface = CreateSprite($"{name} {i + 1}", ground.sprite, color, order).transform;
-                    surface.SetParent(zones.transform, false);
-                    surface.localPosition = new Vector3(x, y);
-                    surface.localScale = new Vector3(width, height, 1f);
-                    array.GetArrayElementAtIndex(i).objectReferenceValue = surface;
-                }
-            }
         }
 
         // Store opaque spans in the scene so the sprite can stay non-readable in Play.

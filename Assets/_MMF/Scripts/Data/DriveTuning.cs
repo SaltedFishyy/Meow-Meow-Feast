@@ -7,7 +7,8 @@ namespace MMF.Data
     public sealed class DriveTuning : ScriptableObject
     {
         [SerializeField, TuningLabel("车速"), Min(0f)] private float _speed = 8f;
-        [SerializeField, TuningLabel("路外车速（路上的几倍）"), Range(0f, 1f)] private float _offRoadMultiplier = 0.5f;
+        [UnityEngine.Serialization.FormerlySerializedAs("_offRoadMultiplier")]
+        [SerializeField, TuningLabel("草原里车速（正常的几倍）"), Range(0f, 1f)] private float _grasslandMultiplier = 0.5f;
         [SerializeField, TuningLabel("起步到全速几秒"), Min(0f)] private float _acceleration = 0.4f;
         [SerializeField, TuningLabel("松手到停下几秒"), Min(0f)] private float _braking = 0.3f;
         [SerializeField, TuningLabel("推开时侧滑比例"), Min(0f)] private float _sideSlip = 0.35f;
@@ -18,7 +19,7 @@ namespace MMF.Data
         public float SeatRange => _seatRange;
         public float CameraSize => _cameraSize;
         public float Speed => _speed;
-        public float OffRoadMultiplier => Mathf.Clamp01(_offRoadMultiplier);
+        public float GrasslandMultiplier => Mathf.Clamp01(_grasslandMultiplier);
         public float Acceleration => _acceleration;
         public float Braking => _braking;
         public float SideSlip => _sideSlip;

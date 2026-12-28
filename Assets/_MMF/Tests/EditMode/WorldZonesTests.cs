@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using MMF.Combat;
 using System.Reflection;
 using MMF.Core;
 using MMF.Data;
@@ -13,6 +13,28 @@ namespace MMF.Tests
         private WorldTuning _world;
         private MapBounds _map;
         private WorldZones _zones;
+        private WorldLayout _layout;
+
+        internal static WorldLayout Layout(params (WorldLayout.Kind kind, Vector2 center, Vector2 radius)[] patches)
+        {
+            var layout = ScriptableObject.CreateInstance<WorldLayout>();
+            var data = new SerializedObject(layout);
+            var regions = data.FindProperty("_regions");
+            regions.arraySize = patches.Length;
+            for (int i = 0; i < patches.Length; i++)
+            {
+                var region = regions.GetArrayElementAtIndex(i);
+                var (kind, center, radius) = patches[i];
+                region.FindPropertyRelative("_kind").enumValueIndex = (int)kind;
+                var points = region.FindPropertyRelative("_points");
+                points.arraySize = 4;
+                int j = 0;
+                foreach (var direction in new[] { Vector2.right, Vector2.up, Vector2.left, Vector2.down })
+                    points.GetArrayElementAtIndex(j++).vector2Value = center + Vector2.Scale(direction, radius);
+            }
+            data.ApplyModifiedPropertiesWithoutUndo();
+            return layout;
+        }
 
         [SetUp]
         public void SetUp()
@@ -28,7 +50,10 @@ namespace MMF.Tests
             var builder = System.Type.GetType("MMF.Editor.PrototypeWorld, MMF.Editor", true);
             var create = builder.GetMethod("CreateZones", BindingFlags.Static | BindingFlags.NonPublic);
             var ground = _map.gameObject.AddComponent<SpriteRenderer>();
-            _zones = (WorldZones)create.Invoke(null, new object[] { _map, ground });
+            _layout = Layout((WorldLayout.Kind.Forest, Vector2.zero, Vector2.one * 2),
+                (WorldLayout.Kind.Grassland, Vector2.zero, Vector2.one * 10),
+                (WorldLayout.Kind.Grassland, Vector2.right * 30, Vector2.one * 5));
+            _zones = (WorldZones)create.Invoke(null, new object[] { _map, ground, _layout });
         }
 
         [TearDown]
@@ -37,6 +62,7 @@ namespace MMF.Tests
             if (_zones != null) Object.DestroyImmediate(_zones.gameObject);
             Object.DestroyImmediate(_map.gameObject);
             Object.DestroyImmediate(_world);
+            Object.DestroyImmediate(_layout);
         }
 
         private void Resize(float width, float height)
@@ -48,67 +74,48 @@ namespace MMF.Tests
         }
 
         [Test]
-        public void PatchesAreSeparateAndClearOfRoads()
+        public void ForestOverridesGrass()
         {
-            Assert.AreEqual(3, _zones.Forests.Count);
-            Assert.AreEqual(3, _zones.Grasslands.Count);
-            Assert.AreEqual(3, _zones.Roads.Count);
-            var patches = new List<Rect>(_zones.Forests);
-            patches.AddRange(_zones.Grasslands);
-            for (int i = 0; i < patches.Count; i++)
-            {
-                for (int j = 0; j < i; j++) Assert.IsFalse(patches[i].Overlaps(patches[j]));
-                foreach (Rect road in _zones.Roads) Assert.IsFalse(patches[i].Overlaps(road));
-            }
-            patches.AddRange(_zones.Roads);
-            Rect map = _map.WorldRect;
-            foreach (Rect rect in patches)
-            {
-                Assert.Greater(rect.width, 0);
-                Assert.Greater(rect.height, 0);
-                Assert.GreaterOrEqual(rect.xMin, map.xMin);
-                Assert.GreaterOrEqual(rect.yMin, map.yMin);
-                Assert.LessOrEqual(rect.xMax, map.xMax);
-                Assert.LessOrEqual(rect.yMax, map.yMax);
-            }
-        }
-
-        [TestCase(0, 0, true)]
-        [TestCase(0, -4.5f, true)]
-        [TestCase(0, 4.5f, false)]
-        [TestCase(0, -4.51f, false)]
-        [TestCase(-29, 10, true)]
-        [TestCase(-15, 10, false)]
-        [TestCase(22, 4.5f, true)]
-        [TestCase(29, 10, false)]
-        public void RoadEdgesFollowRectContains(float x, float y, bool expected)
-        {
-            Assert.AreEqual(expected, _zones.IsOnRoad(new Vector2(x, y)));
+            Assert.IsTrue(_zones.Grasslands[0].Contains(Vector2.zero));
+            Assert.IsFalse(_zones.IsGrassland(Vector2.zero));
+            Assert.IsTrue(_zones.IsGrassland(Vector2.right * 5));
         }
 
         [Test]
-        public void LiveResizePreservesPatchIndicesAndTracksMapCenter()
+        public void ResizeClipsWithoutScalingAndCenterTranslatesOutlines()
         {
-            var forests = _zones.Forests;
+            var shape = _zones.Grasslands[0];
+            Resize(12, 12);
+            Assert.IsFalse(_zones.IsGrassland(Vector2.right * 7));
+            Assert.AreEqual(0, _zones.PickByArea(_zones.Grasslands, 1f));
+            Resize(240, 100);
+            Assert.AreSame(shape, _zones.Grasslands[0]);
+            Assert.IsTrue(_zones.IsGrassland(Vector2.right * 7));
             _map.transform.position = new Vector3(3, -2);
-            Resize(240, 25);
-            Assert.AreEqual(new Rect(3 - 120, -4.25f, 240, 4.5f), _zones.Roads[0]);
-            Assert.AreEqual(new Vector2(-87, 5.25f), forests[0].center);
-            Assert.AreEqual(new Vector2(56, 8.5f), forests[0].size);
-            Assert.AreEqual(new Vector2(93, -9.5f), _zones.Grasslands[2].center);
-            Assert.IsTrue(_zones.IsOnRoad(new Vector2(47, 6)));
+            Assert.AreEqual(new Vector2(33, -2), _zones.Grasslands[1].Bounds.center);
         }
 
         [Test]
-        public void UniformSamplesGiveEachPatchItsAreaInHits()
+        public void WeightedSelectionUsesClippedArea()
         {
-            var forests = _zones.Forests;
-            var hits = new int[3];
-            const int total = 476 + 390 + 336;
-            for (int i = 0; i < total; i++)
-                hits[WorldZones.PickByArea(forests, (i + 0.5f) / total)]++;
-            CollectionAssert.AreEqual(new[] { 476, 390, 336 }, hits);
-            Assert.AreEqual(2, WorldZones.PickByArea(forests, 1f));
+            var grass = _zones.Grasslands;
+            Assert.AreEqual(0, _zones.PickByArea(grass, 0.799f));
+            Assert.AreEqual(1, _zones.PickByArea(grass, 0.801f));
+            Resize(60, 50); // Only half of the smaller patch remains.
+            Assert.AreEqual(0, _zones.PickByArea(grass, 0.88f));
+            Assert.AreEqual(1, _zones.PickByArea(grass, 0.89f));
+        }
+
+        [TestCase(6, true, true)]
+        [TestCase(5, false, false)]
+        [TestCase(12, false, true)]
+        [TestCase(0, false, true)]
+        [TestCase(61, false, false)]
+        public void InnerEdgeAndDirt(int x, bool home, bool roaming)
+        {
+            Vector2 point = Vector2.right * x;
+            Assert.AreEqual(home, CustomerSpawner.IsNearEdge(point, _zones.Grasslands[0], _zones, 4f));
+            Assert.AreEqual(roaming, CustomerSpawner.IsNearEdge(point, null, _zones, 4f));
         }
     }
 }

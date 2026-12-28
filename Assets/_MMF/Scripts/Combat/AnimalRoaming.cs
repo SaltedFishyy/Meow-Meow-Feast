@@ -60,14 +60,14 @@ namespace MMF.Combat
             float half = _definition.Size * 0.5f;
             Rect truck = _truck.ExteriorRect;
             Rect map = _wander.RangeRect(_map);
-            if (!_hasDestination || !map.Contains(_destination) || position == _previous ||
+            if (!_hasDestination || !_wander.Contains(_destination) || position == _previous ||
                 Vector2.Distance(position, _destination) <= Arrival)
             {
                 float inset = half + MonsterTargeting.WallClearance;
                 for (int i = 0; i < _samples.Length; i++)
                     _samples[i] = new Vector2(Random.Range(map.xMin + inset, map.xMax - inset),
                         Random.Range(map.yMin + inset, map.yMax - inset));
-                _destination = PickFleePoint(position, _player.position, map, truck, half, _samples);
+                _destination = PickFleePoint(position, _player.position, map, truck, half, _samples, _wander);
                 _hasDestination = true;
             }
             _previous = position;
@@ -76,15 +76,15 @@ namespace MMF.Combat
 
         /// <summary>Prefer distant points with a safe first leg. In corners take the least head-on exit.</summary>
         public static Vector2 PickFleePoint(Vector2 position, Vector2 player, Rect map, Rect truck,
-            float half, Vector2[] samples)
+            float half, Vector2[] samples, CustomerWander wander = null)
         {
             float pad = half + MonsterTargeting.WallClearance;
             Vector2 min = map.min + Vector2.one * pad;
             Vector2 max = map.max - Vector2.one * pad;
-            if (min.x > max.x || min.y > max.y) return map.center;
+            if (min.x > max.x || min.y > max.y) return wander == null ? map.center : position;
             Vector2 inside = Vector2.Max(min, Vector2.Min(position, max));
             Vector2 away = position - player;
-            Vector2 best = inside;
+            Vector2 best = wander == null ? inside : position;
             float bestDistance = away.sqrMagnitude;
             float bestAlignment = float.NegativeInfinity;
             bool found = false;
@@ -104,7 +104,11 @@ namespace MMF.Combat
                      point.y > truck.yMin - pad && point.y < truck.yMax + pad) ||
                     Vector2.Distance(position, point) <= Arrival) continue;
 
-                Vector2 leg = MonsterTargeting.NextWaypoint(position, point, truck, half) - position;
+                if (wander != null && !wander.Contains(point)) continue;
+                Vector2 next = wander == null ? MonsterTargeting.NextWaypoint(position, point, truck, half)
+                    : wander.Route(position, point, truck, half);
+                if (wander != null && (!wander.Contains(next) || !wander.ClearPath(position, next))) continue;
+                Vector2 leg = next - position;
                 float alignment = Vector2.Dot(leg.normalized, away);
                 float distance = (point - player).sqrMagnitude;
                 if (alignment >= 0f && distance > bestDistance)

@@ -19,7 +19,9 @@ namespace MMF.Cooking
 
         private void Start()
         {
-            var layout = Layout(_zones.Forests, _trees.Thickets, _tuning, _tuning.MushroomSeed);
+            var forests = new Rect[_zones.Forests.Count];
+            for (int i = 0; i < forests.Length; i++) forests[i] = _zones.Forests[i].Bounds;
+            var layout = Layout(forests, _trees.Thickets, _tuning, _tuning.MushroomSeed);
             var counts = new int[layout.Length];
             for (int i = 0; i < layout.Length; i++)
             {

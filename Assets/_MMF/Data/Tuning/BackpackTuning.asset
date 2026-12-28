@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 43e2b801bd23a374b9f1e34a33856078, type: 3}
   m_Name: BackpackTuning
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.BackpackTuning
-  _slotCount: 5
-  _stackLimit: 3
+  _slotCount: 9
+  _stackLimit: 5
   _pickupMargin: 0
   _dropPickupDelay: 2
   _worldLifetime: 60

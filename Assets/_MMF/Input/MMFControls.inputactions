@@ -49,6 +49,30 @@
                                          "expectedControlType":  "Button"
                                      },
                                      {
+                                         "name":  "SelectSlot6",
+                                         "id":  "2111f073-678e-4f28-a7b7-d79bd77a6478",
+                                         "type":  "Button",
+                                         "expectedControlType":  "Button"
+                                     },
+                                     {
+                                         "name":  "SelectSlot7",
+                                         "id":  "970b2d83-0f3d-4d6d-9b79-4eb8e84d69bb",
+                                         "type":  "Button",
+                                         "expectedControlType":  "Button"
+                                     },
+                                     {
+                                         "name":  "SelectSlot8",
+                                         "id":  "a8aa3ce2-d96f-4ffc-8508-0bddaab76400",
+                                         "type":  "Button",
+                                         "expectedControlType":  "Button"
+                                     },
+                                     {
+                                         "name":  "SelectSlot9",
+                                         "id":  "00e982b2-43da-406c-abb3-3d4fb1f263e9",
+                                         "type":  "Button",
+                                         "expectedControlType":  "Button"
+                                     },
+                                     {
                                          "name":  "ScrollSlot",
                                          "id":  "8b83fc52-a43d-4a1d-843b-3b590675c7f7",
                                          "type":  "PassThrough",
@@ -157,6 +181,38 @@
                                           "isPartOfComposite":  false,
                                           "isComposite":  false,
                                           "action":  "SelectSlot5"
+                                      },
+                                      {
+                                          "id":  "d4f65e6d-4790-4cb6-9b76-80f7a1127842",
+                                          "name":  "",
+                                          "path":  "\u003cKeyboard\u003e/6",
+                                          "isPartOfComposite":  false,
+                                          "isComposite":  false,
+                                          "action":  "SelectSlot6"
+                                      },
+                                      {
+                                          "id":  "bb16d17e-3efb-4928-a21f-871818675332",
+                                          "name":  "",
+                                          "path":  "\u003cKeyboard\u003e/7",
+                                          "isPartOfComposite":  false,
+                                          "isComposite":  false,
+                                          "action":  "SelectSlot7"
+                                      },
+                                      {
+                                          "id":  "09845c3a-08a2-4297-b81c-63fbdfd3229e",
+                                          "name":  "",
+                                          "path":  "\u003cKeyboard\u003e/8",
+                                          "isPartOfComposite":  false,
+                                          "isComposite":  false,
+                                          "action":  "SelectSlot8"
+                                      },
+                                      {
+                                          "id":  "fb5e5f2e-8efb-4fc3-b8f7-53497ba3b9fd",
+                                          "name":  "",
+                                          "path":  "\u003cKeyboard\u003e/9",
+                                          "isPartOfComposite":  false,
+                                          "isComposite":  false,
+                                          "action":  "SelectSlot9"
                                       },
                                       {
                                           "id":  "6ebf3d9e-db25-41b4-b5f6-ccbd3a8ad5f3",

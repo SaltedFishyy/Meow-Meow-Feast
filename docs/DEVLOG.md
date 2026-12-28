@@ -37,6 +37,17 @@
 
 ---
 
+## T057a — 9 格背包 ①：格数、叠放、数字键和滚轮（2026-12-27）
+
+- 背包 5 格 → **9 格**；食材和焦土每格最多叠 **5** 个；做好的菜、汤和武器一格只放 1 个。
+- 数字键 1～9 选格子，空格子也能选；滚轮跳过空格子，到头就停，不绕回去。
+- 捡东西和从锅里拿回东西，用同一条"放不放得下"的规则。
+- 数值文件 `BackpackTuning.asset` 由 Claude 改成 9 / 5。
+- 现在底下暂时是一排 9 格，下一步（T057b）换成 Tab 面板。
+- 改的文件：`BackpackModel`、`PlayerBackpack`、`BackpackTuning`、`PlayerInputReader`、`StationDragInput`、输入表、`PrototypeSceneBuilder`；新增 8 个测试。
+
+---
+
 ## 2026-12-27 · T056g 自己画地图 ⑥：画的时候马上看到树和蘑菇点
 
 **做了什么**

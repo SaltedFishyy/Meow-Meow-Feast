@@ -145,7 +145,7 @@ namespace MMF.UI
             {
                 if (!_startedOnFood) return;
 
-                if (_backpack.Model.CanAdd(item.Id) && TryTakeBack(out ItemDefinition taken))
+                if (_backpack.CanAdd(item) && TryTakeBack(out ItemDefinition taken))
                 {
                     if (_backpack.TryAdd(taken)) Collected?.Invoke(taken);
                 }

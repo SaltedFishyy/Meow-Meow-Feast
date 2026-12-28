@@ -59,7 +59,7 @@ namespace MMF.Player
             _controlsInstance = Instantiate(_controls);
             _moveAction = _controlsInstance.FindAction("Gameplay/Move", true);
             _gameplay = _controlsInstance.FindActionMap("Gameplay", true);
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < 9; i++)
             {
                 int slot = i;
                 _gameplay.FindAction("SelectSlot" + (i + 1), true).performed += context => _backpack?.SelectSlot(slot);

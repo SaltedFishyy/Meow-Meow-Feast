@@ -92,7 +92,7 @@ namespace MMF.UI
                 for (int i = 0; i < customers.Count && count < _pool.Length; i++)
                 {
                     var (customer, visual) = customers[i];
-                    if (!customer || !customer.isActiveAndEnabled || customer.Carried || customer.Seated) continue;
+                    if (!customer || !customer.isActiveAndEnabled || !customer.HasMet || customer.Carried || customer.Seated) continue;
                     Vector2 ground = customer.transform.position;
                     if (!InRange(ground, _truck.position, _tuning.Radius)) continue;
                     Sprite face = visual.sprite;

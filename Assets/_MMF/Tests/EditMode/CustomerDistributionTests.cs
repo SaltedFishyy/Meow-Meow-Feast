@@ -1,3 +1,4 @@
+using System.Reflection;
 using MMF.Combat;
 using MMF.Core;
 using NUnit.Framework;
@@ -95,6 +96,42 @@ namespace MMF.Tests
             Assert.AreEqual(74f, condition.Progress);
             encounter.Tick(false, 4f, 2f);
             Assert.AreEqual(66f, condition.Progress);
+        }
+
+        [Test]
+        public void CustomerWithoutEncounterCountsAsMet()
+        {
+            var root = new GameObject("Customer");
+            try
+            {
+                Assert.IsTrue(root.AddComponent<Customer>().HasMet);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void CustomerStaysMetAfterLeavingView()
+        {
+            var root = new GameObject("Customer");
+            try
+            {
+                var customer = root.AddComponent<Customer>();
+                var encounter = new CustomerEncounter(new CustomerCondition(80f));
+                typeof(Customer).GetField("_encounter", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .SetValue(customer, encounter);
+                Assert.IsFalse(customer.HasMet);
+                encounter.Tick(true, 1f, 2f);
+                Assert.IsTrue(customer.HasMet);
+                encounter.Tick(false, 1f, 2f);
+                Assert.IsTrue(customer.HasMet);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
         }
 
         [Test]

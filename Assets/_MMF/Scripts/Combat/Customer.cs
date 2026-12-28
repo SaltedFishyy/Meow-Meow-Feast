@@ -39,6 +39,9 @@ namespace MMF.Combat
         /// <summary>Whether another player already holds this customer.</summary>
         public bool Carried => _carrier != null;
 
+        /// <summary>Customers without encounter tracking count as already met.</summary>
+        public bool HasMet => _encounter == null || !_encounter.Waiting;
+
         /// <summary>Bound customers stay on their seat until removal.</summary>
         public bool Seated { get; private set; }
 

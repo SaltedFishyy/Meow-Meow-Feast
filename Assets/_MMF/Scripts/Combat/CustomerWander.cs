@@ -30,20 +30,22 @@ namespace MMF.Combat
 
         private WorldZones _zones;
         private Area _area;
+        private int _patch;
 
         /// <summary>Changes this individual's roaming area and discards its previous route.</summary>
-        public void SetRange(WorldZones zones, Area area)
+        internal void SetRange(WorldZones zones, Area area, int patch)
         {
             _zones = zones;
             _area = area;
+            _patch = patch;
             _hasTarget = _paused = false;
             RouteCorner = null;
         }
 
         internal Rect RangeRect(MapBounds map) => _area switch
         {
-            Area.Forest => _zones.ForestRect,
-            Area.Grass => _zones.GrassRect,
+            Area.Forest => _zones.Forests[_patch],
+            Area.Grass => _zones.Grasslands[_patch],
             _ => map.WorldRect
         };
 
@@ -108,11 +110,16 @@ namespace MMF.Combat
 
             Rect area = RangeRect(_map);
             float pad = half + MonsterTargeting.WallClearance;
+            if (!area.Contains(position)) return next;
             // Close the route around the far side of a truck straddling the zone boundary.
             if (next.x < area.xMin + pad && position.x >= area.xMin + pad)
                 truck.xMin -= area.width + area.height;
             else if (next.x > area.xMax - pad && position.x <= area.xMax - pad)
                 truck.xMax += area.width + area.height;
+            else if (next.y < area.yMin + pad && position.y >= area.yMin + pad)
+                truck.yMin -= area.width + area.height;
+            else if (next.y > area.yMax - pad && position.y <= area.yMax - pad)
+                truck.yMax += area.width + area.height;
             else return next;
             return MonsterTargeting.NextWaypoint(position, destination, truck, half);
         }

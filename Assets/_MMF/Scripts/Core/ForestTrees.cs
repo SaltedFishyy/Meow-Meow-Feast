@@ -20,8 +20,14 @@ namespace MMF.Core
 
         private void Start()
         {
-            var groups = Layout(_zones.ForestRect, _truck.ExteriorRect, _tuning.Count,
-                _tuning.MaxGroup, _tuning.TrunkSize, _tuning.Seed);
+            var forests = _zones.Forests;
+            var groups = new List<Vector2[]>();
+            for (int i = 0; i < forests.Count; i++)
+            {
+                int count = _tuning.Count / forests.Count + (i < _tuning.Count % forests.Count ? 1 : 0);
+                groups.AddRange(Layout(forests[i], _truck.ExteriorRect, count,
+                    _tuning.MaxGroup, _tuning.TrunkSize, _tuning.Seed + i));
+            }
             var trunks = new List<Rect>();
             Vector2 size = Vector2.one * _tuning.TrunkSize;
             foreach (var group in groups)
@@ -32,8 +38,6 @@ namespace MMF.Core
                 }
 
             Trunks = trunks.AsReadOnly();
-            if (trunks.Count < _tuning.Count)
-                Debug.LogWarning($"森林按间距和成丛要求只能摆下 {trunks.Count} 棵树，计划 {_tuning.Count} 棵。", this);
         }
 
         private void CreateTree(Vector2 position)
@@ -56,7 +60,7 @@ namespace MMF.Core
             Vector2 lane = truck.size + Vector2.one * (ForestTuning.DrivingMargin + tolerance);
             Vector2 start = truck.size + Vector2.one * ForestTuning.StartMargin;
             float width = trunk + (maxGroup - 1) * pitch;
-            // The eastern boundary opens into grass. Only the west, north and south need edge lanes.
+            // Only the west, north and south need edge lanes.
             int columns = Mathf.FloorToInt(forest.width / (width + lane.x));
             int rows = Mathf.FloorToInt((forest.height - lane.y) / (trunk + lane.y));
             if (columns < 1 || rows < 1 || count < 2) return groups;

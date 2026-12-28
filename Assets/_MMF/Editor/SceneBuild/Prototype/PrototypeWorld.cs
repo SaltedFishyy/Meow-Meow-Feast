@@ -13,13 +13,7 @@ namespace MMF.Editor
     {
         internal static (WorldZones, ForestTrees) Attach(MapBounds map, SpriteRenderer ground, TruckArea truck, TruckDrive drive)
         {
-            ground.sortingOrder = -2;
-            var zones = new GameObject("World Zones").AddComponent<WorldZones>();
-            SetReference(zones, "_map", map);
-            SetReference(zones, "_forest", Ground("Forest", new Color32(53, 103, 89, 255)));
-            SetReference(zones, "_grass", Ground("Grass", new Color32(155, 174, 96, 255)));
-            zones.RefreshLayout();
-
+            var zones = CreateZones(map, ground);
             var trees = new GameObject("Forest Trees").AddComponent<ForestTrees>();
             SetReference(trees, "_zones", zones);
             SetReference(trees, "_truck", truck);
@@ -31,12 +25,39 @@ namespace MMF.Editor
             data.ApplyModifiedPropertiesWithoutUndo();
 
             return (zones, trees);
+        }
 
-            Transform Ground(string name, Color color)
+        private static WorldZones CreateZones(MapBounds map, SpriteRenderer ground)
+        {
+            ground.color = new Color32(207, 201, 127, 255);
+            ground.sortingOrder = -4;
+            var zones = new GameObject("World Zones").AddComponent<WorldZones>();
+            var data = new SerializedObject(zones);
+            data.FindProperty("_map").objectReferenceValue = map;
+            Add("_forests", "Forest", new Color32(53, 103, 89, 255), -3,
+                (-45, 14.5f, 28, 17), (0, -14.5f, 26, 15), (44, 14, 24, 14));
+            Add("_grasslands", "Grass", new Color32(155, 174, 96, 255), -3,
+                (0, 15, 28, 19), (-45, -15, 29, 19), (45, -15, 29, 19));
+            Add("_roads", "Road", new Color32(165, 112, 72, 255), -2,
+                (0, 0, 120, 9), (-22, 0, 14, 50), (22, 0, 14, 50));
+            data.ApplyModifiedPropertiesWithoutUndo();
+            zones.RefreshLayout();
+            return zones;
+
+            void Add(string field, string name, Color color, int order,
+                params (float x, float y, float width, float height)[] layout)
             {
-                var surface = CreateSprite(name, ground.sprite, color, -1);
-                surface.transform.SetParent(zones.transform, false);
-                return surface.transform;
+                var array = data.FindProperty(field);
+                array.arraySize = layout.Length;
+                for (int i = 0; i < layout.Length; i++)
+                {
+                    var (x, y, width, height) = layout[i];
+                    var surface = CreateSprite($"{name} {i + 1}", ground.sprite, color, order).transform;
+                    surface.SetParent(zones.transform, false);
+                    surface.localPosition = new Vector3(x, y);
+                    surface.localScale = new Vector3(width, height, 1f);
+                    array.GetArrayElementAtIndex(i).objectReferenceValue = surface;
+                }
             }
         }
 

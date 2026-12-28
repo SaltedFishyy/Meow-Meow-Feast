@@ -18,15 +18,19 @@ namespace MMF.Cooking
 
         private void Start()
         {
-            var points = Layout(_zones.ForestRect, _truck.ExteriorRect, _trees.Trunks,
-                _tuning.MushroomCount, _tuning.MushroomSpacing, _tuning.MushroomSeed);
+            var forests = _zones.Forests;
+            var points = new List<Vector2>();
+            for (int i = 0; i < forests.Count; i++)
+            {
+                int count = _tuning.MushroomCount / forests.Count + (i < _tuning.MushroomCount % forests.Count ? 1 : 0);
+                points.AddRange(Layout(forests[i], _truck.ExteriorRect, _trees.Trunks,
+                    count, _tuning.MushroomSpacing, _tuning.MushroomSeed + i));
+            }
             foreach (Vector2 point in points)
             {
                 var spot = Instantiate(_template, point, Quaternion.identity, transform);
                 spot.gameObject.SetActive(true);
             }
-            if (points.Count < _tuning.MushroomCount)
-                Debug.LogWarning($"森林按间距只能摆下 {points.Count} 个蘑菇点，计划 {_tuning.MushroomCount} 个。", this);
         }
 
         /// <summary>Samples each quadrant in turn, then tries the whole forest if crowded.</summary>

@@ -102,7 +102,13 @@ namespace MMF.Combat
         {
             SpeciesDefinition species = SpeciesDefinition.Pick(_species, Random.value);
             var area = PickArea(species.MainArea, _world.EverywhereChance, Random.value);
-            _wander.SetRange(_zones, area);
+            int patch = area switch
+            {
+                CustomerWander.Area.Forest => WorldZones.PickByArea(_zones.Forests, Random.value),
+                CustomerWander.Area.Grass => WorldZones.PickByArea(_zones.Grasslands, Random.value),
+                _ => 0
+            };
+            _wander.SetRange(_zones, area, patch);
             Sprite sprite = species.Sprite != null ? species.Sprite : _defaultSprite;
             _bodySize = sprite.bounds.size * _wander.BodySize;
             _fallback = null;
@@ -114,7 +120,7 @@ namespace MMF.Combat
             }
             Customer customer = Create(position);
             customer.SetSpecies(species);
-            customer.Wander.SetRange(_zones, area);
+            customer.Wander.SetRange(_zones, area, patch);
             customer.WaitForEncounter(_view);
             return true;
         }

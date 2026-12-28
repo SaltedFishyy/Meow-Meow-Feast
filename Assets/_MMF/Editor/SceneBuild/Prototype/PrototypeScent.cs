@@ -15,10 +15,6 @@ namespace MMF.Editor
         internal static void Attach(TruckArea truck, Transform frying, Transform soup,
             SpriteRenderer ground, WorldZones zones)
         {
-            // Leave one sorting order between the zones and the truck floor.
-            ground.sortingOrder = -3;
-            foreach (var surface in zones.GetComponentsInChildren<SpriteRenderer>())
-                surface.sortingOrder = -2;
             var circle = CreateSprite("Cooking Scent", ScentSprite(),
                 new Color(1f, 0.77f, 0.32f, 0f), -1);
             circle.transform.SetParent(truck.transform, false);

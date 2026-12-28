@@ -27,7 +27,6 @@ namespace MMF.Combat
                 animal.name = "Animal " + i;
                 _animals[i] = animal;
                 _wander[i] = animal.GetComponent<CustomerWander>();
-                _wander[i].SetRange(_zones, CustomerWander.Area.Grass);
                 _deaths[i] = float.NegativeInfinity;
                 animal.Died += OnDeath;
                 TrySpawn(animal, _wander[i]);
@@ -48,6 +47,7 @@ namespace MMF.Combat
 
         private void TrySpawn(Monster animal, CustomerWander wander)
         {
+            wander.SetRange(_zones, CustomerWander.Area.Grass, WorldZones.PickByArea(_zones.Grasslands, Random.value));
             for (int i = 0; i < 32; i++)
             {
                 if (!wander.TryPickPoint(out Vector2 point)) return;

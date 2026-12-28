@@ -28,7 +28,7 @@ namespace MMF.Player
         internal Transform Seat => _seat.transform;
         internal bool CanEnter => isActiveAndEnabled && _input.isActiveAndEnabled &&
             _drive.isActiveAndEnabled && _seat.gameObject.activeInHierarchy && !_health.IsDown &&
-            _interactor.CanDrop && _truck.InteriorRect.Contains(_body.position) &&
+            _interactor.CanDrop && _truck.Contains(_body.position) &&
             Vector2.Distance(_seat.ClosestPoint(_body.position), _body.position) <= _tuning.SeatRange;
 
         private void Awake()
@@ -84,19 +84,24 @@ namespace MMF.Player
             Vector2 preferred = (Vector2)Seat.position + _returnOffset;
             if (Free(preferred)) return preferred;
 
-            Rect room = _truck.InteriorRect;
             Vector2 best = preferred;
             float distance = float.PositiveInfinity;
-            for (int y = 0; y < Mathf.FloorToInt(room.height); y++)
-            for (int x = 0; x < Mathf.FloorToInt(room.width); x++)
-            {
-                Vector2 point = room.min + new Vector2(x + .5f, y + .5f);
-                float d = (point - preferred).sqrMagnitude;
-                if (d >= distance || !Free(point)) continue;
-                distance = d;
-                best = point;
-            }
+            Search(_truck.InteriorRect);
+            Search(_truck.CabRect);
             return best;
+
+            void Search(Rect room)
+            {
+                for (int y = 0; y < Mathf.FloorToInt(room.height); y++)
+                for (int x = 0; x < Mathf.FloorToInt(room.width); x++)
+                {
+                    Vector2 point = room.min + new Vector2(x + .5f, y + .5f);
+                    float d = (point - preferred).sqrMagnitude;
+                    if (d >= distance || !Free(point)) continue;
+                    distance = d;
+                    best = point;
+                }
+            }
         }
 
         private bool Free(Vector2 point)

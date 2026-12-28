@@ -18,5 +18,5 @@ MonoBehaviour:
   _soupY: 2
   _tableX: 8
   _tableY: 3
-  _driverX: 10
-  _driverY: 0
+  _driverX: 1
+  _driverY: 1

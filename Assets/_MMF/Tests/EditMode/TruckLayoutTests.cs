@@ -9,6 +9,7 @@ namespace MMF.Tests.EditMode
     public sealed class TruckLayoutTests
     {
         private static readonly Rect Interior = new Rect(-5.5f, -3f, 11f, 6f);
+        private static readonly Rect Cab = new Rect(5.5f, -2f, 3f, 4f);
         private static readonly Vector2Int Table = new Vector2Int(8, 2);
 
         [Test]
@@ -17,8 +18,9 @@ namespace MMF.Tests.EditMode
             var tuning = ScriptableObject.CreateInstance<TruckLayoutTuning>();
             try
             {
-                var layout = new TruckLayoutSolver(Interior, 2f, tuning.Table, tuning.Frying, tuning.Soup, tuning.Driver);
-                Assert.AreEqual(new Vector2Int(10, 0), layout.Driver);
+                var layout = new TruckLayoutSolver(Interior, 2f, tuning.Table, tuning.Frying, tuning.Soup, tuning.Driver, Cab);
+                Assert.AreEqual(new Vector2Int(1, 1), layout.Driver);
+                Assert.AreEqual(new Vector2(7f, 0.5f), layout.DriverCenter(layout.Driver.Value));
                 Assert.AreEqual(tuning.Table, layout.Table);
                 Assert.AreEqual(tuning.Frying, layout.Frying);
                 Assert.AreEqual(tuning.Soup, layout.Soup);
@@ -41,6 +43,18 @@ namespace MMF.Tests.EditMode
             var layout = new TruckLayoutSolver(Interior, 2f, Table, Vector2Int.zero,
                 new Vector2Int(0, 5), new Vector2Int(x, y));
             Assert.AreEqual(new Vector2Int(expectedX, expectedY), layout.Driver);
+        }
+
+        [TestCase(0, 0, 0, 0)]
+        [TestCase(1, 3, 1, 3)]
+        [TestCase(10, 0, 1, 0)]
+        [TestCase(2, 9, 1, 3)]
+        public void CabKeepsDriverOffDashboardAndOutOfKitchen(int x, int y, int expectedX, int expectedY)
+        {
+            var corner = new Vector2Int(10, 0);
+            var layout = new TruckLayoutSolver(Interior, 2f, Table, corner, Vector2Int.zero, new Vector2Int(x, y), Cab);
+            Assert.AreEqual(new Vector2Int(expectedX, expectedY), layout.Driver);
+            Assert.AreEqual(corner, layout.Frying);
         }
 
         [Test]

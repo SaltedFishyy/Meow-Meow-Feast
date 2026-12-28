@@ -15,12 +15,30 @@ namespace MMF.Tests.EditMode
         public void SetUp()
         {
             _tuning = ScriptableObject.CreateInstance<TruckLayoutTuning>();
+            // These cases cover a kitchen without a cab.
+            var driver = new UnityEditor.SerializedObject(_tuning);
+            driver.FindProperty("_driverX").intValue = 10;
+            driver.FindProperty("_driverY").intValue = 0;
+            driver.ApplyModifiedPropertiesWithoutUndo();
             _layout = new TruckLayoutSolver(new Rect(-5.5f, -3f, 11f, 6f), 2f,
                 _tuning.Table, _tuning.Frying, _tuning.Soup, _tuning.Driver);
         }
 
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(_tuning);
+
+        [Test]
+        public void DriverHandleStaysInsideCab()
+        {
+            var layout = new TruckLayoutSolver(new Rect(-5.5f, -3f, 11f, 6f), 2f, _tuning.Table, _tuning.Frying,
+                _tuning.Soup, _tuning.Driver, new Rect(5.5f, -2f, 3f, 4f));
+            Assert.AreEqual(new Vector2Int(1, 1), layout.WorldCell(new Vector2(7.2f, 0.3f), Furniture.Driver));
+            Assert.IsTrue(layout.CanMove(Furniture.Driver, new Vector2Int(0, 3), _tuning));
+            Assert.IsFalse(layout.CanMove(Furniture.Driver, new Vector2Int(2, 0), _tuning));
+            Assert.IsFalse(layout.CanMove(Furniture.Driver, new Vector2Int(-1, 0), _tuning));
+            Assert.AreEqual(Vector2Int.zero, layout.NearestMove(Furniture.Driver, new Vector2Int(-6, -2), _tuning));
+            Assert.IsTrue(layout.CanMove(Furniture.Frying, new Vector2Int(10, 0), _tuning));
+        }
 
         [TestCase(Furniture.Frying, -5.2f, 2.2f, 0, 0)]
         [TestCase(Furniture.Soup, -5f, -2.5f, 0, 5)]

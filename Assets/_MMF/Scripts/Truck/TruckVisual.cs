@@ -29,7 +29,10 @@ namespace MMF.Truck
             Mesh cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             float height = _tuning.WallHeight;
             for (int i = 0; i < 6; i++)
-                AddBox(_area.Wall(i), cube, i < 4 ? _walls : _front, height);
+                AddBox(_area.Wall(i), cube, i < 4 ? _walls : _front, height * (i == 1 && _area.HasCab ? _tuning.CabWallScale : 1f));
+            if (!_area.HasCab) return;
+            AddBox(_area.Cab(0), cube, _walls, height * _tuning.CabWallScale);
+            AddBox(_area.Cab(1), cube, _front, height * _tuning.CabWallScale);
         }
 
         private static void AddBox(Transform anchor, Mesh cube, Material material, float height)

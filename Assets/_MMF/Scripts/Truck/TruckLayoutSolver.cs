@@ -7,6 +7,8 @@ namespace MMF.Truck
     public sealed class TruckLayoutSolver
     {
         private readonly Rect _interior;
+        private readonly Rect _cab;
+        private readonly Vector2Int _cabCells;
         private readonly float _doorWidth;
         private readonly int _columns;
         private readonly int _rows;
@@ -17,10 +19,15 @@ namespace MMF.Truck
         public Vector2Int Soup { get; }
         public Vector2Int? Driver { get; }
 
-        /// <summary>Reserves the spawn area, then places dining furniture, both stations and the driver in order.</summary>
-        public TruckLayoutSolver(Rect interior, float doorWidth, Vector2Int table, Vector2Int frying, Vector2Int soup, Vector2Int driver)
+        /// <summary>Reserves the spawn area, then places dining furniture, both stations and the driver in order.
+        /// A cab keeps the driver out of the kitchen.</summary>
+        public TruckLayoutSolver(Rect interior, float doorWidth, Vector2Int table, Vector2Int frying, Vector2Int soup, Vector2Int driver,
+            Rect cab = default)
         {
             _interior = interior;
+            _cab = cab;
+            _cabCells = Vector2Int.FloorToInt(cab.size + Vector2.one * TruckArea.PlacementTolerance -
+                Vector2.right * TruckArea.DashboardDepth);
             _doorWidth = doorWidth;
             _columns = Mathf.FloorToInt(interior.width + TruckArea.PlacementTolerance);
             _rows = Mathf.FloorToInt(interior.height + TruckArea.PlacementTolerance);
@@ -36,7 +43,7 @@ namespace MMF.Truck
             _occupied.Add(Box(CellCenter(Frying), 1f));
             Soup = Station(soup);
             _occupied.Add(Box(CellCenter(Soup), 1f));
-            Driver = Find(driver, false, false) ?? Find(driver, false, true);
+            Driver = InCab ? CabCell(driver) : Find(driver, false, false) ?? Find(driver, false, true);
         }
 
         /// <summary>World center of the table, or the truck center for hidden furniture.</summary>
@@ -45,6 +52,16 @@ namespace MMF.Truck
         /// <summary>Converts a left-to-right, top-to-bottom cell to world coordinates.</summary>
         public Vector2 CellCenter(Vector2Int cell) =>
             _interior.min + new Vector2(cell.x + 0.5f, _rows - cell.y - 0.5f);
+
+        /// <summary>Converts a driver cell, counted inside the cab when there is one.</summary>
+        public Vector2 DriverCenter(Vector2Int cell) => InCab
+            ? _cab.min + new Vector2(cell.x + 0.5f, Mathf.FloorToInt(_cab.height + TruckArea.PlacementTolerance) - cell.y - 0.5f)
+            : CellCenter(cell);
+
+        private bool InCab => _cab.width > 0f;
+
+        private Vector2Int CabCell(Vector2Int request) =>
+            Vector2Int.Max(Vector2Int.zero, Vector2Int.Min(_cabCells - Vector2Int.one, request));
 
         private Vector2 DiningCenter(Vector2Int cell) => CellCenter(cell) + new Vector2(0.5f, -0.5f);
 
@@ -63,17 +80,18 @@ namespace MMF.Truck
 
         /// <summary>Returns the world pivot for a requested cell.</summary>
         public Vector2 Pivot(Vector2Int cell, Furniture item) =>
-            item == Furniture.Table ? DiningCenter(cell) : CellCenter(cell);
+            item == Furniture.Table ? DiningCenter(cell) : item == Furniture.Driver ? DriverCenter(cell) : CellCenter(cell);
 
         /// <summary>Checks the exact result that Play would produce after changing just one request.</summary>
         public bool CanMove(Furniture item, Vector2Int cell, Data.TruckLayoutTuning tuning)
         {
+            if (InCab && item == Furniture.Driver) return CabCell(cell) == cell;
             bool dining = item == Furniture.Table;
             if (cell.x < 0 || cell.y < 0 || cell.x >= _columns || cell.y >= _rows) return false;
             if (!dining && TruckArea.BlocksDoor(_interior, _doorWidth, Box(CellCenter(cell), 1f))) return false;
             var next = new TruckLayoutSolver(_interior, _doorWidth,
                 dining ? cell : tuning.Table, item == Furniture.Frying ? cell : tuning.Frying,
-                item == Furniture.Soup ? cell : tuning.Soup, item == Furniture.Driver ? cell : tuning.Driver);
+                item == Furniture.Soup ? cell : tuning.Soup, item == Furniture.Driver ? cell : tuning.Driver, _cab);
             return next.Table == (dining ? cell : Table)
                 && next.Frying == (item == Furniture.Frying ? cell : Frying)
                 && next.Soup == (item == Furniture.Soup ? cell : Soup)
@@ -82,6 +100,7 @@ namespace MMF.Truck
 
         /// <summary>Uses the normal distance and tie order while keeping all other placements fixed.</summary>
         public Vector2Int? NearestMove(Furniture item, Vector2Int request, Data.TruckLayoutTuning tuning) =>
+            InCab && item == Furniture.Driver ? CabCell(request) :
             Find(request, item == Furniture.Table, false, cell => CanMove(item, cell, tuning));
 #endif
 

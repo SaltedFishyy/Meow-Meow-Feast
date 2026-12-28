@@ -6,6 +6,22 @@ namespace MMF.Tests.EditMode
 {
     public sealed class TruckExitRouteTests
     {
+        [Test]
+        public void CabKeepsTheDoorInTheKitchenAndMakesTheFrontLonger()
+        {
+            var exterior = Rect.MinMaxRect(-6f, -3.5f, 9f, 3.5f);
+            var interior = Rect.MinMaxRect(-5.5f, -3f, 5.5f, 3f);
+            Assert.AreEqual(0f, TruckExitRoute.OuterDoor(exterior, interior.center.x, true, 0.4f).x);
+            // Below the truck, just right of the door: the top route would have to walk around the cab.
+            var next = TruckExitRoute.NextWaypoint(new Vector2(0f, 2f), new Vector2(1f, -8f), exterior, interior, 0.4f);
+            Assert.AreEqual(0f, next.x);
+            Assert.Less(next.y, 0f);
+            // Beside the cab nose, above the middle.
+            next = TruckExitRoute.NextWaypoint(Vector2.zero, new Vector2(11f, 1f), exterior, interior, 0.4f);
+            Assert.AreEqual(0f, next.x);
+            Assert.Greater(next.y, 0f);
+        }
+
         [TestCase(4, -2, 0, 7, 1)]
         [TestCase(-4, -2, 3, 6, 1)]
         [TestCase(4, 2, 0, -7, -1)]

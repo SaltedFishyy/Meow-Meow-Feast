@@ -28,14 +28,14 @@ namespace MMF.Truck
         public void ApplyLayout()
         {
             var layout = new TruckLayoutSolver(_truck.InteriorRect, _truck.DoorWidth,
-                _tuning.Table, _tuning.Frying, _tuning.Soup, _tuning.Driver);
+                _tuning.Table, _tuning.Frying, _tuning.Soup, _tuning.Driver, _truck.CabRect);
             _seats.ApplyLayout(layout.TableCenter, layout.Table.HasValue);
             _frying.position = layout.CellCenter(layout.Frying);
             _soup.position = layout.CellCenter(layout.Soup);
             _driver.gameObject.SetActive(layout.Driver.HasValue);
             if (layout.Driver.HasValue)
             {
-                _driver.position = layout.CellCenter(layout.Driver.Value);
+                _driver.position = layout.DriverCenter(layout.Driver.Value);
                 Warn("驾驶座", _tuning.Driver, layout.Driver.Value);
             }
             else

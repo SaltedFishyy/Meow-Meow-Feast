@@ -123,7 +123,7 @@ namespace MMF.Editor
                     var area = _layout.Area;
                     area.RefreshLayout();
                     var t = _layout.Tuning;
-                    _solver = new TruckLayoutSolver(area.InteriorRect, area.DoorWidth, t.Table, t.Frying, t.Soup, t.Driver);
+                    _solver = new TruckLayoutSolver(area.InteriorRect, area.DoorWidth, t.Table, t.Frying, t.Soup, t.Driver, area.CabRect);
                 }
                 // Keep the unsnapped handle delta so short mouse movements accumulate.
                 _handle = point;

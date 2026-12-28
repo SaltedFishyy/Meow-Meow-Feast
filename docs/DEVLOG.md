@@ -4,6 +4,18 @@
 
 ---
 
+## T058a — 餐车加驾驶室 ①：车身加长、驾驶座搬进去（2026-12-27）
+
+用户要求 Claude 自己写（Codex 当时没用量，"仅限这一个"：T058 餐车）。
+- 餐车从 12 × 7 变成 15 × 7，车头多一间 3 × 4 的驾驶室；厨房和里面的东西一格不动。`TruckArea` 的 `_cab` 为空就没有驾驶室，`Combat Prototype` 保持原样。
+- 驾驶座的格子改成"驾驶室里第几格"（默认 1、1），场景里拖也限制在驾驶室里，最前面一列是仪表台。
+- 门的位置改按厨房正中间算（车身现在左右不对称），丧尸从车里追出来会比较两边哪边近。
+- 镜头在车里和开车时对准整辆车中间。新数值在"餐车"组：驾驶室长、里面宽、墙高倍数。
+- 改的文件：`TruckArea`、`TruckVisual`、`TruckLayout`、`TruckLayoutSolver`、`TruckTuning`、`TruckLayoutTuning`、`TruckExitRoute`、`MonsterTargeting`、`FollowCamera`、`PlayerDriving`、`TruckLayoutEditing`、`PrototypeSceneBuilder`；新测试 `TruckCabTests`。
+- 怎么试玩：进车往右走，走到驾驶座旁边按 E。
+
+---
+
 ## 2026-12-27 · T056g 自己画地图 ⑥：画的时候马上看到树和蘑菇点
 
 **做了什么**

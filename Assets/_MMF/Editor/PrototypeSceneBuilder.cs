@@ -106,13 +106,17 @@ namespace MMF.Editor
             SerializedProperty throwWalls = throwData.FindProperty("_walls");
             SerializedObject truckData = new SerializedObject(truck);
             SerializedProperty truckWalls = truckData.FindProperty("_walls");
-            throwWalls.arraySize = truckWalls.arraySize + 4;
+            SerializedProperty cab = truckData.FindProperty("_cab");
+            BoxCollider2D[] mapWalls = { left, right, top, bottom };
+            throwWalls.arraySize = truckWalls.arraySize + mapWalls.Length + cab.arraySize;
             for (int i = 0; i < truckWalls.arraySize; i++)
                 throwWalls.GetArrayElementAtIndex(i).objectReferenceValue =
                     ((Transform)truckWalls.GetArrayElementAtIndex(i).objectReferenceValue).GetComponent<BoxCollider2D>();
-            BoxCollider2D[] mapWalls = { left, right, top, bottom };
             for (int i = 0; i < mapWalls.Length; i++)
                 throwWalls.GetArrayElementAtIndex(truckWalls.arraySize + i).objectReferenceValue = mapWalls[i];
+            for (int i = 0; i < cab.arraySize; i++)
+                throwWalls.GetArrayElementAtIndex(truckWalls.arraySize + mapWalls.Length + i).objectReferenceValue =
+                    ((Transform)cab.GetArrayElementAtIndex(i).objectReferenceValue).GetComponent<BoxCollider2D>();
             throwData.ApplyModifiedPropertiesWithoutUndo();
             SerializedObject backpackData = new SerializedObject(backpack);
             backpackData.CopyFromSerializedProperty(throwWalls);
@@ -205,6 +209,11 @@ namespace MMF.Editor
                 BoxCollider2D wall = CreateWall("Truck Wall " + i, truck.transform);
                 walls.GetArrayElementAtIndex(i).objectReferenceValue = wall.transform;
             }
+            SerializedProperty cab = data.FindProperty("_cab");
+            string[] cabParts = { "Cab Upper Side", "Cab Lower Side", "Cab Dashboard" };
+            cab.arraySize = cabParts.Length;
+            for (int i = 0; i < cabParts.Length; i++)
+                cab.GetArrayElementAtIndex(i).objectReferenceValue = CreateWall(cabParts[i], truck.transform).transform;
             data.ApplyModifiedPropertiesWithoutUndo();
             TruckVisual visual = truck.gameObject.AddComponent<TruckVisual>();
             SetReference(visual, "_tuning", tuning);

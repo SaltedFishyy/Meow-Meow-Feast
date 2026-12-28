@@ -22,6 +22,17 @@ namespace MMF.Data
         /// <summary>Duration of a full fade in either direction.</summary>
         public float FrontFadeSeconds => _frontFadeSeconds;
 
+        [SerializeField, TuningLabel("驾驶室长（左右，下次 Play 生效）"), Min(3f)] private float _cabLength = 3f;
+        [SerializeField, TuningLabel("驾驶室里面宽（上下，下次 Play 生效）"), Min(2f)] private float _cabWidth = 4f;
+        [SerializeField, TuningLabel("驾驶室墙高（厨房墙的几倍，下次 Play 生效）"), Range(0.1f, 1f)] private float _cabWallScale = 0.6f;
+
+        /// <summary>Length added in front of the kitchen.</summary>
+        public float CabLength => _cabLength;
+        /// <summary>Requested clear width inside the cab.</summary>
+        public float CabWidth => _cabWidth;
+        /// <summary>Cab wall height relative to the kitchen walls.</summary>
+        public float CabWallScale => _cabWallScale;
+
         /// <summary>Horizontal exterior length sampled at the start of Play.</summary>
         public float Length => _length;
         /// <summary>Vertical exterior width sampled at the start of Play.</summary>

@@ -19,9 +19,7 @@ namespace MMF.Cooking
 
         private void Start()
         {
-            var forests = new Rect[_zones.Forests.Count];
-            for (int i = 0; i < forests.Length; i++) forests[i] = _zones.Forests[i].Bounds;
-            var layout = Layout(forests, _trees.Thickets, _tuning, _tuning.MushroomSeed);
+            var layout = Layout(_zones.Forests, _zones.Map, _trees.Thickets, _tuning, _tuning.MushroomSeed);
             var counts = new int[layout.Length];
             for (int i = 0; i < layout.Length; i++)
             {
@@ -128,45 +126,70 @@ namespace MMF.Cooking
         }
 
         /// <summary>Apportions spots by area, satisfying the minimum first.</summary>
-        public static List<Vector2>[] Layout(IReadOnlyList<Rect> forests, IReadOnlyList<Rect> thickets,
-            ForageTuning tuning, int seed)
+        public static List<Vector2>[] Layout(IReadOnlyList<RegionShape> forests, Rect map,
+            IReadOnlyList<Rect> thickets, ForageTuning tuning, int seed)
         {
             var result = new List<Vector2>[forests.Count];
-            if (forests.Count == 0) return result;
+            var areas = new float[forests.Count];
             float area = 0f;
-            foreach (Rect forest in forests) area += forest.width * forest.height;
-            var quotas = new int[forests.Count];
-            for (int n = 0; n < tuning.MushroomSpotCount; n++)
+            for (int i = 0; i < forests.Count; i++)
             {
-                int best = 0;
+                result[i] = new List<Vector2>();
+                areas[i] = new WorldZones.Footprint(forests[i], map).Area;
+                area += areas[i];
+            }
+
+            var random = new System.Random(seed);
+            var placed = new List<Vector2>();
+            var candidates = new Queue<Vector2>[forests.Count];
+            var refined = new bool[forests.Count];
+            while (placed.Count < tuning.MushroomSpotCount)
+            {
+                int best = -1;
                 float largest = float.NegativeInfinity;
                 for (int i = 0; i < forests.Count; i++)
                 {
-                    float deficit = forests[i].width * forests[i].height * tuning.MushroomSpotCount - quotas[i] * area;
-                    if (quotas[i] < tuning.MinimumSpotsPerForest) deficit += area * tuning.MushroomSpotCount;
+                    if (areas[i] <= 0f) continue;
+                    float deficit = areas[i] * tuning.MushroomSpotCount - result[i].Count * area;
+                    if (result[i].Count < tuning.MinimumSpotsPerForest) deficit += area * tuning.MushroomSpotCount;
                     if (deficit <= largest) continue;
                     largest = deficit;
                     best = i;
                 }
-                quotas[best]++;
+                if (best < 0) break;
+                var queue = candidates[best] ??= Candidates(forests[best], map, thickets, tuning, random, 1f);
+                while (queue.Count > 0)
+                {
+                    Vector2 point = queue.Dequeue();
+                    if (placed.Exists(p => Vector2.Distance(p, point) < tuning.MushroomSpacing || p == point)) continue;
+                    placed.Add(point);
+                    result[best].Add(point);
+                    break;
+                }
+                // Search narrow pockets before transferring an unfilled share.
+                if (queue.Count != 0 || placed.Count == tuning.MushroomSpotCount) continue;
+                if (!refined[best])
+                {
+                    refined[best] = true;
+                    candidates[best] = Candidates(forests[best], map, thickets, tuning, random, 0.25f);
+                }
+                else areas[best] = 0f;
             }
-            var random = new System.Random(seed);
-            for (int i = 0; i < forests.Count; i++)
-                result[i] = Place(forests[i], thickets, quotas[i], tuning, random);
             return result;
         }
 
-        private static List<Vector2> Place(Rect forest, IReadOnlyList<Rect> thickets, int count,
-            ForageTuning tuning, System.Random random)
+        private static Queue<Vector2> Candidates(RegionShape forest, Rect map, IReadOnlyList<Rect> thickets,
+            ForageTuning tuning, System.Random random, float step)
         {
             const float gap = ForageTuning.MushroomClearance;
             const float tolerance = 0.00001f;
-            var xs = Axis(forest.xMin, forest.xMax);
-            var ys = Axis(forest.yMin, forest.yMax);
+            Rect bounds = forest.Bounds;
+            var xs = Axis(bounds.xMin, bounds.xMax, map.xMin, map.xMax);
+            var ys = Axis(bounds.yMin, bounds.yMax, map.yMin, map.yMax);
             // A two-unit path leaves exactly its centre line after clearance.
             foreach (Rect box in thickets)
             {
-                if (!forest.Overlaps(box)) continue;
+                if (!bounds.Overlaps(box)) continue;
                 xs.Add(box.xMax + gap);
                 ys.Add(box.yMax + gap);
             }
@@ -175,22 +198,17 @@ namespace MMF.Cooking
             foreach (float x in xs)
                 foreach (float y in ys)
                 {
-                    float depth = Mathf.Min(Mathf.Min(x - forest.xMin, forest.xMax - x),
-                        Mathf.Min(y - forest.yMin, forest.yMax - y));
                     var point = new Vector2(x, y);
-                    if (depth < gap || !Clear(point)) continue;
+                    if (!map.Contains(point) || !Clear(point) || !forest.Contains(point)) continue;
+                    float depth = forest.DistanceToEdge(point);
+                    if (depth < gap) continue;
                     // Exponential race gives weighted sampling without replacement.
                     double priority = -System.Math.Log(1 - random.NextDouble()) / System.Math.Pow(depth, tuning.MushroomDepth);
                     candidates.Add((point, priority));
                 }
             candidates.Sort((a, b) => a.priority.CompareTo(b.priority));
-            var points = new List<Vector2>();
-            foreach (var candidate in candidates)
-            {
-                if (points.Count == count) break;
-                if (points.TrueForAll(p => Vector2.Distance(p, candidate.point) >= tuning.MushroomSpacing))
-                    points.Add(candidate.point);
-            }
+            var points = new Queue<Vector2>(candidates.Count);
+            foreach (var candidate in candidates) points.Enqueue(candidate.point);
             return points;
 
             bool Clear(Vector2 point)
@@ -198,17 +216,18 @@ namespace MMF.Cooking
                 for (int i = 0; i < thickets.Count; i++)
                 {
                     Rect box = thickets[i];
-                    if (Vector2.Distance(point, Vector2.Max(box.min, Vector2.Min(point, box.max))) < gap - tolerance)
-                        return false;
+                    float dx = point.x - Mathf.Clamp(point.x, box.xMin, box.xMax);
+                    float dy = point.y - Mathf.Clamp(point.y, box.yMin, box.yMax);
+                    if (dx * dx + dy * dy < (gap - tolerance) * (gap - tolerance)) return false;
                 }
                 return true;
             }
 
-            static SortedSet<float> Axis(float min, float max)
+            SortedSet<float> Axis(float min, float max, float mapMin, float mapMax)
             {
-                const float step = 0.25f;
                 var values = new SortedSet<float>();
-                for (float v = min + gap; v <= max - gap; v += step) values.Add(v);
+                float end = Mathf.Min(max - gap, mapMax);
+                for (float v = Mathf.Max(min + gap, mapMin); v <= end; v += step) values.Add(v);
                 return values;
             }
         }

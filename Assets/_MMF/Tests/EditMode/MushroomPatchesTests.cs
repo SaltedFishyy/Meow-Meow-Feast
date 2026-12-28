@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using MMF.Combat;
 using MMF.Cooking;
 using MMF.Core;
@@ -23,40 +25,56 @@ namespace MMF.Tests.EditMode
                 Assert.AreEqual(30f, tuning.MushroomRegrow);
                 Assert.AreEqual(1, tuning.MushroomSeed);
                 Assert.AreEqual(6, tuning.AnimalCount);
-                var forests = new[] { new Rect(-59, 6, 28, 17), new Rect(-13, -22, 26, 15), new Rect(32, 7, 24, 14) };
-                var shapes = System.Array.ConvertAll(forests, ForestTreesTests.Outline);
+                var regions = WorldLayout.CreateDefaultRegions();
+                Assert.AreEqual(7, regions.Length);
+                var forests = regions.Where(r => r.Type == WorldLayout.Kind.Forest)
+                    .Select(r => new RegionShape(r.ControlPoints)).OrderByDescending(r => r.Area).ToArray();
+                Assert.AreEqual(4, forests.Length);
+                var map = ForestTreesTests.Map;
+                const float gap = 1f;
                 int inner = 0;
                 float innerArea = 0f, outerArea = 0f;
                 for (int seed = 1; seed <= 20; seed++)
                 {
-                    var boxes = ForestLayout.Build(shapes, ForestTreesTests.Map, trees, seed);
-                    var layout = MushroomPatches.Layout(forests, boxes, tuning, seed);
-                    var repeat = MushroomPatches.Layout(forests, boxes, tuning, seed);
-                    int total = 0;
+                    var boxes = ForestLayout.Build(forests, map, trees, seed);
+                    var layout = MushroomPatches.Layout(forests, map, boxes, tuning, seed);
+                    var repeat = MushroomPatches.Layout(forests, map, boxes, tuning, seed);
+                    var all = new List<Vector2>();
                     for (int i = 0; i < forests.Length; i++)
                     {
-                        Rect forest = forests[i];
+                        var forest = forests[i];
                         var points = layout[i];
                         CollectionAssert.AreEqual(points, repeat[i]);
                         Assert.GreaterOrEqual(points.Count, 3);
-                        total += points.Count;
-                        float inset = forest.height / 4f;
-                        var core = Rect.MinMaxRect(forest.xMin + inset, forest.yMin + inset,
-                            forest.xMax - inset, forest.yMax - inset);
-                        innerArea += core.width * core.height;
-                        outerArea += forest.width * forest.height - core.width * core.height;
-                        for (int j = 0; j < points.Count; j++)
+                        if (i > 0) Assert.GreaterOrEqual(layout[0].Count, 2 * points.Count);
+                        foreach (Vector2 p in points)
                         {
-                            Vector2 p = points[j];
-                            Assert.IsTrue(forest.Contains(p));
-                            if (core.Contains(p)) inner++;
-                            foreach (Rect box in boxes) Assert.GreaterOrEqual(Gap(p, box), 0.99999f);
-                            for (int k = 0; k < j; k++)
-                                Assert.GreaterOrEqual(Vector2.Distance(p, points[k]), tuning.MushroomSpacing);
+                            Assert.IsTrue(map.Contains(p) && forest.Contains(p));
+                            Assert.GreaterOrEqual(forest.DistanceToEdge(p), gap);
+                            if (forest.DistanceToEdge(p) > trees.EdgeWidth) inner++;
+                            foreach (Rect box in boxes) Assert.GreaterOrEqual(Gap(p, box), gap - 0.00001f);
+                            foreach (Vector2 other in all)
+                                Assert.GreaterOrEqual(Vector2.Distance(p, other), tuning.MushroomSpacing);
+                            all.Add(p);
                         }
+
+                        // Estimate usable area independently of the layout's candidate grid.
+                        var bounds = forest.Bounds;
+                        for (float x = bounds.xMin; x < bounds.xMax; x += 0.5f)
+                            for (float y = bounds.yMin; y < bounds.yMax; y += 0.5f)
+                            {
+                                var p = new Vector2(x, y);
+                                if (!map.Contains(p) || !forest.Contains(p)) continue;
+                                float depth = forest.DistanceToEdge(p);
+                                if (depth < gap || boxes.Exists(b => Gap(p, b) < gap)) continue;
+                                if (depth > trees.EdgeWidth) innerArea += 0.25f;
+                                else outerArea += 0.25f;
+                            }
                     }
-                    Assert.AreEqual(24, total, $"seed {seed}");
+                    Assert.AreEqual(24, all.Count, $"seed {seed}");
                 }
+                Assert.Greater(innerArea, 0f);
+                Assert.Greater(outerArea, 0f);
                 Assert.Greater(inner / innerArea, (20 * 24 - inner) / outerArea);
             }
             finally
@@ -75,9 +93,39 @@ namespace MMF.Tests.EditMode
             var tuning = ScriptableObject.CreateInstance<ForageTuning>();
             try
             {
-                var points = MushroomPatches.Layout(new[] { new Rect(-10, -10, 3, 3) },
-                    System.Array.Empty<Rect>(), tuning, 1);
+                var small = ForestTreesTests.Outline(new Rect(-40, -10, 3, 3));
+                var large = ForestTreesTests.Outline(new Rect(0, -12, 30, 24));
+                var map = ForestTreesTests.Map;
+                var empty = System.Array.Empty<Rect>();
+                Assert.IsEmpty(MushroomPatches.Layout(System.Array.Empty<RegionShape>(), map, empty, tuning, 1));
+                var points = MushroomPatches.Layout(new[] { small }, map, empty, tuning, 1);
                 Assert.AreEqual(1, points[0].Count);
+                points = MushroomPatches.Layout(new[] { small, large }, map, empty, tuning, 1);
+                Assert.AreEqual(1, points[0].Count);
+                Assert.AreEqual(23, points[1].Count);
+            }
+            finally
+            {
+                Object.DestroyImmediate(tuning);
+            }
+        }
+
+        [Test]
+        public void OverlappingForestsShareSpacingAndUseClippedArea()
+        {
+            var tuning = ScriptableObject.CreateInstance<ForageTuning>();
+            try
+            {
+                var large = ForestTreesTests.Outline(new Rect(-30, -12, 60, 24));
+                var small = ForestTreesTests.Outline(new Rect(0, -12, 30, 24));
+                var map = new Rect(0, -20, 40, 40);
+                var points = MushroomPatches.Layout(new[] { large, small }, map, System.Array.Empty<Rect>(), tuning, 1);
+                Assert.AreEqual(12, points[0].Count);
+                Assert.AreEqual(12, points[1].Count);
+                foreach (var p in points.SelectMany(group => group)) Assert.IsTrue(map.Contains(p));
+                foreach (var a in points[0])
+                    foreach (var b in points[1])
+                        Assert.GreaterOrEqual(Vector2.Distance(a, b), tuning.MushroomSpacing);
             }
             finally
             {

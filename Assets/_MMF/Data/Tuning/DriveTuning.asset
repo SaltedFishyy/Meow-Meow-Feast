@@ -12,10 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eb2e10cba42c02f4bb1a5f55c6144341, type: 3}
   m_Name: DriveTuning
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.DriveTuning
-  _speed: 8
-  _offRoadMultiplier: 0.5
+  _speed: 20
+  _grasslandMultiplier: 0.5
   _acceleration: 0.4
   _braking: 0.3
   _sideSlip: 0.35
   _seatRange: 2.2
   _cameraSize: 14
+  _bobHeight: 0.05
+  _bobsPerSecond: 3
+  _smokeInterval: 0.25
+  _smokeSeconds: 0.8

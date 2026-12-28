@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e6bbd819d5a3c38489a9365a942e2aef, type: 3}
   m_Name: TruckLayoutTuning
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.TruckLayoutTuning
-  _fryingX: 0
+  _fryingX: 9
   _fryingY: 0
-  _soupX: 0
-  _soupY: 2
-  _tableX: 8
-  _tableY: 3
+  _soupX: 7
+  _soupY: 0
+  _tableX: 2
+  _tableY: 2
   _driverX: 1
   _driverY: 1

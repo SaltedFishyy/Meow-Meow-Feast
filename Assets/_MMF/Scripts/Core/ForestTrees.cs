@@ -12,6 +12,10 @@ namespace MMF.Core
         [SerializeField] private ForestTuning _tuning = null;
         [SerializeField] private Sprite _tree = null;
         [SerializeField] private Sprite _circle = null;
+        private readonly List<SpriteRenderer> _bodies = new List<SpriteRenderer>();
+
+        /// <summary>Static tree sprites without ground shadows, available after Start.</summary>
+        public IReadOnlyList<SpriteRenderer> Bodies => _bodies;
 
         /// <summary>World-space collision boxes shared by routing and placement.</summary>
         public IReadOnlyList<Rect> Thickets { get; private set; } = System.Array.Empty<Rect>();
@@ -44,6 +48,7 @@ namespace MMF.Core
                     tree.SetParent(root, false);
                     tree.position = box.min + Vector2.Scale(cell, offset);
                     var body = UprightVisual.Create(tree, "Tree Body", _tree, Color.white, _circle);
+                    _bodies.Add(body);
                     float height = _tuning.Height * Mathf.Lerp(0.9f, 1.1f, (float)random.NextDouble());
                     body.transform.localScale = Vector3.one * (height / _tree.bounds.size.y);
                 }

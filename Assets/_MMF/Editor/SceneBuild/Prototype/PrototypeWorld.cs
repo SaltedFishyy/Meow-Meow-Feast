@@ -11,14 +11,22 @@ namespace MMF.Editor
 {
     internal static class PrototypeWorld
     {
-        internal static (WorldZones, ForestTrees) Attach(MapBounds map, SpriteRenderer ground, TruckArea truck, TruckDrive drive)
+        internal static (WorldZones, ForestTrees) Attach(MapBounds map, SpriteRenderer ground, TruckArea truck, TruckDrive drive, UprightVisual player)
         {
             var zones = CreateZones(map, ground);
             var trees = new GameObject("Forest Trees").AddComponent<ForestTrees>();
             SetReference(trees, "_zones", zones);
             SetReference(drive, "_zones", zones);
-            SetReference(trees, "_tuning", LoadOrCreateTuning<ForestTuning>("ForestTuning"));
-            SetReference(trees, "_tree", TreeSprite());
+            var tuning = LoadOrCreateTuning<ForestTuning>("ForestTuning");
+            var sprite = TreeSprite();
+            SetReference(trees, "_tuning", tuning);
+            SetReference(trees, "_tree", sprite);
+            var fade = trees.gameObject.AddComponent<TreeFade>();
+            SetReference(fade, "_trees", trees);
+            SetReference(fade, "_tuning", tuning);
+            SetReference(fade, "_player", player);
+            SetReference(fade, "_truck", truck);
+            BakeTreeRows(fade, sprite);
             SetReference(trees, "_circle", AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath));
             var data = new SerializedObject(drive);
             data.FindProperty("_obstacles").intValue = 1 << ForestTrees.ObstacleLayer;
@@ -58,6 +66,32 @@ namespace MMF.Editor
                     surface.localScale = new Vector3(width, height, 1f);
                     array.GetArrayElementAtIndex(i).objectReferenceValue = surface;
                 }
+            }
+        }
+
+        // Store opaque spans in the scene so the sprite can stay non-readable in Play.
+        private static void BakeTreeRows(TreeFade fade, Sprite sprite)
+        {
+            var texture = new Texture2D(2, 2);
+            try
+            {
+                if (!texture.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(sprite))))
+                    throw new IOException("Cannot decode tree sprite.");
+                var data = new SerializedObject(fade);
+                var rows = data.FindProperty("_rows");
+                rows.arraySize = texture.height;
+                for (int y = 0; y < texture.height; y++)
+                {
+                    int left = 0, right = texture.width;
+                    while (left < right && texture.GetPixel(left, y).a == 0f) left++;
+                    while (right > left && texture.GetPixel(right - 1, y).a == 0f) right--;
+                    rows.GetArrayElementAtIndex(y).vector2Value = new Vector2(left, right) / texture.width;
+                }
+                data.ApplyModifiedPropertiesWithoutUndo();
+            }
+            finally
+            {
+                Object.DestroyImmediate(texture);
             }
         }
 

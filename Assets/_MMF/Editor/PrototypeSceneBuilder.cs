@@ -97,7 +97,7 @@ namespace MMF.Editor
             SetReference(push, "_player", backpack.GetComponent<Rigidbody2D>());
             var drive = truck.gameObject.AddComponent<TruckDrive>();
             SetReference(drive, "_map", arena);
-            var (zones, trees) = PrototypeWorld.Attach(arena, ground, truck, drive);
+            var (zones, trees) = PrototypeWorld.Attach(arena, ground, truck, drive, backpack.GetComponentInChildren<UprightVisual>());
             truck.gameObject.AddComponent<TruckScent>();
             var driveTuning = LoadOrCreateTuning<DriveTuning>("DriveTuning");
             SetReference(drive, "_tuning", driveTuning);

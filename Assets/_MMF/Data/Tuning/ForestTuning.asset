@@ -12,8 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7df5a0fb375b7e24e98f09bf04ce5ad0, type: 3}
   m_Name: ForestTuning
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.ForestTuning
-  _count: 22
-  _maxGroup: 3
-  _trunkSize: 0.8
+  _pathWidth: 2
+  _thicketSize: 4.5
+  _spacing: 1.5
   _height: 3
   _seed: 1
+  _fadeAlpha: 0.35

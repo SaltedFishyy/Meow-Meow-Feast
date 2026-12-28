@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using MMF.Combat;
 using MMF.Cooking;
 using MMF.Core;
@@ -13,43 +12,54 @@ namespace MMF.Tests.EditMode
         [Test]
         public void DefaultForestPathsAllowMushroomsWithClearance()
         {
-            var vehicle = ScriptableObject.CreateInstance<TruckTuning>();
             var trees = ScriptableObject.CreateInstance<ForestTuning>();
             var tuning = ScriptableObject.CreateInstance<ForageTuning>();
             try
             {
                 Assert.AreEqual(8, tuning.MushroomCount);
-                Assert.AreEqual(8f, tuning.MushroomSpacing);
+                Assert.AreEqual(24, tuning.MushroomSpotCount);
+                Assert.AreEqual(3f, tuning.MushroomSpacing);
+                Assert.AreEqual(2f, tuning.MushroomDepth);
+                Assert.AreEqual(30f, tuning.MushroomRegrow);
                 Assert.AreEqual(1, tuning.MushroomSeed);
                 Assert.AreEqual(6, tuning.AnimalCount);
-                Rect truck = new Rect(-vehicle.Length / 2, -vehicle.Width / 2, vehicle.Length, vehicle.Width);
                 var forests = ForestTreesTests.Forests;
-                var boxes = ForestTrees.BuildThickets(forests, trees.PathWidth, trees.ThicketSize, trees.Seed);
-                int total = 0;
-                for (int i = 0; i < forests.Length; i++)
+                int inner = 0;
+                float innerArea = 0f, outerArea = 0f;
+                for (int seed = 1; seed <= 20; seed++)
                 {
-                    Rect forest = forests[i];
-                    int count = tuning.MushroomCount / forests.Length + (i < tuning.MushroomCount % forests.Length ? 1 : 0);
-                    List<Vector2> Place() => MushroomPatches.Layout(forest, truck, boxes,
-                        count, tuning.MushroomSpacing, tuning.MushroomSeed + i);
-                    var points = Place();
-                    CollectionAssert.AreEqual(points, Place());
-                    total += points.Count;
-                    for (int j = 0; j < points.Count; j++)
+                    var boxes = ForestTrees.BuildThickets(forests, trees.PathWidth, trees.ThicketSize, seed);
+                    var layout = MushroomPatches.Layout(forests, boxes, tuning, seed);
+                    var repeat = MushroomPatches.Layout(forests, boxes, tuning, seed);
+                    int total = 0;
+                    for (int i = 0; i < forests.Length; i++)
                     {
-                        Vector2 p = points[j];
-                        Assert.IsTrue(forest.Contains(p));
-                        Assert.GreaterOrEqual(Gap(p, truck), 3f);
-                        foreach (Rect box in boxes) Assert.GreaterOrEqual(Gap(p, box), 1f);
-                        for (int k = 0; k < j; k++)
-                            Assert.GreaterOrEqual(Vector2.Distance(p, points[k]), tuning.MushroomSpacing);
+                        Rect forest = forests[i];
+                        var points = layout[i];
+                        CollectionAssert.AreEqual(points, repeat[i]);
+                        Assert.GreaterOrEqual(points.Count, 3);
+                        total += points.Count;
+                        float inset = forest.height / 4f;
+                        var core = Rect.MinMaxRect(forest.xMin + inset, forest.yMin + inset,
+                            forest.xMax - inset, forest.yMax - inset);
+                        innerArea += core.width * core.height;
+                        outerArea += forest.width * forest.height - core.width * core.height;
+                        for (int j = 0; j < points.Count; j++)
+                        {
+                            Vector2 p = points[j];
+                            Assert.IsTrue(forest.Contains(p));
+                            if (core.Contains(p)) inner++;
+                            foreach (Rect box in boxes) Assert.GreaterOrEqual(Gap(p, box), 0.99999f);
+                            for (int k = 0; k < j; k++)
+                                Assert.GreaterOrEqual(Vector2.Distance(p, points[k]), tuning.MushroomSpacing);
+                        }
                     }
+                    Assert.AreEqual(24, total, $"seed {seed}");
                 }
-                Assert.Greater(total, 0);
+                Assert.Greater(inner / innerArea, (20 * 24 - inner) / outerArea);
             }
             finally
             {
-                Object.DestroyImmediate(vehicle);
                 Object.DestroyImmediate(trees);
                 Object.DestroyImmediate(tuning);
             }
@@ -61,9 +71,17 @@ namespace MMF.Tests.EditMode
         [Test]
         public void CrowdedForestStopsAfterOneSpot()
         {
-            var points = MushroomPatches.Layout(new Rect(-10, -10, 3, 3), default,
-                System.Array.Empty<Rect>(), 8, 8f, 1);
-            Assert.AreEqual(1, points.Count);
+            var tuning = ScriptableObject.CreateInstance<ForageTuning>();
+            try
+            {
+                var points = MushroomPatches.Layout(new[] { new Rect(-10, -10, 3, 3) },
+                    System.Array.Empty<Rect>(), tuning, 1);
+                Assert.AreEqual(1, points[0].Count);
+            }
+            finally
+            {
+                Object.DestroyImmediate(tuning);
+            }
         }
 
         [Test]

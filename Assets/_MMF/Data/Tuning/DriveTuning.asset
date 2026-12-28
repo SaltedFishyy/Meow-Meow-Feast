@@ -13,7 +13,9 @@ MonoBehaviour:
   m_Name: DriveTuning
   m_EditorClassIdentifier: MMF.Runtime::MMF.Data.DriveTuning
   _speed: 8
+  _offRoadMultiplier: 0.5
   _acceleration: 0.4
   _braking: 0.3
+  _sideSlip: 0.35
   _seatRange: 2.2
   _cameraSize: 14

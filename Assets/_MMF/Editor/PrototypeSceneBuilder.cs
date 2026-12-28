@@ -130,7 +130,7 @@ namespace MMF.Editor
             SetReference(follow, "_target", backpack.transform);
             SetReference(follow, "_map", arena);
             SetReference(follow, "_truck", truck);
-            PrototypeForage.CreateMushrooms(sprite, truck, zones, trees);
+            PrototypeForage.CreateMushrooms(sprite, zones, trees);
             PrototypeForage.CreateAnimals(sprite, truck, backpack.transform, arena, zones);
             RectTransform row = PrototypeHud.CreateBackpackContent(sprite, backpack, camera);
             PrototypeHud.CreatePlayerHealthBar(row.parent, backpack.GetComponent<PlayerHealth>());
